@@ -3,7 +3,10 @@
 A learning-map agent for self-taught learners: you and an agent agree on the topics of a subject, then agents find
 resources and write quizzes for each topic.
 
-**Deployed app:** link to come (Cloud Run, Columbia sign-in).
+**Deployed app** (Cloud Run; sign in with your Columbia Google account when prompted):
+
+- **Main:** https://capstone-agent-git-401765433529.northamerica-northeast1.run.app
+- **Backup:** https://capstone-agent-git-llmb6vmaoa-nn.a.run.app
 
 ## Three tasks to try
 
