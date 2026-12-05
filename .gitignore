@@ -1,0 +1,15 @@
+# Virtual environment. uv recreates it from pyproject.toml + uv.lock.
+.venv/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Local secrets: never committed.
+.env
+
+# Personal planning notes and mock-ups: never committed or submitted.
+planning/
+
+# macOS
+.DS_Store
