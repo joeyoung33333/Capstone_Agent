@@ -58,6 +58,7 @@ SETTINGS = {
     "youtube_searches": Num(12, 0, 24),
     "mit_learn_calls": Num(12, 0, 24),
     "arxiv_calls": Num(12, 0, 24),
+    "hugging_face_calls": Num(12, 0, 24),
     "outline_searches": Num(4, 0, 4),
     "youtube_daily_stop": Num(90, 0, 90, 5),
     "tavily_monthly_warn": Num(800, 0, 1000, 50),
@@ -114,6 +115,7 @@ LIMITS = {
     "videos_list_per_group": 1,        # one check of a researcher's group of videos, per 50 of them (1 unit each)
     "mit_learn_calls_per_topic": 1,
     "arxiv_calls_per_topic": 1,        # only for topics where papers fit
+    "hugging_face_calls_per_topic": 1,  # only for AI subjects, besides arXiv
     "youtube_daily_quota": 100,        # search.list calls YouTube allows a day (its own bucket, apart from units)
     "tavily_monthly_credits": 1000,    # Tavily's free plan
     "redo_needs_s": 150,               # a redo starts only if this much of the build is left

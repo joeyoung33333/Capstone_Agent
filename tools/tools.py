@@ -302,7 +302,7 @@ async def search_papers(ctx: RunContextWrapper[Context], topics: list[TopicQuery
         if not hugging_face:
             return await guarded(c, "arxiv_calls", arxiv_search, query)
         arxiv, hugging = await asyncio.gather(guarded(c, "arxiv_calls", arxiv_search, query),
-                                              guarded(c, None, hf_papers_search, query))
+                                              guarded(c, "hugging_face_calls", hf_papers_search, query))
         return joined(arxiv, hugging)
 
     async def search_new(new: list[TopicQuery]):

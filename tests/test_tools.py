@@ -224,10 +224,11 @@ def test_papers_come_from_arxiv_and_from_hugging_face_only_for_ai_subjects(monke
     asked = fake(monkeypatch, "hf_papers_search", lambda query: [Result("huggingface.co", "paper",
                                                                         "https://huggingface.co/papers/2", "HF paper",
                                                                         "")])
-    answer = call(tools.search_papers, context(arxiv_calls=1), topics=TWO_TOPICS, hugging_face=hugging_face)
+    answer = call(tools.search_papers, context(arxiv_calls=1, hugging_face_calls=1), topics=TWO_TOPICS,
+                  hugging_face=hugging_face)
     assert [r["title"] for r in answer[0]["results"]] == titles
-    assert len(asked) == (2 if hugging_face else 0)
-    assert answer[1].get("error") == (None if hugging_face else USED_UP)   # Hugging Face has no budget
+    assert len(asked) == (1 if hugging_face else 0)
+    assert answer[1]["error"] == USED_UP
 
 
 # ---- the mapper's tools

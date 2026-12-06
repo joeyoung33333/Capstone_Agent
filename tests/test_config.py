@@ -9,7 +9,8 @@ from config import DEFAULT_MODELS, MODELS, ROLES, SETTINGS, TESTING, Choice, Fla
 SPEC = {
     "topics": (12, 4, 24, 1), "question_rounds": (3, 0, 3, 1), "resources": (6, 1, 6, 1), "questions": (5, 3, 5, 1),
     "tavily_credits": (24, 0, 48, 2), "youtube_searches": (12, 0, 24, 1), "mit_learn_calls": (12, 0, 24, 1),
-    "arxiv_calls": (12, 0, 24, 1), "outline_searches": (4, 0, 4, 1), "youtube_daily_stop": (90, 0, 90, 5),
+    "arxiv_calls": (12, 0, 24, 1), "hugging_face_calls": (12, 0, 24, 1), "outline_searches": (4, 0, 4, 1),
+    "youtube_daily_stop": (90, 0, 90, 5),
     "tavily_monthly_warn": (800, 0, 1000, 50), "researchers": (3, 1, 3, 1), "redo_rounds": (1, 0, 2, 1),
     "retries": (1, 0, 1, 1), "build_s": (240, 60, 240, 10), "mapper_s": (30, 10, 60, 5),
     "mapper_search_s": (90, 30, 120, 5), "lead_s": (30, 10, 30, 5), "researcher_s": (90, 30, 90, 5),
