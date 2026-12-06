@@ -1,0 +1,231 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent workflow</title><style>
+body{margin:0;background:#f7f7f4;font-family:system-ui,sans-serif;color:#222}
+header{padding:14px 20px 6px;max-width:980px}h1{font-size:18px;margin:0}header p{margin:4px 0 8px;font-size:13px;color:#555}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#333;padding:8px 12px;background:#fff;border:1px solid #ddd;border-radius:8px}
+.lg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.lg em{font-style:normal;font-weight:600;color:#666;min-width:52px}
+.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:22px;height:13px;border:1.5px solid;border-radius:3px}
+.lg i.dm{width:11px;height:11px;transform:rotate(45deg);border-color:#b07d10;background:#fff;border-radius:1px;margin:0 3px}
+svg{display:block}.t{font:600 13px system-ui,sans-serif;fill:#222}.l{font:12px system-ui,sans-serif;fill:#333}
+.c{font:12px ui-monospace,Menlo,monospace;fill:#64748b}.h{font:600 15px system-ui,sans-serif;fill:#222}.hh{font:600 15px system-ui,sans-serif;fill:#f7f7f4;stroke:#f7f7f4;stroke-width:8px;stroke-linejoin:round}.hh tspan{fill:#f7f7f4}
+.sn{font:600 10px system-ui,sans-serif;fill:#6b7280;letter-spacing:.06em}.sl{font:600 13px system-ui,sans-serif;fill:#222}
+.d{font:12px system-ui,sans-serif;fill:#222;text-anchor:middle}.al{font:12px system-ui,sans-serif;fill:#555}
+.tll{font:600 11px system-ui,sans-serif;fill:#be185d}.bl{font:12px system-ui,sans-serif;fill:#b45309}
+.a{fill:none;stroke:#6b7280;stroke-width:1.5}.tl{fill:none;stroke:#db2777;stroke-width:1.75}
+.back{fill:none;stroke:#b45309;stroke-width:1.5;stroke-dasharray:6 4}.fl{font-weight:600;fill:#222}.cv{font-family:ui-monospace,Menlo,monospace;fill:#475569}.h-mapper{fill:#0369a1;font-weight:600}.h-lead{fill:#1d4ed8;font-weight:600}.h-researcher{fill:#6d28d9;font-weight:600}.h-judge{fill:#a21caf;font-weight:600}.h-tool{fill:#be185d;font-weight:600}.h-user{fill:#2f7d3b;font-weight:600}.h-python{fill:#374151;font-weight:600}
+</style></head><body><header><h1>Agent workflow</h1>
+<p>Settings adjust every limit shown. The plan JSON is the shared record.</p>
+<div class="legend"><div class="lg"><em>Agents</em><span><i style="background:#e0f2fe;border-color:#0284c7;border-left:5px solid #0284c7"></i><b style="color:#0369a1">Mapper</b></span><span><i style="background:#dbeafe;border-color:#2563eb;border-left:5px solid #2563eb"></i><b style="color:#1d4ed8">Lead</b></span><span><i style="background:#ede9fe;border-color:#7c3aed;border-left:5px solid #7c3aed"></i><b style="color:#6d28d9">Researcher</b></span><span><i style="background:#fae8ff;border-color:#c026d3;border-left:5px solid #c026d3"></i><b style="color:#a21caf">Judge</b></span></div><div class="lg"><em>Other</em><span><i style="background:#fce7f3;border-color:#db2777"></i><b style="color:#be185d">Tool (Python function; 5 s unless noted)</b></span><span><i style="background:#eceef0;border-color:#6b7280"></i><b style="color:#374151">Python step (no agent)</b></span><span><i style="background:#e4f3e6;border-color:#2f7d3b"></i><b style="color:#2f7d3b">You: input and output</b></span><span><i class="dm"></i>Decision</span></div><div class="lg"><em>Arrows</em><span><svg width="36" height="10" aria-hidden="true"><path d="M2 5 L30 5" class="a" marker-end="url(#m)"/></svg>Next step</span><span><svg width="36" height="10" aria-hidden="true"><path d="M2 5 L30 5" class="tl" marker-end="url(#mt)"/></svg>Tool call and result</span><span><svg width="36" height="10" aria-hidden="true"><path d="M2 5 L30 5" class="back" marker-end="url(#mb)"/></svg>Loop back</span></div></div></header>
+<svg width="1000" height="2070" viewBox="0 0 1000 2070" role="img" aria-label="Agent workflow">
+<defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6b7280"/></marker>
+<marker id="mt" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#db2777"/></marker>
+<marker id="mts" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#db2777"/></marker>
+<marker id="mb" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#b45309"/></marker></defs>
+<rect x="12" y="934" width="920" height="1102" rx="12" fill="none" stroke="#9aa0a8" stroke-dasharray="2 4"/>
+<rect x="12" y="42" width="920" height="842" rx="12" fill="none" stroke="#9aa0a8" stroke-dasharray="2 4"/>
+<rect x="200" y="48" width="360" height="126" rx="8" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="1.5"/>
+<text x="214" y="68" class="t"><tspan class="h-user">You</tspan> · the chat and your map</text>
+<text x="214" y="86" class="l"><tspan class="fl">Start:</tspan> a suggested prompt or your own subject;</text>
+<text x="224" y="102" class="l">ends when you Approve a syllabus</text>
+<text x="214" y="118" class="l"><tspan class="fl">Open:</tspan> a pre-generated example or your plan file;</text>
+<text x="224" y="134" class="l">Python checks it, refreshes old YouTube links</text>
+<text x="214" y="150" class="l"><tspan class="fl">Later:</tspan> ask for changes to your map and Apply each</text>
+<text x="224" y="166" class="l">one; view the map, take quizzes, Download</text>
+<text x="20" y="68" class="sn">STAGE 0</text>
+<text x="20" y="85" class="sl" text-anchor="start"><tspan class="h-user">You</tspan></text>
+<rect x="620" y="214" width="300" height="94" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="234" class="t"><tspan class="h-tool">search_syllabi</tspan> · Python tool</text>
+<text x="634" y="252" class="l"><tspan class="fl">Does:</tspan> Tavily on OCW, Khan Academy, OpenStax,</text>
+<text x="644" y="268" class="l">LibreTexts, Wikipedia; MIT Learn courses</text>
+<text x="634" y="284" class="l"><tspan class="fl">Limits:</tspan> 4 calls for the first proposal,</text>
+<text x="644" y="300" class="l">then 2 per message; 15 s per call</text>
+<rect x="620" y="316" width="300" height="62" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="336" class="t"><tspan class="h-tool">propose_syllabus</tspan> · Python tool</text>
+<text x="634" y="354" class="l"><tspan class="fl">Does:</tspan> checks the syllabus, writes the plan</text>
+<text x="644" y="370" class="l">skeleton, shows a map card with Approve</text>
+<rect x="620" y="386" width="300" height="62" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="406" class="t"><tspan class="h-tool">propose_changes</tspan> · Python tool</text>
+<text x="634" y="424" class="l"><tspan class="fl">Does:</tspan> checks a change or a setting; shows a</text>
+<text x="644" y="440" class="l">change card with Apply</text>
+<rect x="620" y="456" width="300" height="62" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="476" class="t"><tspan class="h-tool">read_plan</tspan> · Python tool</text>
+<text x="634" y="494" class="l"><tspan class="fl">Does:</tspan> returns the current plan: topics, order,</text>
+<text x="644" y="510" class="l">statuses, hidden items (read-only)</text>
+<rect x="200" y="214" width="360" height="304" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+<path d="M208 215 H201 V517 H208" fill="none" stroke="#0284c7" stroke-width="7" stroke-linejoin="round"/>
+<text x="214" y="234" class="t"><tspan class="h-mapper">Mapper</tspan> · the <tspan class="h-mapper">clarifier</tspan></text>
+<text x="214" y="252" class="l"><tspan class="fl">Start:</tspan> agrees on the syllabus with you (topics,</text>
+<text x="224" y="268" class="l">order, scope); marks the topics you already know</text>
+<text x="214" y="284" class="l"><tspan class="fl">Later, simple:</tspan> known, hide, rename, edit, remove,</text>
+<text x="224" y="300" class="l">a setting; no research</text>
+<text x="214" y="316" class="l"><tspan class="fl">Later, research:</tspan> add a topic, more resources, a</text>
+<text x="224" y="332" class="l">new quiz; the <tspan class="h-researcher">researchers</tspan> do the research</text>
+<text x="214" y="348" class="l"><tspan class="fl">Tools:</tspan> <tspan class="h-tool">search_syllabi</tspan>, <tspan class="h-tool">propose_syllabus</tspan>,</text>
+<text x="224" y="364" class="l"><tspan class="h-tool">propose_changes</tspan>, <tspan class="h-tool">read_plan</tspan></text>
+<text x="214" y="380" class="l"><tspan class="fl">Limits:</tspan> 3 clarifying rounds (or Proceed anyway)</text>
+<text x="224" y="396" class="l">before the first syllabus; topic count from settings</text>
+<text x="214" y="412" class="l"><tspan class="fl">Time limit:</tspan> 30 s per message (90 s if it searches);</text>
+<text x="224" y="428" class="l">120 s at most, retry included</text>
+<text x="214" y="444" class="l"><tspan class="fl">Max turns:</tspan> 6 per message</text>
+<text x="214" y="460" class="l"><tspan class="fl">Retry limit:</tspan> 1</text>
+<text x="214" y="476" class="l"><tspan class="fl">Runs as:</tspan> <tspan class="cv">Runner.run_streamed</tspan>, per message</text>
+<text x="214" y="492" class="l"><tspan class="fl">Sees:</tspan> the chat, and the plan through <tspan class="h-tool">read_plan</tspan></text>
+<text x="20" y="234" class="sn">STAGE 1</text>
+<text x="20" y="251" class="sl" text-anchor="start"><tspan class="h-mapper">Mapper</tspan></text>
+<path d="M380.0 174 L380.0 214" class="a" marker-end="url(#m)"/>
+<text x="388.0" y="198" class="al" text-anchor="start"><tspan class="h-user">You</tspan> write in the chat</text>
+<path d="M560 232 L620 232" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="226" class="tll" text-anchor="middle">search</text>
+<path d="M620 258 L560 258" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="273" class="tll" text-anchor="middle">syllabi</text>
+<path d="M560 330 L620 330" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="324" class="tll" text-anchor="middle">syllabus</text>
+<path d="M620 354 L560 354" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="369" class="tll" text-anchor="middle">card</text>
+<path d="M560 398 L620 398" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="392" class="tll" text-anchor="middle">change</text>
+<path d="M620 420 L560 420" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="435" class="tll" text-anchor="middle">card</text>
+<path d="M560 468 L620 468" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="462" class="tll" text-anchor="middle">read</text>
+<path d="M620 490 L560 490" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="505" class="tll" text-anchor="middle">plan</text>
+<polygon points="380.0,536 555.0,576 380.0,616 205.0,576" fill="#fff" stroke="#b07d10" stroke-width="1.5"/>
+<text x="380.0" y="573" class="d">Do you press Approve or</text><text x="380.0" y="589" class="d">Apply on its card?</text>
+<path d="M380.0 518 L380.0 536" class="a" marker-end="url(#m)"/>
+<path d="M205.0 576 L178 576 L178 79 L200 79" class="back" marker-end="url(#mb)"/>
+<text x="172" y="572" class="bl" text-anchor="end">No: answer it, or ask</text>
+<text x="172" y="586" class="bl" text-anchor="end">for something else</text>
+<rect x="200" y="646" width="360" height="110" rx="8" fill="#eceef0" stroke="#6b7280" stroke-width="1.5"/>
+<text x="214" y="666" class="t"><tspan class="h-python">apply_changes</tspan> · Python step</text>
+<text x="214" y="684" class="l"><tspan class="fl">Approve:</tspan> marks the syllabus approved</text>
+<text x="214" y="700" class="l"><tspan class="fl">Apply:</tspan> writes the change into the plan, or a</text>
+<text x="224" y="716" class="l">setting (clamped to the hard limits)</text>
+<text x="214" y="732" class="l"><tspan class="fl">Buttons:</tspan> checkboxes and Hide save at once;</text>
+<text x="224" y="748" class="l">Try again sends its topic to research</text>
+<path d="M380.0 616 L380.0 646" class="a" marker-end="url(#m)"/>
+<text x="388.0" y="634" class="al" text-anchor="start">Yes</text>
+<path d="M560 96 L942 96 L942 670 L560 670" class="a" marker-end="url(#m)"/>
+<text x="570" y="90" class="al" text-anchor="start">Checkboxes, Hide and Try again, no agent</text>
+<polygon points="380.0,774 555.0,814 380.0,854 205.0,814" fill="#fff" stroke="#b07d10" stroke-width="1.5"/>
+<text x="380.0" y="811" class="d">Does it need</text><text x="380.0" y="827" class="d">research?</text>
+<path d="M380.0 756 L380.0 774" class="a" marker-end="url(#m)"/>
+<path d="M205.0 814 L178 814 L178 576" class="back"/>
+<text x="172" y="810" class="bl" text-anchor="end">No: done; your</text>
+<text x="172" y="824" class="bl" text-anchor="end">map updates</text>
+<text x="922" y="876" class="sn" text-anchor="end">CHAT LOOP</text>
+<path d="M380.0 854 L380.0 934" class="a" marker-end="url(#m)"/>
+<text x="388.0" y="870" class="al" text-anchor="start">Yes: Python starts the build for those topics (all, after Approve)</text>
+<rect x="200" y="958" width="360" height="206" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<path d="M208 959 H201 V1163 H208" fill="none" stroke="#2563eb" stroke-width="7" stroke-linejoin="round"/>
+<text x="214" y="978" class="t"><tspan class="h-lead">Lead</tspan> · writes the briefs</text>
+<text x="214" y="996" class="l"><tspan class="fl">Role:</tspan> splits the topics, in syllabus order, into</text>
+<text x="224" y="1012" class="l">up to 3 groups; writes each topic&#x27;s brief</text>
+<text x="224" y="1028" class="l">(subject, scope, focus, description, prerequisites);</text>
+<text x="224" y="1044" class="l">on a redo, rewrites the flagged topics&#x27; briefs</text>
+<text x="214" y="1060" class="l"><tspan class="fl">Tools:</tspan> <tspan class="h-tool">research_topics</tspan> (one call, all groups)</text>
+<text x="214" y="1076" class="l"><tspan class="fl">Time limit:</tspan> 30 s (15 s on a redo)</text>
+<text x="214" y="1092" class="l"><tspan class="fl">Max turns:</tspan> 2 (the call, one spare)</text>
+<text x="214" y="1108" class="l"><tspan class="fl">Retry limit:</tspan> 1; then Python writes the briefs</text>
+<text x="214" y="1124" class="l"><tspan class="fl">Runs as:</tspan> <tspan class="cv">Runner.run</tspan>, stops after <tspan class="h-tool">research_topics</tspan></text>
+<text x="214" y="1140" class="l"><tspan class="fl">Sees:</tspan> the syllabus, settings and the <tspan class="h-judge">judge</tspan>&#x27;s notes,</text>
+<text x="224" y="1156" class="l">not the chat</text>
+<text x="20" y="978" class="sn">STAGE 2</text>
+<text x="20" y="995" class="sl" text-anchor="start"><tspan class="h-lead">Lead</tspan></text>
+<rect x="20" y="1204" width="906" height="480" rx="12" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="34" y="1225" class="t"><tspan class="h-tool">research_topics</tspan> · Python tool, called by the <tspan class="h-lead">lead</tspan></text>
+<text x="912" y="1225" class="al" text-anchor="end">up to 3 researchers at once (asyncio.gather); waits for all, 100 s at most</text>
+<path d="M380.0 1164 L380.0 1204" class="tl" marker-start="url(#mts)" marker-end="url(#mt)"/>
+<text x="390.0" y="1190" class="tll" text-anchor="start"><tspan class="h-tool">research_topics</tspan>(briefs); returns a summary</text>
+<rect x="156" y="1238" width="360" height="352" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+<path d="M164 1239 H157 V1589 H164" fill="none" stroke="#7c3aed" stroke-width="7" stroke-linejoin="round"/>
+<text x="170" y="1254" class="t"><tspan class="h-researcher">Researcher</tspan> 3 · group 3</text>
+<rect x="178" y="1260" width="360" height="352" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+<path d="M186 1261 H179 V1611 H186" fill="none" stroke="#7c3aed" stroke-width="7" stroke-linejoin="round"/>
+<text x="192" y="1276" class="t"><tspan class="h-researcher">Researcher</tspan> 2 · group 2</text>
+<rect x="200" y="1282" width="360" height="352" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+<path d="M208 1283 H201 V1633 H208" fill="none" stroke="#7c3aed" stroke-width="7" stroke-linejoin="round"/>
+<text x="214" y="1302" class="t"><tspan class="h-researcher">Researcher</tspan> 1 · group 1 (runs with 2 and 3)</text>
+<text x="214" y="1320" class="l"><tspan class="fl">Steps:</tspan></text>
+<text x="224" y="1336" class="l">1. search all its topics in one turn</text>
+<text x="224" y="1352" class="l">2. keep up to 6 resources per topic</text>
+<text x="224" y="1368" class="l">3. write 3 to 5 quiz questions per topic</text>
+<text x="224" y="1384" class="l">4. return them as structured output</text>
+<text x="214" y="1400" class="l"><tspan class="fl">Tools:</tspan> <tspan class="h-tool">search_articles</tspan>, <tspan class="h-tool">search_videos</tspan>,</text>
+<text x="224" y="1416" class="l"><tspan class="h-tool">search_courses</tspan>, <tspan class="h-tool">search_papers</tspan></text>
+<text x="214" y="1432" class="l"><tspan class="fl">Time limit:</tspan> 90 s</text>
+<text x="214" y="1448" class="l"><tspan class="fl">Max turns:</tspan> 3 (search, answer, one spare)</text>
+<text x="214" y="1464" class="l"><tspan class="fl">Retry limit:</tspan> 0 (the <tspan class="h-judge">judge</tspan> can ask for a redo)</text>
+<text x="214" y="1480" class="l"><tspan class="fl">Runs as:</tspan> <tspan class="cv">Runner.run</tspan></text>
+<text x="214" y="1496" class="l"><tspan class="fl">Sees:</tspan> only its own topics&#x27; briefs, not the chat</text>
+<text x="32" y="1302" class="sn">STAGE 3</text>
+<text x="32" y="1319" class="sl" text-anchor="start"><tspan class="h-researcher">Researchers</tspan></text>
+<rect x="620" y="1282" width="300" height="78" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="1302" class="t"><tspan class="h-tool">search_articles</tspan> · Python tool</text>
+<text x="634" y="1320" class="l"><tspan class="fl">Does:</tspan> Tavily on the go-to sites; the open</text>
+<text x="644" y="1336" class="l">web only if too few; repeats dropped</text>
+<text x="634" y="1352" class="l"><tspan class="fl">Limits:</tspan> 2 credits per topic</text>
+<path d="M560 1321.0 L620 1321.0" class="tl" marker-start="url(#mts)" marker-end="url(#mt)"/>
+<rect x="620" y="1368" width="300" height="94" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="1388" class="t"><tspan class="h-tool">search_videos</tspan> · Python tool</text>
+<text x="634" y="1406" class="l"><tspan class="fl">Does:</tspan> YouTube search; one check of the whole</text>
+<text x="644" y="1422" class="l">group&#x27;s videos (public, embeddable, not</text>
+<text x="644" y="1438" class="l">too short)</text>
+<text x="634" y="1454" class="l"><tspan class="fl">Limits:</tspan> 1 search per topic, 1 check per call</text>
+<path d="M560 1415.0 L620 1415.0" class="tl" marker-start="url(#mts)" marker-end="url(#mt)"/>
+<rect x="620" y="1470" width="300" height="62" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="1490" class="t"><tspan class="h-tool">search_courses</tspan> · Python tool</text>
+<text x="634" y="1508" class="l"><tspan class="fl">Does:</tspan> MIT Learn courses</text>
+<text x="634" y="1524" class="l"><tspan class="fl">Limits:</tspan> 1 call per topic</text>
+<path d="M560 1501.0 L620 1501.0" class="tl" marker-start="url(#mts)" marker-end="url(#mt)"/>
+<rect x="620" y="1540" width="300" height="94" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="1560" class="t"><tspan class="h-tool">search_papers</tspan> · Python tool</text>
+<text x="634" y="1578" class="l"><tspan class="fl">Does:</tspan> arXiv, and Hugging Face Papers for AI</text>
+<text x="644" y="1594" class="l">subjects, for topics where papers fit</text>
+<text x="634" y="1610" class="l"><tspan class="fl">Limits:</tspan> 1 call per topic; arXiv 1 per 3 s,</text>
+<text x="644" y="1626" class="l">skipped if the wait passes 20 s</text>
+<path d="M560 1587.0 L620 1587.0" class="tl" marker-start="url(#mts)" marker-end="url(#mt)"/>
+<text x="34" y="1672" class="al" text-anchor="start">As each <tspan class="h-researcher">researcher</tspan> finishes, Python writes its group into the plan; the map updates live</text>
+<text x="912" y="1656" class="tll" text-anchor="end">Each search tool: one call per group,</text>
+<text x="912" y="1672" class="tll" text-anchor="end">once per topic per round, 30 s at most</text>
+<rect x="620" y="1736" width="300" height="78" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+<text x="634" y="1756" class="t"><tspan class="h-tool">validate_plan</tspan> · Python tool</text>
+<text x="634" y="1774" class="l"><tspan class="fl">Does:</tspan> checks format, schema, ids, links and</text>
+<text x="644" y="1790" class="l">cycles, and topics left without results</text>
+<text x="634" y="1806" class="l"><tspan class="fl">Returns:</tspan> every problem found</text>
+<rect x="200" y="1730" width="360" height="190" rx="8" fill="#fae8ff" stroke="#c026d3" stroke-width="2"/>
+<path d="M208 1731 H201 V1919 H208" fill="none" stroke="#c026d3" stroke-width="7" stroke-linejoin="round"/>
+<text x="214" y="1750" class="t"><tspan class="h-judge">Judge</tspan></text>
+<text x="214" y="1768" class="l"><tspan class="fl">Role:</tspan> checks the plan; returns pass, or what&#x27;s</text>
+<text x="224" y="1784" class="l">wrong with each flagged topic</text>
+<text x="214" y="1800" class="l"><tspan class="fl">Checks:</tspan> relevant, safe resources; correct quiz</text>
+<text x="224" y="1816" class="l">answers</text>
+<text x="214" y="1832" class="l"><tspan class="fl">Tools:</tspan> <tspan class="h-tool">validate_plan</tspan></text>
+<text x="214" y="1848" class="l"><tspan class="fl">Time limit:</tspan> 60 s (45 s on a recheck)</text>
+<text x="214" y="1864" class="l"><tspan class="fl">Max turns:</tspan> 2 (check, verdict)</text>
+<text x="214" y="1880" class="l"><tspan class="fl">Retry limit:</tspan> 1, if time is left</text>
+<text x="214" y="1896" class="l"><tspan class="fl">Runs as:</tspan> <tspan class="cv">Runner.run</tspan>, after <tspan class="h-tool">research_topics</tspan></text>
+<text x="214" y="1912" class="l"><tspan class="fl">Sees:</tspan> the plan and the briefs, not the chat</text>
+<text x="20" y="1750" class="sn">STAGE 4</text>
+<text x="20" y="1767" class="sl" text-anchor="start"><tspan class="h-judge">Judge</tspan></text>
+<path d="M380.0 1684 L380.0 1730" class="a" marker-end="url(#m)"/>
+<text x="388.0" y="1710" class="al" text-anchor="start">Plan ready for the <tspan class="h-judge">judge</tspan></text>
+<path d="M560 1756 L620 1756" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="1750" class="tll" text-anchor="middle">check</text>
+<path d="M620 1784 L560 1784" class="tl" marker-end="url(#mt)"/>
+<text x="590.0" y="1799" class="tll" text-anchor="middle">problems</text>
+<polygon points="380.0,1938 555.0,1978 380.0,2018 205.0,1978" fill="#fff" stroke="#b07d10" stroke-width="1.5"/>
+<text x="380.0" y="1975" class="d">Flagged topics, a redo round left</text><text x="380.0" y="1991" class="d">(default 1), and 150 s left?</text>
+<path d="M380.0 1920 L380.0 1938" class="a" marker-end="url(#m)"/>
+<path d="M205.0 1978 L5 1978 L5 1022 L200 1022" class="back" marker-end="url(#mb)"/>
+<text x="198" y="1994" class="bl" text-anchor="end">Yes: back to the <tspan class="h-lead">lead</tspan> with the</text>
+<text x="198" y="2008" class="bl" text-anchor="end"><tspan class="h-judge">judge</tspan>&#x27;s notes, for new briefs</text>
+<path d="M555.0 1978 L966 1978 L966 62 L560 62" class="back" marker-end="url(#mb)"/>
+<text x="562.0" y="1956" class="bl" text-anchor="start">No: Python saves the plan; <tspan class="h-judge">judge</tspan></text>
+<text x="562.0" y="1970" class="bl" text-anchor="start">notes go in the chat; back to you</text>
+<text x="922" y="2028" class="sn" text-anchor="end">BUILD LOOP</text>
+<text x="20" y="30" class="hh" text-anchor="start">A. Chat loop (<tspan class="h-user">You</tspan> ⇄ <tspan class="h-mapper">Mapper</tspan>: agree on the syllabus, then change the map)</text>
+<text x="20" y="920" class="hh" text-anchor="start">B. Build loop (<tspan class="h-lead">Lead</tspan> → <tspan class="h-researcher">Researchers</tspan> ⇄ <tspan class="h-judge">Judge</tspan>: research, check and redo, at most 240 s; the chat waits)</text>
+<text x="20" y="30" class="h" text-anchor="start">A. Chat loop (<tspan class="h-user">You</tspan> ⇄ <tspan class="h-mapper">Mapper</tspan>: agree on the syllabus, then change the map)</text>
+<text x="20" y="920" class="h" text-anchor="start">B. Build loop (<tspan class="h-lead">Lead</tspan> → <tspan class="h-researcher">Researchers</tspan> ⇄ <tspan class="h-judge">Judge</tspan>: research, check and redo, at most 240 s; the chat waits)</text>
+</svg></body></html>

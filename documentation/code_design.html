@@ -1,0 +1,217 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code design</title><style>
+body{margin:0;background:#f7f7f4;font-family:system-ui,sans-serif;color:#222}
+section{padding:14px 20px 18px;max-width:1000px}h1{font-size:18px;margin:0}
+section>p{margin:4px 0 10px;font-size:13px;color:#555;max-width:80ch}
+svg{display:block;max-width:100%;height:auto}
+.n{font:600 13px ui-monospace,Menlo,monospace}.e{fill:none;stroke:#6b7280;stroke-width:1.5}
+.d{fill:none;stroke:#6b7280;stroke-width:1.5;stroke-dasharray:3 4}
+.lb{font:11px system-ui,sans-serif;fill:#555}.bt{font:600 14px system-ui,sans-serif}.bd{font:12px system-ui,sans-serif;fill:#555}
+.bar{font:12px system-ui,sans-serif;fill:#333}
+table.cmp{border-collapse:collapse;font-size:12.5px;background:#fff;min-width:560px}
+.cmp th,.cmp td{border:1px solid #e3e3df;padding:4px 10px;text-align:left;vertical-align:top}
+.cmp th{background:#f0f0ec;font-weight:600}.cmp td.rec,.cmp th.rec{background:#eef6ee}
+.cmp code{font:12px ui-monospace,Menlo,monospace}.chg{font-weight:700;color:#1d6b2a}
+.why{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.5;max-width:90ch}.why code{font:12px ui-monospace,Menlo,monospace}
+pre.tree{background:#fff;border:1px solid #e3e3df;border-radius:8px;padding:10px 12px;font:12px/1.55 ui-monospace,Menlo,monospace;margin:0;overflow:auto;max-width:760px}
+.tree .c{color:#6b7280}.tree .req{color:#1d6b2a;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:#fff;border:1.5px solid var(--b);border-left-width:6px;border-radius:8px;padding:10px 12px}
+.card.wide{grid-column:1/-1}
+.card h2{font:600 14px ui-monospace,Menlo,monospace;margin:0;color:var(--t)}
+.card .layer{font:600 11px system-ui,sans-serif;color:var(--t);margin-left:8px}
+.card .role{font-size:12.5px;color:#444;margin:3px 0 8px}
+.card ul{margin:0;padding:0;list-style:none;font-size:12px;line-height:1.45}
+.card li{padding:1px 0}.card code{font:12px ui-monospace,Menlo,monospace;color:#111}
+.card .grp{font-size:11px;font-weight:600;color:#6b7280;margin:6px 0 2px}
+.card .imp{margin-top:8px;padding-top:6px;border-top:1px solid #eee;font-size:11.5px;color:#555}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.cols4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+</style></head><body>
+
+<section><h1>Folders</h1>
+<p>Every file we plan to have: the main folder's files first, then the folders, most important first.
+<span style="color:#1d6b2a;font-weight:700">Green</span> files must stay in the main folder: the assignment requires
+the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</code>.</p>
+<pre class="tree">Capstone_Agent/
+├── <span class="req">app.py</span>                    <span class="c">app: the routes; Cloud Run starts it</span>
+├── plan.py                   <span class="c">the plan file's rules; used by every layer</span>
+├── config.py                 <span class="c">every number and list; used by every layer</span>
+├── <span class="req">index.html</span>                <span class="c">the page</span>
+├── <span class="req">README.md</span>                 <span class="c">what it is, the link, the three tasks, the concepts</span>
+├── <span class="req">DESIGN.md</span>                 <span class="c">written by you</span>
+├── <span class="req">submission.json</span>           <span class="c">deploy_url and authors</span>
+├── <span class="req">pyproject.toml</span>            <span class="c">dependencies</span>
+├── <span class="req">uv.lock</span>                   <span class="c">exact versions</span>
+├── <span class="req">.gitignore</span>                <span class="c">ignores .env and documentation/PLAN.md</span>
+├── .env                      <span class="c">your keys for local runs; gitignored</span>
+├── workflow/                 <span class="c">workflow: how a chat turn and a build run</span>
+│   ├── __init__.py           <span class="c">empty; marks the folder as a package</span>
+│   ├── chat.py               <span class="c">one chat turn: runs the mapper</span>
+│   ├── build.py              <span class="c">one build: lead, researchers, judge, redo</span>
+│   └── events.py             <span class="c">a job's events, the live stream, Activity rows</span>
+├── team/                     <span class="c">agents: one file per agent</span>
+│   ├── __init__.py           <span class="c">empty; marks the folder as a package</span>
+│   ├── mapper.py             <span class="c">prompt, tools, output type</span>
+│   ├── lead.py
+│   ├── researcher.py
+│   └── judge.py
+├── tools/                    <span class="c">tools: what the agents call</span>
+│   ├── __init__.py           <span class="c">empty; marks the folder as a package</span>
+│   ├── tools.py              <span class="c">the tools themselves</span>
+│   ├── search.py             <span class="c">calls to the five services</span>
+│   └── budget.py             <span class="c">the budget keeper</span>
+├── static/                   <span class="c">shared with documentation/ui_design.html</span>
+│   ├── mapper.js             <span class="c">map, table, pane, Activity, chat, settings</span>
+│   └── mapper.css            <span class="c">sizes, themes, components</span>
+├── examples/                 <span class="c">maps for the Examples button, made in the app</span>
+│   ├── espresso.json
+│   ├── hydroponics.json
+│   ├── astrophysics.json
+│   └── machine-learning.json
+├── tests/                    <span class="c">pytest; replies captured once from the real services</span>
+│   ├── test_config.py        <span class="c">clamp and model_for</span>
+│   ├── test_plan.py          <span class="c">plan rules; nothing changes before Approve or Apply</span>
+│   ├── test_search.py        <span class="c">reads the saved replies</span>
+│   ├── test_budget.py        <span class="c">stops at the caps</span>
+│   ├── test_tools.py         <span class="c">each tool, with fake searches</span>
+│   ├── test_events.py        <span class="c">stream, resend after a reconnect, cancel</span>
+│   └── responses/            <span class="c">one saved reply per service</span>
+│       ├── tavily.json
+│       ├── youtube.json
+│       ├── mit_learn.json
+│       ├── arxiv.xml
+│       └── hf_papers.json
+└── documentation/            <span class="c">the design pages, in git; only PLAN.md is ignored</span>
+    ├── PLAN.md               <span class="c">gitignored: the personal plan</span>
+    ├── code_design.html      <span class="c">files, imports and functions</span>
+    ├── system_design.html    <span class="c">what the app reads and writes; the sequence</span>
+    ├── agent_workflow.html   <span class="c">the agents and their steps</span>
+    ├── ui_design.html        <span class="c">the clickable page design; uses ../static/</span>
+    └── plan_example.json     <span class="c">an example plan file</span></pre></section>
+
+<section><h1>How the files depend on each other</h1>
+<p>Solid arrows point at the file being imported. The dotted arrow is a call made while the app runs, not an import:
+passing <code>research_all</code> in the Context is what keeps <code>tools/</code> from importing <code>workflow/</code>.
+An arrow that stops at a folder's edge points at files inside it, named on the arrow.</p>
+<svg width="1000" height="620" viewBox="0 0 1000 620" role="img" aria-label="The folders and which files import which"><defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6b7280"/></marker></defs><rect x="20" y="70" width="960" height="76" rx="8" fill="#f1f2f3"/><text x="36" y="100" class="bt" fill="#374151">App</text><text x="36" y="118" class="bd">the API's entry point</text><rect x="20" y="160" width="960" height="100" rx="8" fill="#eaf4fc"/><text x="36" y="190" class="bt" fill="#1d4ed8">Workflow</text><text x="36" y="208" class="bd">chat turns and builds</text><rect x="20" y="274" width="960" height="100" rx="8" fill="#f3f0fd"/><text x="36" y="304" class="bt" fill="#6d28d9">Agents</text><text x="36" y="322" class="bd">the four agents</text><rect x="20" y="388" width="960" height="140" rx="8" fill="#fcf1f7"/><text x="36" y="418" class="bt" fill="#be185d">Tools</text><text x="36" y="436" class="bd">what the agents call</text><rect x="470" y="12" width="260" height="36" rx="8" fill="#e4f3e6" stroke="#2f7d3b" stroke-width="1.5"/><text x="600.0" y="35" class="n" text-anchor="middle" fill="#2f7d3b">index.html + static/</text><rect x="535" y="90" width="130" height="36" rx="8" fill="#eceef0" stroke="#6b7280" stroke-width="1.5"/><text x="600.0" y="113" class="n" text-anchor="middle" fill="#374151">app.py</text><rect x="300" y="170" width="600" height="80" rx="10" fill="none" stroke="#1d4ed8" stroke-width="1.3" stroke-dasharray="6 4"/><text x="314" y="187" class="n" fill="#1d4ed8">workflow/</text><rect x="330" y="196" width="130" height="36" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="395.0" y="219" class="n" text-anchor="middle" fill="#1d4ed8">chat.py</text><rect x="535" y="196" width="130" height="36" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="600.0" y="219" class="n" text-anchor="middle" fill="#1d4ed8">events.py</text><rect x="740" y="196" width="130" height="36" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="805.0" y="219" class="n" text-anchor="middle" fill="#1d4ed8">build.py</text><rect x="270" y="284" width="650" height="80" rx="10" fill="none" stroke="#6d28d9" stroke-width="1.3" stroke-dasharray="6 4"/><text x="284" y="301" class="n" fill="#6d28d9">team/</text><rect x="290" y="310" width="130" height="36" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="355.0" y="333" class="n" text-anchor="middle" fill="#6d28d9">mapper.py</text><rect x="450" y="310" width="130" height="36" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="515.0" y="333" class="n" text-anchor="middle" fill="#6d28d9">lead.py</text><rect x="610" y="310" width="130" height="36" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="675.0" y="333" class="n" text-anchor="middle" fill="#6d28d9">researcher.py</text><rect x="770" y="310" width="130" height="36" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="835.0" y="333" class="n" text-anchor="middle" fill="#6d28d9">judge.py</text><rect x="300" y="398" width="600" height="120" rx="10" fill="none" stroke="#be185d" stroke-width="1.3" stroke-dasharray="6 4"/><text x="314" y="415" class="n" fill="#be185d">tools/</text><rect x="510" y="414" width="180" height="36" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/><text x="600.0" y="437" class="n" text-anchor="middle" fill="#be185d">tools.py</text><rect x="340" y="470" width="130" height="36" rx="8" fill="#ffffff" stroke="#9aa0a8" stroke-width="1.5"/><text x="405.0" y="493" class="n" text-anchor="middle" fill="#222">search.py</text><rect x="730" y="470" width="130" height="36" rx="8" fill="#fff7e6" stroke="#b07d10" stroke-width="1.5"/><text x="795.0" y="493" class="n" text-anchor="middle" fill="#7c5a06">budget.py</text><path class="e" d="M600 48 V88" marker-end="url(#m)"/><text x="608" y="66" class="lb">HTTP: routes and the live stream</text><path class="e" d="M560 126 L400 194" marker-end="url(#m)"/><path class="e" d="M600 126 V194" marker-end="url(#m)"/><path class="e" d="M640 126 L800 194" marker-end="url(#m)"/><path class="e" d="M665 104 H953 Q965 104 965 116 V446 Q965 458 953 458 H902" marker-end="url(#m)"/><text x="690" y="86" class="lb">budget.py: a keeper per job, /quota;</text><text x="690" y="98" class="lb">search.py: /check refreshes old YouTube links</text><path class="e" d="M460 214 H533" marker-end="url(#m)"/><path class="e" d="M740 214 H667" marker-end="url(#m)"/><path class="e" d="M385 232 L360 308" marker-end="url(#m)"/><path class="e" d="M780 232 L530 308" marker-end="url(#m)"/><path class="e" d="M800 232 L680 308" marker-end="url(#m)"/><path class="e" d="M820 232 L835 308" marker-end="url(#m)"/><path class="e" d="M330 214 H262 Q250 214 250 226 V420 Q250 432 262 432 H508" marker-end="url(#m)"/><text x="242" y="336" class="lb" text-anchor="end">the Context</text><path class="e" d="M600 364 V412" marker-end="url(#m)"/><text x="608" y="384" class="lb">each agent's tool list</text><path class="e" d="M560 450 L430 468" marker-end="url(#m)"/><path class="e" d="M640 450 L770 468" marker-end="url(#m)"/><path class="e" d="M728 488 H472" marker-end="url(#m)"/><text x="600" y="483" class="lb" text-anchor="middle">Tavily's usage</text><path class="d" d="M692 432 H923 Q935 432 935 420 V226 Q935 214 923 214 H872" marker-end="url(#m)"/><text x="700" y="414" class="lb">research_topics calls</text><text x="700" y="426" class="lb">research_all at run time</text><rect x="20" y="542" width="960" height="30" rx="6" fill="#eceef0" stroke="#6b7280" stroke-width="1.2"/><text x="34" y="562" class="bar"><tspan font-weight="600" font-family="ui-monospace,Menlo,monospace">plan.py</tspan>  the plan file's fields and rules. Used by every layer; makes no AI or web calls.</text><rect x="20" y="580" width="960" height="30" rx="6" fill="#eceef0" stroke="#6b7280" stroke-width="1.2"/><text x="34" y="600" class="bar"><tspan font-weight="600" font-family="ui-monospace,Menlo,monospace">config.py</tspan>  every number and list: models, turn limits, setting ranges, budget caps, timeouts, prices, keys. Imports nothing.</text></svg></section>
+
+<section><h1>What each file holds</h1>
+<p>Function names are a starting point and may change while coding.</p>
+<div class="grid">
+<div class="card wide" style="--b:#2f7d3b;--t:#2f7d3b"><h2>Browser: index.html + static/</h2>
+<div class="role">Everything you see. <code>documentation/ui_design.html</code> loads the same two static files with its own demo data.</div>
+<div class="cols">
+<div><div class="grp">index.html (the app only)</div><ul>
+<li><code>sendMessage(text)</code> starts a chat turn</li><li><code>approve(card)</code>, <code>applyChange(card)</code></li>
+<li><code>startBuild(topicIds)</code></li><li><code>readStream(response)</code>, <code>onEvent(event)</code></li>
+<li><code>reconnect(jobId, lastId)</code></li><li><code>mergeContent(plan)</code> keeps your progress</li>
+<li><code>save()</code>, <code>download()</code>, <code>upload(file)</code></li></ul></div>
+<div><div class="grp">static/mapper.js (shared with ui_design.html)</div><ul>
+<li><code>layout()</code>, <code>graphSvg()</code>, <code>wireGraph()</code> the map</li><li><code>tableHtml()</code> the table</li>
+<li><code>paneHtml()</code> a topic's pane, quiz</li><li><code>statusOf(topic)</code> the status rule</li>
+<li><code>renderActivity()</code>, <code>agentStates()</code>, <code>timeline()</code></li>
+<li><code>renderChat()</code>, <code>renderSettings()</code>, <code>showTip()</code></li></ul></div>
+<div><div class="grp">static/mapper.css (shared)</div><ul>
+<li>tokens: sizes, spacing, radii</li><li>Onyx and Pearl themes</li><li>components: buttons, cards, pills, pane</li></ul></div>
+</div></div>
+
+<div class="card wide" style="--b:#6b7280;--t:#374151"><h2>app.py<span class="layer">App</span></h2>
+<div class="role">The API's entry point. Each chat turn or build starts as a job, and its events stream back. Cloud Run starts it.</div>
+<div class="cols">
+<div><div class="grp">Main routes</div><ul><li><code>index()</code> GET /</li><li><code>health()</code> GET /health</li>
+<li><code>chat()</code> POST /chat</li><li><code>build()</code> POST /build</li></ul></div>
+<div><div class="grp">The stream</div><ul><li><code>job_events(id)</code> GET /jobs/{id}/events</li><li><code>stop(id)</code> POST /jobs/{id}/stop</li></ul></div>
+<div><div class="grp">Small routes</div><ul><li><code>apply()</code> POST /apply runs plan.apply_changes</li>
+<li><code>check()</code> POST /check a plan being opened (upload, example or saved copy): parses it and refreshes YouTube items older than 30 days</li><li><code>examples()</code>, <code>example(name)</code></li>
+<li><code>quota()</code> GET /quota</li></ul></div>
+</div><div class="imp">Imports workflow.chat, workflow.build, workflow.events, plan, tools.budget, tools.search, config</div></div>
+
+<div class="card" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/chat.py<span class="layer">Workflow</span></h2>
+<div class="role">One chat turn: runs the mapper once on your message.</div>
+<ul><li><code>run_turn(job, message, history, plan, settings, keeper)</code></li>
+<li><code>count_question_rounds(history)</code> after 3, the mapper must propose</li>
+<li><code>to_events(output)</code> a reply, a question or a card</li></ul>
+<div class="imp">Imports team.mapper, tools.tools (Context), workflow.events, plan, config</div></div>
+
+<div class="card" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/build.py<span class="layer">Workflow</span></h2>
+<div class="role">One build: lead, researchers, judge, maybe a redo, within 240 s.</div>
+<ul><li><code>run_build(job, plan, settings, topic_ids, keeper)</code> the loop</li>
+<li><code>research_all(ctx, briefs)</code> the researchers at once; what research_topics runs</li>
+<li><code>research_group(ctx, group)</code> one researcher on its topics</li>
+<li><code>fallback_briefs(plan, topic_ids)</code> if the lead fails</li>
+<li><code>should_redo(verdict, clock, rounds_left)</code></li></ul>
+<div class="imp">Imports team.lead, team.researcher, team.judge, tools.tools (Context), workflow.events, plan, config</div></div>
+
+<div class="card wide" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/events.py<span class="layer">Workflow</span></h2>
+<div class="role">A job's numbered events, the live stream, and the hooks that write Activity rows.</div>
+<div class="cols">
+<div><ul><li><code>start_job(fn, ...)</code>, <code>get_job(id)</code></li><li><code>Job.emit(kind, data)</code> adds a numbered event</li></ul></div>
+<div><ul><li><code>Job.stream(after)</code> resends after a reconnect</li><li><code>Job.cancel()</code> after 30 s with nobody connected</li></ul></div>
+<div><ul><li><code>TraceHooks(job)</code> agent and tool start/end become Activity rows</li></ul></div>
+</div><div class="imp">Imports config</div></div>
+
+<div class="card wide" style="--b:#7c3aed;--t:#6d28d9"><h2>team/<span class="layer">Agents</span></h2>
+<div class="role">One file per agent, each with its prompt, its tools and its output type. Models and limits come from config.py.</div>
+<div class="cols4">
+<div><div class="grp">mapper.py</div><ul><li><code>mapper(settings)</code></li><li>tools: <code>search_syllabi</code>, <code>propose_syllabus</code>, <code>propose_changes</code>, <code>read_plan</code></li><li>output: <code>MapperOutput</code></li></ul></div>
+<div><div class="grp">lead.py</div><ul><li><code>lead(settings)</code></li><li>tool: <code>research_topics</code></li><li>output: <code>Briefs</code></li></ul></div>
+<div><div class="grp">researcher.py</div><ul><li><code>researcher(settings)</code></li><li>tools: <code>search_articles</code>, <code>search_videos</code>, <code>search_courses</code>, <code>search_papers</code></li><li>output: <code>TopicResearch</code></li></ul></div>
+<div><div class="grp">judge.py</div><ul><li><code>judge(settings)</code></li><li>tool: <code>validate_plan</code></li><li>output: <code>Verdict</code></li></ul></div>
+</div><div class="imp">Each imports tools.tools and config</div></div>
+
+<div class="card" style="--b:#db2777;--t:#be185d"><h2>tools/tools.py<span class="layer">Tools</span></h2>
+<div class="role">The tools the agents get. Thin wrappers: check the budget, call a helper or plan.py, return JSON, never raise.</div>
+<div class="grp">Shared</div><ul><li><code>Context</code> the run's state: plan, settings, job, keeper, deadline, research_all</li>
+<li><code>guarded(ctx, source, call)</code> budget, errors as JSON, result ids</li></ul>
+<div class="grp">Mapper</div><ul><li><code>search_syllabi</code>, <code>propose_syllabus</code>, <code>propose_changes</code>, <code>read_plan</code></li></ul>
+<div class="grp">Lead</div><ul><li><code>research_topics</code> runs build's research_all through the Context</li></ul>
+<div class="grp">Researchers</div><ul><li><code>search_articles</code>, <code>search_videos</code>, <code>search_courses</code>, <code>search_papers</code></li></ul>
+<div class="grp">Judge</div><ul><li><code>validate_plan</code> returns plan.check_plan's problems</li></ul>
+<div class="imp">Imports tools.search, tools.budget, plan, config</div></div>
+
+<div class="card" style="--b:#9aa0a8;--t:#222"><h2>tools/search.py<span class="layer">Tools</span></h2>
+<div class="role">Plain calls to outside services, no agents. Every result comes back in one shape.</div>
+<ul><li><code>Result</code> source, url, title, description, text</li>
+<li><code>tavily_search(query, sites)</code>, <code>tavily_usage()</code> free; at most 10 calls per 10 minutes, so cached</li>
+<li><code>youtube_search(query)</code>, <code>youtube_check(ids)</code> also used to refresh old videos when a plan opens</li>
+<li><code>mit_learn_search(query)</code></li>
+<li><code>arxiv_search(query)</code> one request every 3 s</li>
+<li><code>hf_papers_search(query)</code></li>
+<li><code>clean(results)</code> removes repeats and short clips</li></ul>
+<div class="imp">Imports config</div></div>
+
+<div class="card" style="--b:#b07d10;--t:#7c5a06"><h2>tools/budget.py<span class="layer">Tools</span></h2>
+<div class="role">The budget keeper: counts every search and stops at the limits.</div>
+<ul><li><code>Keeper(settings)</code> one per job, made by app.py</li>
+<li><code>Keeper.take(source, n)</code> allowed, or "budget used up, finish with what you have"</li>
+<li><code>Keeper.snapshot()</code> for /quota and the quota event</li>
+<li><code>load_counts()</code>, <code>save_counts()</code> the bucket on Cloud Run, a local file otherwise</li></ul>
+<div class="imp">Imports tools.search (Tavily's usage), config</div></div>
+
+<div class="card" style="--b:#6b7280;--t:#374151"><h2>plan.py<span class="layer">Shared</span></h2>
+<div class="role">The plan file's rules. No AI, no web calls.</div>
+<ul><li><code>Plan</code>, <code>Topic</code>, <code>Resource</code>, <code>Question</code>, <code>Source</code> the 37 fields</li>
+<li><code>parse_plan(data)</code> checks a plan field by field</li>
+<li><code>new_plan(syllabus)</code>, <code>next_id(plan, kind)</code></li>
+<li><code>status(topic)</code>, <code>levels(plan)</code></li>
+<li><code>check_plan(plan)</code> the checks behind validate_plan and /check</li>
+<li><code>check_change(plan, change)</code> used by propose_changes</li>
+<li><code>apply_changes(plan, changes)</code> what Apply runs</li>
+<li><code>write_research(plan, topic, picks, results, quiz)</code></li>
+<li><code>merge(content, progress)</code> by id</li>
+<li><code>remove_videos(plan, gone)</code> a video gone at refresh, and its quiz links</li></ul>
+<div class="imp">Imports config</div></div>
+
+<div class="card" style="--b:#6b7280;--t:#374151"><h2>config.py<span class="layer">Shared</span></h2>
+<div class="role">Every number and list in one place.</div>
+<ul><li><code>MODELS</code> the models you can pick; <code>DEFAULT_MODELS</code> per agent (Flash-Lite)</li>
+<li><code>model_for(role, settings)</code> the model an agent runs on</li>
+<li><code>LIMITS</code> turns and retries per agent, search caps</li>
+<li><code>SETTINGS</code> default, min and max for each setting</li>
+<li><code>clamp(settings)</code> what the server enforces</li>
+<li><code>TIMEOUTS</code>, <code>PRICES</code></li>
+<li><code>BUCKET</code>, the keys read from the environment</li></ul>
+<div class="imp">Imports nothing from the app</div></div>
+
+</div></section>
+</body></html>
