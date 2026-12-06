@@ -1,0 +1,194 @@
+"""Tests for tools/budget.py: each job stops at its settings, YouTube's daily stop is shared through the stored counts,
+and Tavily's monthly count is read at most every few minutes. No network calls: counts go to a file in a temporary
+folder.
+"""
+
+import asyncio
+import json
+import math
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+import pytest
+from google.api_core.exceptions import NotFound
+
+from config import clamp
+from tools import budget
+from tools.budget import USED_UP, Keeper
+from tools.search import SearchError
+
+
+@pytest.fixture(autouse=True)
+def counts_file(monkeypatch, tmp_path):
+    """Counts in a file of the test's own, a fresh lock, and Tavily's usage not read yet; returns the file."""
+    path = tmp_path / "counts.json"
+    monkeypatch.setattr(budget, "ON_CLOUD_RUN", False)
+    monkeypatch.setattr(budget, "LOCAL_COUNTS", path)
+    monkeypatch.setattr(budget, "counts_lock", asyncio.Lock())
+    monkeypatch.setattr(budget, "tavily_read_at", -math.inf)
+    monkeypatch.setattr(budget, "tavily_used", None)
+    return path
+
+
+def keeper(**settings) -> Keeper:
+    return Keeper(clamp(settings))
+
+
+def takes(k: Keeper, setting: str, times: int) -> list:
+    """The answers to that many takes in a row."""
+    async def run():
+        return [await k.take(setting) for _ in range(times)]
+
+    return asyncio.run(run())
+
+
+# ---- per job
+
+def test_a_source_stops_at_its_setting():
+    k = keeper(tavily_credits=4)
+    assert takes(k, "tavily_credits", 5) == [None, None, None, None, USED_UP]
+    assert k.used["tavily_credits"] == 4
+
+
+def test_zero_or_testing_mode_turns_a_source_off():
+    assert takes(keeper(arxiv_calls=0), "arxiv_calls", 1) == [USED_UP]
+    testing = keeper(testing=True)
+    assert takes(testing, "tavily_credits", 1) == [USED_UP] and takes(testing, "youtube_searches", 1) == [USED_UP]
+
+
+def test_each_job_and_each_source_counts_on_its_own():
+    first, second = keeper(arxiv_calls=1), keeper(arxiv_calls=1)
+    assert takes(first, "arxiv_calls", 2) == [None, USED_UP]
+    assert takes(first, "mit_learn_calls", 1) == [None] and takes(second, "arxiv_calls", 1) == [None]
+
+
+def test_searches_made_at_once_stop_at_the_jobs_setting(counts_file):
+    k = keeper(youtube_searches=12)
+
+    async def at_once():
+        return await asyncio.gather(*(k.take("youtube_searches") for _ in range(20)))
+
+    assert asyncio.run(at_once()) == [None] * 12 + [USED_UP] * 8
+    assert k.used["youtube_searches"] == 12
+    assert json.loads(counts_file.read_text())["youtube_searches"] == 12
+
+
+# ---- per day
+
+def test_youtube_searches_stop_at_the_daily_stop_across_jobs(counts_file):
+    counts_file.write_text(json.dumps({"day": budget.today(), "youtube_searches": 88}))
+    k = keeper(youtube_daily_stop=90)
+    assert takes(k, "youtube_searches", 3) == [None, None, USED_UP] and k.used["youtube_searches"] == 2
+    assert takes(keeper(), "youtube_searches", 1) == [USED_UP]
+    assert json.loads(counts_file.read_text()) == {"day": budget.today(), "youtube_searches": 90}
+
+
+def test_a_new_day_starts_from_zero(counts_file):
+    counts_file.write_text(json.dumps({"day": "2000-01-01", "youtube_searches": 90}))
+    assert takes(keeper(), "youtube_searches", 1) == [None]
+    assert json.loads(counts_file.read_text()) == {"day": budget.today(), "youtube_searches": 1}
+
+
+def test_a_search_over_the_job_setting_is_not_counted_for_the_day(counts_file):
+    assert takes(keeper(youtube_searches=1), "youtube_searches", 2) == [None, USED_UP]
+    assert json.loads(counts_file.read_text())["youtube_searches"] == 1
+
+
+@pytest.mark.parametrize("utc_hour, minute, day", [(7, 59, "2026-12-06"), (8, 0, "2026-12-07")])
+def test_youtubes_day_starts_at_midnight_pacific(monkeypatch, utc_hour, minute, day):
+    class At(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 7, utc_hour, minute, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(budget, "datetime", At)
+    assert budget.today() == day
+
+
+# ---- per month, and the meters
+
+def test_snapshot_gives_the_jobs_use_and_the_days_and_months_totals(monkeypatch):
+    async def usage():
+        return 236
+
+    monkeypatch.setattr(budget, "tavily_usage", usage)
+    k = keeper()
+    takes(k, "tavily_credits", 2)
+    takes(k, "youtube_searches", 3)
+    assert asyncio.run(k.snapshot()) == {"tavily_credits": 2, "tavily_month": 236, "youtube_searches": 3,
+                                         "youtube_today": 3}
+
+
+def test_snapshot_shows_none_for_totals_it_could_not_read(monkeypatch):
+    async def odd_reply():
+        raise KeyError("account")
+
+    def unreadable():
+        raise RuntimeError("bucket unreachable")
+
+    monkeypatch.setattr(budget, "tavily_usage", odd_reply)
+    monkeypatch.setattr(budget, "load_counts", unreadable)
+    snapshot = asyncio.run(keeper().snapshot())
+    assert snapshot["tavily_month"] is None and snapshot["youtube_today"] is None
+
+
+def test_tavily_usage_is_read_at_most_every_two_minutes_and_is_none_when_it_fails(monkeypatch):
+    clock = [5000.0]
+    answers = [236, SearchError("Tavily", "timed out")]
+    asked = []
+
+    async def usage():
+        asked.append(clock[0])
+        answer = answers[len(asked) - 1]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(budget, "tavily_usage", usage)
+    monkeypatch.setattr(budget, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    assert asyncio.run(budget.tavily_month()) == 236
+    clock[0] += 120
+    assert asyncio.run(budget.tavily_month()) == 236 and asked == [5000.0]
+    clock[0] += 1
+    assert asyncio.run(budget.tavily_month()) is None and asked == [5000.0, 5121.0]
+
+
+def test_meters_read_at_once_ask_tavily_once(monkeypatch):
+    asked = []
+
+    async def slow_usage():
+        asked.append(1)
+        await asyncio.sleep(0.01)
+        return 236
+
+    async def two_at_once():
+        return await asyncio.gather(budget.tavily_month(), budget.tavily_month())
+
+    monkeypatch.setattr(budget, "tavily_usage", slow_usage)
+    asyncio.run(two_at_once())
+    assert asked == [1]
+
+
+# ---- where the counts are kept
+
+def test_on_cloud_run_the_counts_are_kept_in_the_bucket(monkeypatch, counts_file):
+    stored = {}
+
+    class Blob:
+        def __init__(self, name):
+            self.name = name
+
+        def download_as_text(self):
+            if self.name not in stored:
+                raise NotFound("no such object")
+            return stored[self.name]
+
+        def upload_from_string(self, text, content_type):
+            stored[self.name] = text
+
+    monkeypatch.setattr(budget, "bucket", lambda: SimpleNamespace(blob=Blob))
+    monkeypatch.setattr(budget, "ON_CLOUD_RUN", True)
+    assert budget.load_counts() == {}
+    budget.save_counts({"day": "2026-12-06", "youtube_searches": 4})
+    assert budget.load_counts() == {"day": "2026-12-06", "youtube_searches": 4}
+    assert list(stored) == ["counts.json"] and not counts_file.exists()

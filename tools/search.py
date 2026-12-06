@@ -127,6 +127,15 @@ async def tavily_search(query: str, sites: list[str] | None) -> tuple[list[Resul
     return results, data.get("usage", {}).get("credits", 1)
 
 
+async def tavily_usage() -> int:
+    """Credits the Tavily account has used this month (free to ask; it can lag behind recent searches)."""
+    if not TAVILY_API_KEY:
+        raise SearchError("Tavily", "no key")
+    response = await call("Tavily", "GET", "https://api.tavily.com/usage",
+                          headers={"Authorization": f"Bearer {TAVILY_API_KEY}"})
+    return response.json()["account"]["plan_usage"]
+
+
 async def youtube_search(query: str) -> list[Result]:
     """One YouTube search for embeddable, safe videos; links are stored only as youtube.com/watch?v=<id>."""
     if not YOUTUBE_API_KEY:

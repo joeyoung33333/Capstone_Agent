@@ -77,6 +77,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── test_events.py        <span class="c">stream, resend after a reconnect, cancel</span>
 │   └── responses/            <span class="c">one saved reply per service</span>
 │       ├── tavily.json
+│       ├── tavily_usage.json
 │       ├── youtube.json
 │       ├── mit_learn.json
 │       ├── arxiv.xml
@@ -172,7 +173,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="card" style="--b:#b07d10;--t:#7c5a06"><h2>tools/budget.py<span class="layer">Tools</span></h2>
 <div class="role">The budget keeper: counts every search and stops at the limits.</div>
 <ul><li><code>Keeper(settings)</code> one per job, made by app.py</li>
-<li><code>Keeper.take(source, n)</code> allowed, or "budget used up, finish with what you have"</li>
+<li><code>Keeper.take(setting)</code> allowed, or "budget used up, finish with what you have"</li>
 <li><code>Keeper.snapshot()</code> for /quota and the quota event</li>
 <li><code>load_counts()</code>, <code>save_counts()</code> the bucket on Cloud Run, a local file otherwise</li></ul>
 <div class="imp">Imports tools.search (Tavily's usage), config</div></div>
@@ -182,6 +183,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 SearchError with a short reason.</div>
 <ul><li><code>Result</code> source_id, type, url, title, description; <code>Video</code>; <code>SearchError</code></li>
 <li><code>tavily_search(query, sites)</code> basic, 20 results, credits used; sites None for the open web</li>
+<li><code>tavily_usage()</code> credits used this month (free to ask)</li>
 <li><code>youtube_search(query)</code>, <code>youtube_check(ids)</code> 50 ids per call</li>
 <li><code>mit_learn_search(query)</code> free courses, title and link only</li>
 <li><code>arxiv_search(query)</code> one request every 3 s; skipped after a 20 s queue</li>

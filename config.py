@@ -123,6 +123,7 @@ LIMITS = {
     "course_results": 5,               # MIT Learn courses to choose from per search
     "paper_results": 5,                # papers to choose from per arXiv or Hugging Face search
     "result_chars": 600,               # each result's text is trimmed to this before an agent reads it
+    "tavily_usage_cache_s": 120,       # Tavily's /usage allows 10 calls per 10 minutes, shared by every copy of the app
 }
 
 TIMEOUTS = {
@@ -139,6 +140,8 @@ TIMEOUTS = {
 PRICES = {"flash-lite": (0.30, 2.50), "flash": (1.50, 9.00)}
 
 BUCKET = "ieor-e4570-agai-mapper"
+COUNTS = "counts.json"                    # YouTube's daily count: this object in the bucket, or this file locally
+YOUTUBE_DAY = "America/Los_Angeles"       # YouTube's daily quota resets at midnight Pacific
 ON_CLOUD_RUN = "K_SERVICE" in os.environ   # Cloud Run sets K_SERVICE in every instance
 TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
 YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")

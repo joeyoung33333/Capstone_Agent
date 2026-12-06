@@ -24,6 +24,8 @@ HF_PAPERS = json.loads((SAVED / "hf_papers.json").read_text())
 def saved_reply(request: httpx.Request) -> httpx.Response:
     """The saved reply for whichever service the request went to."""
     url = str(request.url)
+    if "tavily.com/usage" in url:
+        return httpx.Response(200, text=(SAVED / "tavily_usage.json").read_text())
     if "tavily.com" in url:
         return httpx.Response(200, text=(SAVED / "tavily.json").read_text())
     if "youtube" in url:
@@ -96,6 +98,14 @@ def test_open_web_results_are_web_except_youtube_and_mit_learn_which_are_dropped
     answer_with(monkeypatch, lambda request: httpx.Response(200, json={"results": found}))
     results, _ = asyncio.run(search.tavily_search("x", None))
     assert [(r.title, r.source_id) for r in results] == [("A", "web"), ("D", "khanacademy.org")]
+
+
+def test_tavily_usage_gives_the_credits_the_account_used_this_month(monkeypatch):
+    usage = json.loads((SAVED / "tavily_usage.json").read_text())
+    usage["key"]["usage"], usage["account"]["search_usage"], usage["account"]["plan_usage"] = 5, 6, 236
+    made = answer_with(monkeypatch, lambda request: httpx.Response(200, json=usage))
+    assert asyncio.run(search.tavily_usage()) == 236
+    assert made[0].url == "https://api.tavily.com/usage" and made[0].headers["Authorization"] == "Bearer test-key"
 
 
 # ---- YouTube

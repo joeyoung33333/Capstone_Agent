@@ -8,6 +8,9 @@ __pycache__/
 # Local secrets: never committed.
 .env
 
+# YouTube's daily count when run locally (on Cloud Run it's in the bucket)
+counts.json
+
 # The personal plan: never committed or submitted (the rest of documentation/ is committed).
 documentation/PLAN.md
 
