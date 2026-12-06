@@ -195,13 +195,12 @@ unchanged, so nothing changes until the caller keeps the result.</div>
 <li><code>Plan</code>, <code>Topic</code>, <code>Resource</code>, <code>Question</code>, <code>Source</code> the 37 fields, exact types</li>
 <li><code>parse_plan(data)</code> a file checked field by field, then as a whole</li>
 <li><code>check_plan(plan, must_have_results)</code> ids, prerequisites, loops; behind validate_plan and /check</li>
-<li><code>status(topic)</code>, <code>levels(plan)</code> never stored</li></ul>
+<li><code>status(topic)</code> never stored</li></ul>
 <div class="grp">Changing</div><ul>
 <li><code>new_plan(syllabus, built_with)</code> from the mapper's syllabus (4 to 24 topics)</li>
 <li><code>check_changes(plan, changes)</code> used by propose_changes</li>
-<li><code>apply_changes(plan, changes)</code> what Apply runs; eight checked operations, all or nothing</li>
+<li><code>apply_changes(plan, changes)</code> what Apply runs: each of the eight change types applies itself, all or nothing</li>
 <li><code>write_research(plan, node_id, resources, questions)</code> new ids, score reset</li>
-<li><code>merge(content, progress)</code> a build's result with the browser's progress</li>
 <li><code>old_videos(plan)</code>, <code>refresh_videos(plan, gone, fresh)</code> YouTube's 30 days</li>
 <li><code>now()</code>, <code>next_id(plan, kind)</code></li></ul>
 <div class="imp">Imports config</div></div>

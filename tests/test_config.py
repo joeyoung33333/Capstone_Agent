@@ -5,17 +5,6 @@ import pytest
 from config import DEFAULT_MODELS, MODELS, ROLES, SETTINGS, TESTING, Choice, Flag, Num, clamp, model_for
 
 
-def test_every_default_fits_its_own_rule():
-    for key, rule in SETTINGS.items():
-        if isinstance(rule, Num):
-            assert rule.min <= rule.default <= rule.max, key
-            assert (rule.default - rule.min) % rule.step == 0, key
-        elif isinstance(rule, Choice):
-            assert rule.default in rule.options, key
-        else:
-            assert isinstance(rule, Flag) and isinstance(rule.default, bool), key
-
-
 # The agreed defaults and ranges (PLAN.md, Step 3 "Settings and their ranges"): default, min, max, step
 SPEC = {
     "topics": (12, 4, 24, 1), "question_rounds": (3, 0, 3, 1), "resources": (6, 1, 6, 1), "questions": (5, 3, 5, 1),
@@ -34,14 +23,14 @@ def test_numbers_match_the_agreed_spec():
 
 
 def test_choices_and_flags_match_the_agreed_spec():
-    assert SETTINGS["scope"] == Choice(12, (12, 18, 24))
     assert SETTINGS["testing"] == Flag(False)
     for role in ROLES:
         assert SETTINGS[f"{role}_model"] == Choice("flash-lite", ("flash-lite", "flash"))
 
 
-def test_no_settings_gives_every_default():
-    assert clamp(None) == clamp({}) == {key: rule.default for key, rule in SETTINGS.items()}
+@pytest.mark.parametrize("junk", [None, [1, 2], "x", 7])
+def test_no_settings_or_not_a_dictionary_gives_every_default(junk):
+    assert clamp(junk) == clamp({}) == {key: rule.default for key, rule in SETTINGS.items()}
 
 
 def test_unknown_keys_are_dropped():
@@ -69,16 +58,7 @@ def test_a_number_that_does_not_fit_falls_back_to_its_default(value):
     assert clamp({"topics": value})["topics"] == SETTINGS["topics"].default
 
 
-def test_settings_that_are_not_a_dictionary_give_the_defaults():
-    for junk in ([1, 2], "x", 7):
-        assert clamp(junk) == clamp({})
-
-
 def test_choices_accept_only_their_options():
-    assert clamp({"scope": 18})["scope"] == 18
-    assert type(clamp({"scope": 18.0})["scope"]) is int     # a decimal 18.0 isn't one of the options
-    assert clamp({"scope": True})["scope"] == 12
-    assert clamp({"scope": 13})["scope"] == 12
     assert clamp({"judge_model": "flash"})["judge_model"] == "flash"
     assert clamp({"judge_model": "gpt-4o"})["judge_model"] == "flash-lite"
 
@@ -86,6 +66,7 @@ def test_choices_accept_only_their_options():
 def test_flags_accept_only_true_or_false():
     assert clamp({"testing": True})["testing"] is True
     assert clamp({"testing": "yes"})["testing"] is False
+    assert clamp({"testing": 1})["testing"] is False
 
 
 def test_testing_mode_sets_its_values_and_leaves_the_rest():

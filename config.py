@@ -44,12 +44,11 @@ ROLES = ("mapper", "lead", "researcher", "judge")
 DEFAULT_MODELS = {role: "flash-lite" for role in ROLES}
 MODEL_ARGS = {"vertex_location": "global", "reasoning_effort": "low", "num_retries": 0}   # every model call
 
-# The settings a request may carry, by Settings menu group (Appearance stays in the browser)
+# The settings a request may carry, by Settings menu group (Appearance and the Scope preset stay in the browser)
 SETTINGS = {
     # Mode
     "testing": Flag(),
     # Map
-    "scope": Choice(12, (12, 18, 24)),
     "topics": Num(12, 4, 24),
     "question_rounds": Num(3, 0, 3),
     "resources": Num(6, 1, 6),
@@ -80,14 +79,14 @@ SETTINGS = {
     "tool_s": Num(30, 10, 30, 5),
 }
 
-# Where research looks, as (source_id, name): the go-to sites, then YouTube, MIT Learn, arXiv, Hugging Face Papers,
+# Where research looks, as source_id: name: the go-to sites, then YouTube, MIT Learn, arXiv, Hugging Face Papers,
 # and "web" (Tavily's open-web search, used only when the go-to sites find too little). MIT Learn's id is confirmed in step 4.
-SOURCES = [
-    ("ocw.mit.edu", "MIT OpenCourseWare"), ("wikipedia.org", "Wikipedia"), ("khanacademy.org", "Khan Academy"),
-    ("openstax.org", "OpenStax"), ("libretexts.org", "LibreTexts"), ("instructables.com", "Instructables"),
-    ("youtube.com", "YouTube"), ("learn.mit.edu", "MIT Learn"), ("arxiv.org", "arXiv"),
-    ("huggingface.co", "Hugging Face Papers"), ("web", "Web search"),
-]
+SOURCES = {
+    "ocw.mit.edu": "MIT OpenCourseWare", "wikipedia.org": "Wikipedia", "khanacademy.org": "Khan Academy",
+    "openstax.org": "OpenStax", "libretexts.org": "LibreTexts", "instructables.com": "Instructables",
+    "youtube.com": "YouTube", "learn.mit.edu": "MIT Learn", "arxiv.org": "arXiv",
+    "huggingface.co": "Hugging Face Papers", "web": "Web search",
+}
 
 # Testing mode sets these (no Tavily or YouTube searches) and the menu locks them, with Scope
 TESTING = {"topics": 4, "tavily_credits": 0, "youtube_searches": 0, "retries": 0, "redo_rounds": 0}
@@ -103,7 +102,7 @@ LIMITS = {
     "videos_list_per_group": 1,        # one check of a researcher's whole group of videos
     "mit_learn_calls_per_topic": 1,
     "arxiv_calls_per_topic": 1,        # only for topics where papers fit
-    "youtube_daily_quota": 100,        # searches YouTube allows a day (100 units each)
+    "youtube_daily_quota": 100,        # search.list calls YouTube allows a day (its own bucket, apart from units)
     "tavily_monthly_credits": 1000,    # Tavily's free plan
     "redo_needs_s": 150,               # a redo starts only if this much of the build is left
     "arxiv_gap_s": 3,                  # one arXiv request every 3 s, for the whole app
@@ -148,7 +147,7 @@ def fit(rule: Num | Choice | Flag, value) -> object:
     if isinstance(rule, Flag):
         return value if isinstance(value, bool) else rule.default
     if isinstance(rule, Choice):
-        return next((o for o in rule.options if o == value and type(o) is type(value)), rule.default)
+        return value if value in rule.options else rule.default
     if isinstance(value, bool):
         return rule.default
     try:

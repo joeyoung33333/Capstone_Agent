@@ -1,13 +1,13 @@
 """The plan file: its fields, and the rules every plan follows.
 
-A plan is one JSON file per map. This module reads and checks plans, and works out what is never stored: each
-topic's status and level. No AI and no web calls.
+A plan is one JSON file per map. This module reads and checks plans, works out each topic's status (never stored),
+and changes plans. No AI and no web calls.
 """
 
 import json
 import re
 import uuid
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Literal
@@ -122,7 +122,7 @@ class Plan(Strict):
     name: str = Field(min_length=1, pattern=r"\S")
     scope: Literal["focused", "standard", "overview"]
     updated_at: Time
-    next_number: int = Field(ge=1, le=1_000_000)   # every new id takes this number, so ids are never reused
+    next_number: int = Field(ge=1, le=999_999)   # every new id takes this number, so ids are never reused
     brief: Brief
     built_with: BuiltWith
     sources: list[Source]
@@ -154,8 +154,10 @@ def parse_plan(data: dict | str | bytes) -> Plan:
             data = json.loads(data, parse_constant=no_constant)
         except (ValueError, RecursionError):
             raise PlanError(["The file isn't valid JSON."]) from None
-    plan, problems = validated(data)
-    problems = problems or check_plan(plan)
+    if not isinstance(data, dict):
+        raise PlanError(["The file isn't a Mapper plan: it should be one JSON object."])
+    plan = parse_as(Plan, data)
+    problems = check_plan(plan)
     if problems:
         raise PlanError(problems)
     return plan
@@ -164,16 +166,6 @@ def parse_plan(data: dict | str | bytes) -> Plan:
 def no_constant(name: str):
     """Refuse NaN and Infinity, which Python's JSON reader accepts but JSON itself doesn't."""
     raise ValueError(f"{name} isn't allowed in JSON")
-
-
-def validated(data) -> tuple[Plan | None, list[str]]:
-    """The plan in data with every field checked, or None and a readable problem for each field that's wrong."""
-    if not isinstance(data, dict):
-        return None, ["The file isn't a Mapper plan: it should be one JSON object."]
-    try:
-        return Plan.model_validate(data), []
-    except ValidationError as e:
-        return None, field_problems(e)
 
 
 ITEM = {"changes": "Change", "resources": "Resource", "questions": "Question"}   # what one entry of a list is called
@@ -185,12 +177,12 @@ def field_problems(e: ValidationError, what: str = "plan") -> list[str]:
     """
     problems, places = [], set()
     for err in e.errors():
-        loc, unknown = err["loc"], err["type"] == "extra_forbidden"
+        loc = err["loc"]
         if what in ITEM and loc and isinstance(loc[0], int):
-            rest = loc[2:] if what == "changes" and len(loc) > 1 and loc[1] in CHANGE_OPS else loc[1:]   # drop a change's kind tag
-            place = f"{ITEM[what]} {loc[0] + 1}" + (f", {where(rest, unknown)}" if rest else "")
+            rest = loc[2:] if what == "changes" else loc[1:]   # drop a change's kind tag
+            place = f"{ITEM[what]} {loc[0] + 1}" + (f", {where(rest)}" if rest else "")
         else:
-            place = where(loc, unknown) if loc else what
+            place = where(loc) if loc else what
         if place not in places:
             places.add(place)
             problems.append(f"{place}: {readable(err)}")
@@ -205,16 +197,13 @@ def parse_as(kind, data, what: str = "plan"):
         raise PlanError(field_problems(e, what)) from None
 
 
-def where(loc: tuple, unknown_field: bool = False) -> str:
-    """A field's place in the file, written as nodes[4].best_score, leaving out Pydantic's type names.
-
-    For an unknown field the last part is the field's own name, so it is always kept.
-    """
+def where(loc: tuple) -> str:
+    """A field's place in the file, written as nodes[4].best_score, leaving out Pydantic's type names."""
     out = ""
-    for i, part in enumerate(loc):
+    for part in loc:
         if isinstance(part, int):
             out += f"[{part}]"
-        elif (part in ("int", "float", "str") or "[" in part) and not (unknown_field and i == len(loc) - 1):
+        elif part in ("int", "float", "str") or "[" in part:
             continue
         else:
             out += f".{part}" if out else part
@@ -243,13 +232,13 @@ def check_plan(plan: Plan, must_have_results: Iterable[str] = ()) -> list[str]:
     prerequisites, loops and the links between parts. must_have_results names topics a build just researched;
     each must have kept at least one resource.
     """
-    plan, problems = validated(plan.model_dump(warnings=False))
-    if problems:
-        return problems
+    try:
+        plan = parse_as(Plan, plan.model_dump(warnings=False))
+    except PlanError as e:
+        return e.problems
+    problems = []
     topics = {t.node_id: t for t in plan.nodes}
-    sources = defaultdict(int)
-    for s in plan.sources:
-        sources[s.source_id] += 1
+    sources = Counter(s.source_id for s in plan.sources)
     for source_id, count in sources.items():
         if count > 1:
             problems.append(f"The source {source_id} is listed {count} times.")
@@ -293,7 +282,7 @@ def check_plan(plan: Plan, must_have_results: Iterable[str] = ()) -> list[str]:
     if loop:
         problems.append("Prerequisites go in a loop: " + " → ".join(loop) + ".")
 
-    for node_id in [must_have_results] if isinstance(must_have_results, str) else must_have_results:
+    for node_id in must_have_results:
         if node_id not in topics:
             problems.append(f"Topic {node_id} was researched but isn't in the plan.")
         elif not topics[node_id].resources:
@@ -330,28 +319,6 @@ def find_loop(plan: Plan) -> list[str]:
     return []
 
 
-def levels(plan: Plan) -> dict[str, int]:
-    """Each topic's level: 0 with no prerequisites, else one more than its deepest prerequisite.
-
-    Computed whenever needed and never stored. Missing and self prerequisites are ignored; a loop raises ValueError.
-    """
-    loop = find_loop(plan)
-    if loop:
-        raise ValueError("Prerequisites go in a loop: " + " → ".join(loop))
-    parents = {t.node_id: [p for p in t.parent_ids if p != t.node_id] for t in plan.nodes}
-    level: dict[str, int] = {}
-
-    def visit(node: str) -> int:
-        if node not in level:
-            known = [p for p in parents[node] if p in parents]
-            level[node] = 1 + max(map(visit, known)) if known else 0
-        return level[node]
-
-    for node in parents:
-        visit(node)
-    return level
-
-
 def status(topic: Topic) -> str:
     """not_started, in_progress or completed. Completed: marked known, or every visible video checked and the quiz
     taken. In progress: any visible resource checked, or the quiz taken. An article starts a topic, never completes it.
@@ -367,8 +334,8 @@ def status(topic: Topic) -> str:
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Changing plans. Every function below returns a new plan and leaves the one it was given unchanged, so nothing
-# changes until the caller keeps the result: Apply in the chat, or a build writing a topic's research.
+# Changing plans. new_plan, apply_changes, write_research and refresh_videos return a new plan and leave the one they
+# were given unchanged, so nothing changes until the caller keeps the result: Apply, or a build writing research.
 # ---------------------------------------------------------------------------------------------------------------
 
 def now() -> str:
@@ -381,8 +348,6 @@ def next_id(plan: Plan, kind: Literal["topic", "resource", "question"], node_id:
     for a question (at least two digits, as in the example plan).
     """
     number = plan.next_number
-    if number > 999_999:
-        raise PlanError(["This map has used every id number (999,999); start a new map."])
     plan.next_number += 1
     if kind == "topic":
         return f"n{number:02d}"
@@ -398,9 +363,9 @@ def clean_name(value: str) -> str:
     return name
 
 
-def same_name(a: str, b: str) -> bool:
-    """Two topic names count as the same if they differ only in case or spacing."""
-    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
+def name_key(name: str) -> str:
+    """A name in the form used to compare names: two names are the same if they differ only in case or spacing."""
+    return " ".join(name.split()).casefold()
 
 
 Name = Annotated[str, AfterValidator(clean_name)]
@@ -427,45 +392,43 @@ class Syllabus(Strict):
     hidden_sources: list[str]   # ids of sources the user doesn't want shown
 
 
-def new_plan(syllabus: Syllabus | dict, built_with: BuiltWith | dict) -> Plan:
+def new_plan(syllabus: Syllabus | dict, built_with: dict) -> Plan:
     """A plan from the mapper's syllabus: ids in syllabus order, prerequisites turned from names into ids, known
     topics marked, every source listed and not yet searched. PlanError, in topic names, if it doesn't hold together.
     """
     syllabus = parse_as(Syllabus, syllabus, "syllabus")
-    built_with = parse_as(BuiltWith, built_with, "built_with").model_copy()
     names = [t.name for t in syllabus.topics]
-    key = lambda name: " ".join(name.split()).casefold()   # noqa: E731
-    ids = {key(name): f"n{i:02d}" for i, name in enumerate(names, start=1)}
+    ids = {name_key(name): f"n{i:02d}" for i, name in enumerate(names, start=1)}
     problems = []
-    twice = sorted({n for n in names if sum(same_name(n, m) for m in names) > 1})
+    counts = Counter(map(name_key, names))
+    twice = sorted({n for n in names if counts[name_key(n)] > 1})
     if twice:
         problems.append(f"More than one topic is called {', '.join(twice)}.")
     for t in syllabus.topics:
         for p in t.prerequisites:
-            if key(p) not in ids:
+            if name_key(p) not in ids:
                 problems.append(f"{t.name} needs {p}, which isn't a topic in the syllabus.")
     for name in syllabus.known:
-        if key(name) not in ids:
+        if name_key(name) not in ids:
             problems.append(f"{name} is marked as known, but isn't a topic in the syllabus.")
-    source_ids = [s for s, _ in SOURCES]
     for s in syllabus.hidden_sources:
-        if s not in source_ids:
+        if s not in SOURCES:
             problems.append(f"{s} isn't one of the sources.")
     if problems:
         raise PlanError(problems)
 
     stamp = now()
-    known = {key(name) for name in syllabus.known}
+    known = {name_key(name) for name in syllabus.known}
     plan = Plan(
         format_version=1, graph_id=str(uuid.uuid4()), name=syllabus.name, scope=syllabus.scope, updated_at=stamp,
         next_number=len(names) + 1,
         brief=Brief(include=syllabus.include, exclude=syllabus.exclude, pasted_topics=syllabus.pasted_topics),
         built_with=built_with,
         sources=[Source(source_id=s, name=name, hidden=s in syllabus.hidden_sources, status="pending", detail="",
-                        updated_at=stamp) for s, name in SOURCES],
-        nodes=[Topic(node_id=ids[key(t.name)], name=t.name, description=t.description,
-                     parent_ids=list(dict.fromkeys(ids[key(p)] for p in t.prerequisites)),
-                     known=key(t.name) in known, resources=None, questions=[], best_score=None, notes="")
+                        updated_at=stamp) for s, name in SOURCES.items()],
+        nodes=[Topic(node_id=ids[name_key(t.name)], name=t.name, description=t.description,
+                     parent_ids=list(dict.fromkeys(ids[name_key(p)] for p in t.prerequisites)),
+                     known=name_key(t.name) in known, resources=None, questions=[], best_score=None, notes="")
                for t in syllabus.topics])
     problems = check_plan(plan)
     if problems:   # say it with the names the mapper used, not ids it never saw
@@ -473,6 +436,30 @@ def new_plan(syllabus: Syllabus | dict, built_with: BuiltWith | dict) -> Plan:
         raise PlanError([re.sub(r"\bn[0-9]+\b", lambda m: names_by_id.get(m.group(0), m.group(0)), p) for p in problems])
     return plan
 
+
+def find_topic(plan: Plan, node_id: str) -> Topic:
+    """The topic with this id, or PlanError."""
+    found = next((t for t in plan.nodes if t.node_id == node_id), None)
+    if found is None:
+        raise PlanError([f"There is no topic {node_id}."])
+    return found
+
+
+def free_name(plan: Plan, name: str, own_id: str = "") -> str:
+    """The name, if no other topic already has it (ignoring case and spacing); PlanError if one does."""
+    clash = [t.node_id for t in plan.nodes if name_key(t.name) == name_key(name) and t.node_id != own_id]
+    if clash:
+        raise PlanError([f"Topic {clash[0]} is already called {name}."])
+    return name
+
+
+def existing_ids(plan: Plan, node_ids: list[str]) -> list[str]:
+    """The ids, each once, if every one is a topic in the plan; PlanError otherwise."""
+    return list(dict.fromkeys(find_topic(plan, n).node_id for n in node_ids))
+
+
+# The eight kinds of change the mapper can propose. Each one's apply() makes the change to a working copy in place,
+# returns the topics it sends to research, and raises PlanError if it can't be made.
 
 class AddTopic(Strict):
     """A new topic, researched after Apply. child_ids are topics that should now need it; if a child also needed
@@ -485,6 +472,16 @@ class AddTopic(Strict):
     parent_ids: list[str]
     child_ids: list[str]
 
+    def apply(self, plan: Plan) -> list[str]:
+        new = Topic(node_id=next_id(plan, "topic"), name=free_name(plan, self.name), description=self.description,
+                    parent_ids=existing_ids(plan, self.parent_ids), known=False, resources=None, questions=[],
+                    best_score=None, notes="")
+        for child in existing_ids(plan, self.child_ids):
+            t = find_topic(plan, child)
+            t.parent_ids = [p for p in t.parent_ids if p not in new.parent_ids] + [new.node_id]
+        plan.nodes.append(new)
+        return [new.node_id]
+
 
 class EditTopic(Strict):
     """A topic's new name or description; None leaves that one as it is."""
@@ -494,6 +491,14 @@ class EditTopic(Strict):
     name: Name | None
     description: str | None
 
+    def apply(self, plan: Plan) -> list[str]:
+        t = find_topic(plan, self.node_id)
+        if self.name is not None:
+            t.name = free_name(plan, self.name, t.node_id)
+        if self.description is not None:
+            t.description = self.description
+        return []
+
 
 class RelinkTopic(Strict):
     """A topic's prerequisites, replaced."""
@@ -502,12 +507,25 @@ class RelinkTopic(Strict):
     node_id: str
     parent_ids: list[str]
 
+    def apply(self, plan: Plan) -> list[str]:
+        find_topic(plan, self.node_id).parent_ids = existing_ids(plan, self.parent_ids)
+        return []
+
 
 class DeleteTopic(Strict):
     """A topic removed; topics that needed it need its prerequisites instead."""
 
     op: Literal["delete_topic"]
     node_id: str
+
+    def apply(self, plan: Plan) -> list[str]:
+        gone = find_topic(plan, self.node_id)
+        for t in plan.nodes:
+            if gone.node_id in t.parent_ids:
+                inherited = [p for p in t.parent_ids if p != gone.node_id] + gone.parent_ids
+                t.parent_ids = list(dict.fromkeys(p for p in inherited if p != t.node_id))
+        plan.nodes = [t for t in plan.nodes if t is not gone]
+        return []
 
 
 class MarkKnown(Strict):
@@ -517,6 +535,10 @@ class MarkKnown(Strict):
     node_id: str
     known: bool
 
+    def apply(self, plan: Plan) -> list[str]:
+        find_topic(plan, self.node_id).known = self.known
+        return []
+
 
 class HideSource(Strict):
     """A source hidden from the map or shown again; it is still searched (turning one off is a setting)."""
@@ -524,6 +546,13 @@ class HideSource(Strict):
     op: Literal["hide_source"]
     source_id: str
     hidden: bool
+
+    def apply(self, plan: Plan) -> list[str]:
+        source = next((s for s in plan.sources if s.source_id == self.source_id), None)
+        if source is None:
+            raise PlanError([f"There is no source {self.source_id}."])
+        source.hidden = self.hidden
+        return []
 
 
 class HideResource(Strict):
@@ -533,6 +562,13 @@ class HideResource(Strict):
     resource_id: str
     hidden: bool
 
+    def apply(self, plan: Plan) -> list[str]:
+        found = next((r for t in plan.nodes for r in t.resources or [] if r.resource_id == self.resource_id), None)
+        if found is None:
+            raise PlanError([f"There is no resource {self.resource_id}."])
+        found.hidden = self.hidden
+        return []
+
 
 class RedoTopic(Strict):
     """A topic researched again after Apply: new resources and a new quiz."""
@@ -540,12 +576,14 @@ class RedoTopic(Strict):
     op: Literal["redo_topic"]
     node_id: str
 
+    def apply(self, plan: Plan) -> list[str]:
+        find_topic(plan, self.node_id)   # it must exist; research replaces its content later
+        return [self.node_id]
+
 
 Change = Annotated[AddTopic | EditTopic | RelinkTopic | DeleteTopic | MarkKnown | HideSource | HideResource | RedoTopic,
                    Field(discriminator="op")]
 CHANGES = TypeAdapter(list[Change])
-CHANGE_OPS = {"add_topic", "edit_topic", "relink_topic", "delete_topic", "mark_known", "hide_source", "hide_resource",
-              "redo_topic"}
 
 
 def check_changes(plan: Plan, changes: list) -> list[str]:
@@ -569,7 +607,7 @@ def apply_changes(plan: Plan, changes: list) -> tuple[Plan, list[str]]:
     research = []
     for i, change in enumerate(changes, start=1):
         try:
-            research += apply_one(work, change)
+            research += change.apply(work)
         except PlanError as e:
             raise PlanError([f"Change {i}: {p}" if len(changes) > 1 else p for p in e.problems]) from None
     problems = check_plan(work)
@@ -579,70 +617,6 @@ def apply_changes(plan: Plan, changes: list) -> tuple[Plan, list[str]]:
         work.updated_at = now()
     remaining = {t.node_id for t in work.nodes}
     return work, [n for n in dict.fromkeys(research) if n in remaining]
-
-
-def apply_one(plan: Plan, change) -> list[str]:
-    """Make one change to plan in place; returns the topics it sends to research. PlanError if it can't be made."""
-    topics = {t.node_id: t for t in plan.nodes}
-
-    def topic(node_id: str) -> Topic:
-        if node_id not in topics:
-            raise PlanError([f"There is no topic {node_id}."])
-        return topics[node_id]
-
-    def free(name: str, own_id: str = "") -> str:
-        clash = [t.node_id for t in plan.nodes if same_name(t.name, name) and t.node_id != own_id]
-        if clash:
-            raise PlanError([f"Topic {clash[0]} is already called {name}."])
-        return name
-
-    def existing(node_ids: list[str]) -> list[str]:
-        return list(dict.fromkeys(topic(n).node_id for n in node_ids))
-
-    if isinstance(change, AddTopic):
-        new = Topic(node_id=next_id(plan, "topic"), name=free(change.name), description=change.description,
-                    parent_ids=existing(change.parent_ids), known=False, resources=None, questions=[],
-                    best_score=None, notes="")
-        for child in existing(change.child_ids):
-            kept = [p for p in topics[child].parent_ids if p not in new.parent_ids]
-            topics[child].parent_ids = kept + [new.node_id]
-        plan.nodes.append(new)
-        return [new.node_id]
-    if isinstance(change, EditTopic):
-        t = topic(change.node_id)
-        if change.name is not None:
-            t.name = free(change.name, t.node_id)
-        if change.description is not None:
-            t.description = change.description
-        return []
-    if isinstance(change, RelinkTopic):
-        topic(change.node_id).parent_ids = existing(change.parent_ids)
-        return []
-    if isinstance(change, DeleteTopic):
-        gone = topic(change.node_id)
-        for t in plan.nodes:
-            if gone.node_id in t.parent_ids:
-                inherited = [p for p in t.parent_ids if p != gone.node_id] + gone.parent_ids
-                t.parent_ids = list(dict.fromkeys(p for p in inherited if p != t.node_id))
-        plan.nodes = [t for t in plan.nodes if t is not gone]
-        return []
-    if isinstance(change, MarkKnown):
-        topic(change.node_id).known = change.known
-        return []
-    if isinstance(change, HideSource):
-        source = next((s for s in plan.sources if s.source_id == change.source_id), None)
-        if source is None:
-            raise PlanError([f"There is no source {change.source_id}."])
-        source.hidden = change.hidden
-        return []
-    if isinstance(change, HideResource):
-        found = next((r for t in plan.nodes for r in t.resources or [] if r.resource_id == change.resource_id), None)
-        if found is None:
-            raise PlanError([f"There is no resource {change.resource_id}."])
-        found.hidden = change.hidden
-        return []
-    topic(change.node_id)   # RedoTopic: the topic must exist; research replaces its content later
-    return [change.node_id]
 
 
 class NewResource(Strict):
@@ -683,72 +657,40 @@ def write_research(plan: Plan, node_id: str, resources: list, questions: list) -
     resources = parse_as(NEW_RESOURCES, resources, "resources")
     questions = parse_as(NEW_QUESTIONS, questions, "questions")
     work = plan.model_copy(deep=True)
-    t = next((t for t in work.nodes if t.node_id == node_id), None)
-    if t is None:
-        raise PlanError([f"There is no topic {node_id}."])
+    t = find_topic(work, node_id)
     stamp = now()
-    listed, configured = {s.source_id for s in work.sources}, dict(SOURCES)
-    for i, r in enumerate(resources, start=1):
-        if r.source_id in listed:
-            continue
-        if r.source_id not in configured:
-            raise PlanError([f"Resource {i} ({r.url}) comes from {r.source_id}, which isn't one of Mapper's sources."])
-        work.sources.append(Source(source_id=r.source_id, name=configured[r.source_id], hidden=False,
-                                   status="pending", detail="", updated_at=stamp))   # a plan from before this source
-        listed.add(r.source_id)
+    listed = {s.source_id for s in work.sources}
+    for r in resources:
+        if r.source_id not in listed and r.source_id in SOURCES:   # a plan made before this source existed
+            work.sources.append(Source(source_id=r.source_id, name=SOURCES[r.source_id], hidden=False,
+                                       status="pending", detail="", updated_at=stamp))
+            listed.add(r.source_id)
 
     before = {r.url: r for r in t.resources or []}
-    kept, position = [], {}   # position: a resource's place in the researcher's list → its place in kept
-    for i, r in enumerate(resources):
-        same = next((j for j, k in enumerate(kept) if k.url == r.url), None)
-        if same is not None:
-            position[i] = same
+    kept = {}   # url → its resource; a URL kept twice is kept once
+    for r in resources:
+        if r.url in kept:
             continue
         old = before.get(r.url)
-        position[i] = len(kept)
-        kept.append(Resource(resource_id=next_id(work, "resource", node_id), type=r.type, source_id=r.source_id,
-                             name=r.name, url=r.url, description=r.description, hidden=old.hidden if old else False,
-                             done=old.done if old else False, updated_at=stamp))
+        kept[r.url] = Resource(resource_id=next_id(work, "resource", node_id), type=r.type, source_id=r.source_id,
+                               name=r.name, url=r.url, description=r.description, hidden=old.hidden if old else False,
+                               done=old.done if old else False, updated_at=stamp)
     new_questions = []
     for i, q in enumerate(questions, start=1):
-        if q.resource is not None and q.resource not in position:
+        if q.resource is not None and q.resource not in range(len(resources)):
             raise PlanError([f"Question {i} draws on resource {q.resource}, but there are only {len(resources)} (from 0)."])
         new_questions.append(Question(
             question_id=next_id(work, "question", node_id), question=q.question, options=q.options,
             answer_index=q.answer_index, explanation=q.explanation,
-            resource_id=None if q.resource is None else kept[position[q.resource]].resource_id))
-    t.resources, t.questions, t.best_score = kept, new_questions, None
+            resource_id=None if q.resource is None else kept[resources[q.resource].url].resource_id))
+    t.resources = list(kept.values())
+    t.questions = new_questions
+    t.best_score = None
     work.updated_at = stamp
     problems = check_plan(work)
     if problems:
         raise PlanError(problems)
     return work
-
-
-def merge(content: Plan, progress: Plan) -> Plan:
-    """A build's result (content, from the server) with the browser's progress laid over it: hidden, done, known,
-    notes, and the quiz score if the quiz is the same; by id, or by URL for a resource that a redo found again.
-    Only for builds: Apply's result replaces the browser's copy, since Apply may change progress itself.
-    """
-    if content.graph_id != progress.graph_id:
-        raise PlanError(["These are two different maps: their graph_id differs."])
-    out = content.model_copy(deep=True)
-    hidden = {s.source_id: s.hidden for s in progress.sources}
-    for s in out.sources:
-        s.hidden = hidden.get(s.source_id, s.hidden)
-    theirs = {t.node_id: t for t in progress.nodes}
-    for t in out.nodes:
-        old = theirs.get(t.node_id)
-        if old is None:
-            continue
-        t.known, t.notes = old.known, old.notes
-        if [q.question_id for q in t.questions] == [q.question_id for q in old.questions]:
-            t.best_score = old.best_score
-        by_id = {r.resource_id: (r.done, r.hidden) for r in old.resources or []}
-        by_url = {r.url: (r.done, r.hidden) for r in old.resources or []}
-        for r in t.resources or []:
-            r.done, r.hidden = by_id.get(r.resource_id) or by_url.get(r.url) or (r.done, r.hidden)
-    return out
 
 
 VIDEO_LINK = re.compile(r"https://www\.youtube\.com/watch\?v=([A-Za-z0-9_-]{11})")   # the only form search_videos stores
@@ -766,45 +708,38 @@ def old_videos(plan: Plan, today: datetime | None = None) -> dict[str, str]:
     A resource's updated_at is when it was last checked, so nothing else may change it (not even checking it off).
     """
     today = today or datetime.now(timezone.utc)
-    if today.tzinfo is None:
-        today = today.replace(tzinfo=timezone.utc)
     limit = timedelta(days=LIMITS["youtube_refresh_days"])
     out = {}
     for t in plan.nodes:
         for r in t.resources or []:
             vid = video_id(r.url)
-            if vid and today - datetime.fromisoformat(r.updated_at.replace("Z", "+00:00")) > limit:
+            if r.type != "video" or vid is None:
+                continue
+            checked = datetime.fromisoformat(r.updated_at.replace("Z", "+00:00"))
+            if today - checked > limit:
                 out[r.resource_id] = vid
     return out
 
 
-def refresh_videos(plan: Plan, gone: Iterable[str] = (), fresh: dict[str, tuple[str, str]] | None = None) -> Plan:
-    """The plan after a YouTube check (videos.list): videos YouTube no longer has are removed, the only resources
-    ever deleted, and their quiz links cleared; the rest get YouTube's current title and description, checked now.
+def refresh_videos(plan: Plan, gone: set[str], fresh: dict[str, tuple[str, str]]) -> Plan:
+    """The plan after a YouTube check (videos.list) of what old_videos found: videos YouTube no longer has are removed,
+    the only resources ever deleted, and their quiz links cleared; the rest get YouTube's current title and
+    description, checked now.
     """
-    gone = {gone} if isinstance(gone, str) else set(gone)
-    fresh = fresh or {}
     work = plan.model_copy(deep=True)
-    stamp, removed, changed = now(), set(), False
+    stamp = now()
     for t in work.nodes:
-        kept = []
-        for r in t.resources or []:
-            if r.type == "video" and r.resource_id in gone:
-                removed.add(r.resource_id)
-                continue
-            if r.type == "video" and r.resource_id in fresh:
-                title, description = fresh[r.resource_id]
-                r.name, r.description, r.updated_at = clean_name(title) if title.strip() else r.name, description, stamp
-                changed = True
-            kept.append(r)
         if t.resources is not None:
-            t.resources = kept
+            t.resources = [r for r in t.resources if r.resource_id not in gone]
+        for r in t.resources or []:
+            if r.resource_id in fresh:
+                title, description = fresh[r.resource_id]
+                if title.strip():   # keep the old name rather than store a blank one
+                    r.name = clean_name(title)
+                r.description = description
+                r.updated_at = stamp
         for q in t.questions:
-            if q.resource_id in removed:
+            if q.resource_id in gone:
                 q.resource_id = None
-    if removed or changed:
-        work.updated_at = stamp
-    problems = check_plan(work)
-    if problems:
-        raise PlanError(problems)
+    work.updated_at = stamp
     return work
