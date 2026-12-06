@@ -710,7 +710,7 @@ const groupSummary = (topics) => `${topics.reduce((n, i) => n + T[i][2] + READS.
 const AG = { w: 296, h: 204, box: 24 };
 const AGENTS = [
   { id: "you", k: "you", label: "You", x: 107, y: 4, w: 70, tip: "You: type the subject, answer questions, and press Approve or Apply." },
-  { id: "mapper", k: "mapper", label: "Mapper", x: 102, y: 44, w: 80, tip: "Mapper: agrees on the syllabus with you, then proposes changes. Tools: search_syllabi, propose_syllabus, propose_changes, read_plan. 30 s per reply (90 s with searches), 6 turns." },
+  { id: "mapper", k: "mapper", label: "Mapper", x: 102, y: 44, w: 80, tip: "Mapper: agrees on the syllabus with you, then proposes changes. Tools: search_syllabi, propose_syllabus, propose_changes, propose_settings, read_plan. 30 s per reply (90 s with searches), 6 turns." },
   { id: "lead", k: "lead", label: "Lead", x: 107, y: 84, w: 70, tip: "Lead: splits the topics into groups, writes the briefs and calls research_topics; rewrites briefs for a redo. 30 s, 2 turns." },
   { id: "r1", k: "res", label: "Researcher 1", x: 4, y: 128, w: 82, tip: "Researcher 1: searches its topics (articles, videos, courses, papers), keeps up to 6 resources each and writes the quizzes. 90 s, 3 turns." },
   { id: "r2", k: "res", label: "Researcher 2", x: 101, y: 128, w: 82, tip: "Researcher 2: the same as Researcher 1, for the second group of topics." },

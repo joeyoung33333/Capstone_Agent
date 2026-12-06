@@ -95,6 +95,9 @@ GO_TO_SITES = ["ocw.mit.edu", "wikipedia.org", "khanacademy.org", "openstax.org"
 # The sites search_syllabi reads course outlines from (through Tavily), besides MIT Learn's courses
 OUTLINE_SITES = ["ocw.mit.edu", "openstax.org", "libretexts.org", "khanacademy.org", "wikipedia.org"]
 
+# What the Filters menu can switch off: topics by status, resources by type or by source (the mapper may propose these)
+FILTERS = ("not_started", "in_progress", "completed", "video", "article", "course", "paper", *SOURCES)
+
 # Wikipedia pages that aren't articles, by the start of their title; search results for them are dropped
 WIKIPEDIA_NOT_ARTICLES = ("User:", "User talk:", "Talk:", "Wikipedia:", "Wikipedia talk:", "WP:", "Project:", "File:",
                           "File talk:", "Image:", "Template:", "Template talk:", "Help:", "Help talk:", "Category:",

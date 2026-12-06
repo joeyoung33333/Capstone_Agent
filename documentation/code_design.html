@@ -154,7 +154,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="card wide" style="--b:#7c3aed;--t:#6d28d9"><h2>team/<span class="layer">Agents</span></h2>
 <div class="role">One file per agent, each with its prompt, its tools and its output type. Models and limits come from config.py.</div>
 <div class="cols4">
-<div><div class="grp">mapper.py</div><ul><li><code>mapper(settings)</code></li><li>tools: <code>search_syllabi</code>, <code>propose_syllabus</code>, <code>propose_changes</code>, <code>read_plan</code></li><li>output: <code>MapperOutput</code></li></ul></div>
+<div><div class="grp">mapper.py</div><ul><li><code>mapper(settings)</code></li><li>tools: <code>search_syllabi</code>, <code>propose_syllabus</code>, <code>propose_changes</code>, <code>propose_settings</code>, <code>read_plan</code></li><li>output: <code>MapperOutput</code></li></ul></div>
 <div><div class="grp">lead.py</div><ul><li><code>lead(settings)</code></li><li>tool: <code>research_topics</code></li><li>output: <code>Briefs</code></li></ul></div>
 <div><div class="grp">researcher.py</div><ul><li><code>researcher(settings)</code></li><li>tools: <code>search_articles</code>, <code>search_videos</code>, <code>search_courses</code>, <code>search_papers</code></li><li>output: <code>TopicResearch</code></li></ul></div>
 <div><div class="grp">judge.py</div><ul><li><code>judge(settings)</code></li><li>tool: <code>validate_plan</code></li><li>output: <code>Verdict</code></li></ul></div>
@@ -165,7 +165,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="grp">Shared</div><ul><li><code>Context</code> the job's state: settings, keeper, plan, built_with, research_all, the topics researched, every result by its id, each topic's answer per tool, the cards</li>
 <li><code>guarded(ctx, budget, search, ...)</code> one search: budget, time limit, failures as a short reason</li>
 <li><code>each_topic(ctx, tool, topics, search_new)</code> an answer per topic; a repeat is free</li></ul>
-<div class="grp">Mapper</div><ul><li><code>search_syllabi</code>, <code>propose_syllabus</code>, <code>propose_changes</code>, <code>read_plan</code></li></ul>
+<div class="grp">Mapper</div><ul><li><code>search_syllabi</code>, <code>propose_syllabus</code>, <code>propose_changes</code>, <code>propose_settings</code>, <code>read_plan</code></li></ul>
 <div class="grp">Lead</div><ul><li><code>research_topics</code> runs build's research_all through the Context</li></ul>
 <div class="grp">Researchers</div><ul><li><code>search_articles</code>, <code>search_videos</code>, <code>search_courses</code>, <code>search_papers</code></li></ul>
 <div class="grp">Judge</div><ul><li><code>validate_plan</code> returns plan.check_plan's problems</li></ul>
@@ -214,6 +214,7 @@ unchanged, so nothing changes until the caller keeps the result.</div>
 <ul><li><code>MODELS</code> the models you can pick; <code>DEFAULT_MODELS</code> per agent (Flash-Lite)</li>
 <li><code>model_for(role, settings)</code> the model an agent runs on</li>
 <li><code>SOURCES</code> where research looks: the go-to sites, YouTube, MIT Learn, arXiv, Hugging Face, the open web</li>
+<li><code>FILTERS</code> what the Filters menu can switch off</li>
 <li><code>LIMITS</code> turns and retries per agent, search caps</li>
 <li><code>SETTINGS</code> default, min and max for each setting</li>
 <li><code>clamp(settings)</code> what the server enforces</li>

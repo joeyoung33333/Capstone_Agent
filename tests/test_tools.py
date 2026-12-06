@@ -287,6 +287,9 @@ def test_a_syllabus_with_problems_gets_them_back_and_no_card(proposal, settings,
     (tools.propose_changes, {"changes": [{"op": "mark_known", "node_id": "n04", "known": "yes"}]},
      "Change 1, known: Input should be a valid boolean"),
     (tools.propose_changes, {"changes": []}, "Propose at least one change."),
+    (tools.propose_settings, {"card": {"settings": [], "filters": [{"filter": "paper"}]}},
+     "filters[0].shown: Field required"),
+    (tools.propose_settings, {"card": {"settings": [], "filters": []}}, "Propose at least one change."),
 ])
 def test_proposals_that_dont_fit_get_plan_problems_back_and_no_card(tool, args, problem):
     ctx = context()
@@ -309,6 +312,50 @@ def test_changes_that_cant_be_made_get_their_problems_back_and_no_card(plan, pro
     ctx = context(plan=plan)
     answer = call(tools.propose_changes, ctx, changes=[{"op": "mark_known", "node_id": "n99", "known": True}])
     assert problem in " ".join(answer["problems"]) and ctx.cards == []
+
+
+def test_settings_and_filters_that_fit_become_one_card():
+    ctx = context()
+    card = {"settings": [{"setting": "youtube_searches", "value": 6}, {"setting": "hugging_face_calls", "value": 0},
+                         {"setting": "build_s", "value": 120}, {"setting": "mapper_model", "value": "flash"}],
+            "filters": [{"filter": "paper", "shown": False}, {"filter": "youtube.com", "shown": False}]}
+    assert "shown" in call(tools.propose_settings, ctx, card=card)
+    assert ctx.cards == [{"kind": "settings", **card}]
+    assert ctx.settings["youtube_searches"] == 12   # only Apply changes them
+
+
+@pytest.mark.parametrize("settings, change, problem", [
+    ({}, {"setting": "colour", "value": 1}, "colour isn't a setting."),
+    ({}, {"setting": "youtube_searches", "value": 30}, "youtube_searches takes a whole number from 0 to 24, not 30."),
+    ({}, {"setting": "tavily_credits", "value": 7}, "from 0 to 48, in steps of 2, not 7."),
+    ({}, {"setting": "retries", "value": True}, "retries takes a whole number from 0 to 1, not true."),
+    ({}, {"setting": "youtube_searches", "value": "6"}, 'youtube_searches takes a whole number from 0 to 24, not "6".'),
+    ({}, {"setting": "testing", "value": "yes"}, 'testing takes true or false, not "yes".'),
+    ({}, {"setting": "mapper_model", "value": "gpt"}, 'mapper_model takes one of flash-lite, flash, not "gpt".'),
+    ({"testing": True}, {"setting": "topics", "value": 12}, "topics is locked while Testing mode is on."),
+])
+def test_settings_that_dont_fit_get_their_problems_back_and_no_card(settings, change, problem):
+    ctx = context(**settings)
+    answer = call(tools.propose_settings, ctx, card={"settings": [change], "filters": []})
+    assert problem in " ".join(answer["problems"]) and ctx.cards == []
+
+
+@pytest.mark.parametrize("testing, changes, problems", [
+    (False, [("testing", True), ("topics", 12)], ["topics is locked while Testing mode is on."]),   # turned on here
+    (True, [("testing", False), ("topics", 12)], None),   # turned off in the same card
+    (True, [("arxiv_calls", 6)], None),                  # not one Testing mode sets
+])
+def test_testing_mode_locks_its_settings_as_the_card_leaves_it(testing, changes, problems):
+    card = {"settings": [{"setting": name, "value": value} for name, value in changes], "filters": []}
+    answer = call(tools.propose_settings, context(testing=testing), card=card)
+    assert answer.get("problems") == problems
+
+
+def test_a_filter_that_isnt_one_gets_the_list_of_filters_back():
+    ctx = context()
+    answer = call(tools.propose_settings, ctx, card={"settings": [], "filters": [{"filter": "podcast", "shown": True}]})
+    assert answer["problems"][0].startswith("podcast isn't a filter; the filters are not_started, in_progress")
+    assert ctx.cards == []
 
 
 def test_read_plan_gives_the_topics_with_their_ids_status_and_resources():

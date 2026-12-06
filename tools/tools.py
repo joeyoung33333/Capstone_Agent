@@ -13,7 +13,8 @@ from typing import Awaitable, Callable
 from agents import RunContextWrapper, function_tool
 from agents.tool_context import ToolContext
 
-from config import GO_TO_SITES, LIMITS, OUTLINE_SITES, TIMEOUTS
+from config import (FILTERS, GO_TO_SITES, LIMITS, OUTLINE_SITES, SETTINGS, TESTING, TIMEOUTS, Choice, Flag, Num,
+                    fit)
 from plan import (CHANGES, Change, Plan, PlanError, Strict, Syllabus, check_changes, check_plan, new_plan, parse_as,
                   status, video_id)
 from tools.budget import Keeper
@@ -33,6 +34,27 @@ class TopicBrief(Strict):
 
     node_id: str
     focus: str
+
+
+class SettingChange(Strict):
+    """One setting (a key of config.SETTINGS) and the value it would change to."""
+
+    setting: str
+    value: int | bool | str
+
+
+class FilterChange(Strict):
+    """One filter (a topic status, a resource type or a source, from config.FILTERS) and whether the map shows it."""
+
+    filter: str
+    shown: bool
+
+
+class SettingsCard(Strict):
+    """Settings and filters to change together, on one card with Apply."""
+
+    settings: list[SettingChange]
+    filters: list[FilterChange]
 
 
 @dataclass
@@ -102,7 +124,8 @@ async def each_topic(ctx: Context, tool: str, topics: list[TopicQuery], search_n
     return json.dumps([ctx.searched[(tool, t.node_id)] for t in topics])
 
 
-PROPOSALS = {"propose_syllabus": ("syllabus", Syllabus), "propose_changes": ("changes", CHANGES)}
+PROPOSALS = {"propose_syllabus": ("syllabus", Syllabus), "propose_changes": ("changes", CHANGES),
+             "propose_settings": ("card", SettingsCard)}
 
 
 def tool_error(ctx: ToolContext[Context], error: Exception) -> str:
@@ -184,6 +207,55 @@ async def propose_changes(ctx: RunContextWrapper[Context], changes: list[Change]
     if problems:
         return json.dumps({"problems": problems})
     c.cards.append({"kind": "changes", "changes": data})
+    return json.dumps({"shown": "The user sees the changes as a card with Apply."})
+
+
+def allowed(rule: Num | Choice | Flag) -> str:
+    """The values a setting takes, in words."""
+    if isinstance(rule, Flag):
+        return "true or false"
+    if isinstance(rule, Choice):
+        return "one of " + ", ".join(rule.options)
+    if rule.step > 1:
+        return f"a whole number from {rule.min} to {rule.max}, in steps of {rule.step}"
+    return f"a whole number from {rule.min} to {rule.max}"
+
+
+@function_tool(failure_error_function=tool_error)
+async def propose_settings(ctx: RunContextWrapper[Context], card: SettingsCard) -> str:
+    """Propose changes to the settings and filters, shown together on one card with Apply. Use it when a limit is near:
+    when YouTube searches are close to today's stop, or Tavily credits close to the month's plan, propose a lower
+    youtube_searches or tavily_credits for each build, or turning that source off (0). Filters only change what the
+    map shows for now: topics by status, resources by type or by source (to hide a source in the map itself, use
+    propose_changes). If any change can't be made, you get the problems instead.
+
+    Args:
+        card: the settings, each with a value inside its range, and the filters, each shown or hidden.
+    """
+    c = ctx.context
+    problems = []
+    if not card.settings and not card.filters:
+        problems.append("Propose at least one change.")
+    testing = c.settings["testing"]
+    for change in card.settings:
+        if change.setting == "testing":
+            testing = change.value   # Testing mode as the card leaves it, which decides what it locks
+    for change in card.settings:
+        rule = SETTINGS.get(change.setting)
+        if rule is None:
+            problems.append(f"{change.setting} isn't a setting.")
+            continue
+        fitted = fit(rule, change.value)
+        if fitted != change.value or type(fitted) is not type(change.value):
+            problems.append(f"{change.setting} takes {allowed(rule)}, not {json.dumps(change.value)}.")
+        elif testing and change.setting in TESTING:
+            problems.append(f"{change.setting} is locked while Testing mode is on.")
+    for change in card.filters:
+        if change.filter not in FILTERS:
+            problems.append(f"{change.filter} isn't a filter; the filters are {', '.join(FILTERS)}.")
+    if problems:
+        return json.dumps({"problems": problems})
+    c.cards.append({"kind": "settings", **card.model_dump()})
     return json.dumps({"shown": "The user sees the changes as a card with Apply."})
 
 
