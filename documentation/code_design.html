@@ -42,7 +42,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 ├── <span class="req">submission.json</span>           <span class="c">deploy_url and authors</span>
 ├── <span class="req">pyproject.toml</span>            <span class="c">dependencies</span>
 ├── <span class="req">uv.lock</span>                   <span class="c">exact versions</span>
-├── <span class="req">.gitignore</span>                <span class="c">ignores .env and documentation/PLAN.md</span>
+├── <span class="req">.gitignore</span>                <span class="c">ignores .env, documentation/PLAN.md and counts.json</span>
 ├── .env                      <span class="c">your keys for local runs; gitignored</span>
 ├── workflow/                 <span class="c">workflow: how a chat turn and a build run</span>
 │   ├── __init__.py           <span class="c">empty; marks the folder as a package</span>
@@ -68,7 +68,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── hydroponics.json
 │   ├── astrophysics.json
 │   └── machine-learning.json
-├── tests/                    <span class="c">pytest; replies captured once from the real services</span>
+├── tests/                    <span class="c">pytest; real replies saved once (YouTube's made up)</span>
 │   ├── test_config.py        <span class="c">clamp and model_for</span>
 │   ├── test_plan.py          <span class="c">plan rules; nothing changes before Approve or Apply</span>
 │   ├── test_search.py        <span class="c">reads the saved replies</span>

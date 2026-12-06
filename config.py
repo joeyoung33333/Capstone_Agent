@@ -81,7 +81,7 @@ SETTINGS = {
 }
 
 # Where research looks, as source_id: name: the go-to sites, then YouTube, MIT Learn, arXiv, Hugging Face Papers,
-# and "web" (Tavily's open-web search, used only when the go-to sites find too little). MIT Learn's id is confirmed in step 4.
+# and "web" (Tavily's open-web search, used only when the go-to sites find too little).
 SOURCES = {
     "ocw.mit.edu": "MIT OpenCourseWare", "wikipedia.org": "Wikipedia", "khanacademy.org": "Khan Academy",
     "openstax.org": "OpenStax", "libretexts.org": "LibreTexts", "instructables.com": "Instructables",
@@ -136,7 +136,6 @@ TIMEOUTS = {
     "request_s": 10,           # each request to an outside service
     "search_syllabi_s": 15,    # per call
     "research_topics_s": 100,  # all researchers together
-    "local_s": 5,              # Python-only tools and steps
     "mapper_total_s": 120,     # one message, retry included
     "lead_redo_s": 15,
     "judge_recheck_s": 45,
