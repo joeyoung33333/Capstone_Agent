@@ -119,7 +119,7 @@ LIMITS = {
     "turns": {"mapper": 6, "lead": 1, "researcher": 6, "judge": 1},   # model calls per run; a researcher may search
                                                                    # one tool per turn (12/6), then answer
     "retries": {"mapper": 1, "lead": 1, "researcher": 0, "judge": 1},   # the retries setting can lower these
-    "outline_searches_later": 2,       # per mapper message after its first proposal
+    "outline_searches_later": 2,       # per message after the mapper's first reply
     "tavily_credits_per_topic": 2,     # basic searches only
     "few_articles": 3,                 # go-to sites finding fewer articles than this add an open-web search
     "tavily_max_results": 20,          # per search; 20 costs the same 1 credit as 10

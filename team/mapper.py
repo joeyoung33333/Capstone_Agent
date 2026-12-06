@@ -25,9 +25,9 @@ are about to do something. Once a card is shown, reply in a sentence or two. Kee
 NO_MAP_YET = """\
 There is no map yet. To make one:
 - First call search_syllabi once to see how courses order the subject.
-- Ask at most {rounds} short clarifying questions, one per reply, only about what shapes the map: what the learner
-  wants to be able to do, what they already know, and what to include or leave out. When they say to go ahead, or
-  the questions are used up, propose.
+- Ask short clarifying questions, one per reply and only while the message says some are left, about what shapes
+  the map: what the learner wants to be able to do, what they already know, and what to include or leave out. When
+  they say to go ahead, or no questions are left, propose.
 - Suggest a scope: focused ({focused} topics), standard ({standard}) or overview ({overview}). The settings allow at
   most {topics} topics. Only if the learner wants more, propose raising the topics setting with propose_settings
   instead of a syllabus, and propose the syllabus after they apply it.
@@ -59,7 +59,7 @@ def instructions(run: RunContextWrapper[Context], agent: Agent[Context]) -> str:
     """The mapper's instructions for this message: how to make a map, or how to change the one the learner has."""
     c = run.context
     if c.plan is None:
-        steps = NO_MAP_YET.format(rounds=c.settings["question_rounds"], topics=c.settings["topics"], **SCOPES)
+        steps = NO_MAP_YET.format(topics=c.settings["topics"], **SCOPES)
     else:
         steps = HAS_A_MAP.format(map=about_map(c.plan))
     return INSTRUCTIONS.format(about=ABOUT_MAPPER, steps=steps)

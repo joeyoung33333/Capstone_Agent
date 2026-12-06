@@ -71,11 +71,11 @@ def test_every_agent_reads_what_mapper_is_and_the_maps_subject_and_learner():
 
 
 def test_instructions_carry_the_settings():
-    settings = {"topics": 18, "question_rounds": 2, "resources": 4, "questions": 3}
+    settings = {"topics": 18, "resources": 4, "questions": 3}
     no_map = prompt("mapper", settings, plan=None)
-    assert "There is no map yet." in no_map and "Ask at most 2 short clarifying questions" in no_map
+    assert "There is no map yet." in no_map and "only while the message says some are left" in no_map
     assert "at most 18 topics" in no_map and "standard (18)" in no_map and "read_plan first" not in no_map
     has_map = prompt("mapper", settings)
-    assert "The learner has this map:" in has_map and "read_plan first" in has_map and "Ask at most" not in has_map
+    assert "The learner has this map:" in has_map and "read_plan first" in has_map and "clarifying" not in has_map
     assert "Keep up to 4 results" in prompt("researcher", settings)
     assert "Write 3 multiple-choice questions per topic, each with 4 options" in prompt("researcher", settings)

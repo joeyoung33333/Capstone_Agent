@@ -76,6 +76,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── test_tools.py         <span class="c">each tool, with fake searches</span>
 │   ├── test_team.py          <span class="c">each agent's tools, output and model</span>
 │   ├── test_events.py        <span class="c">stream, resend after a reconnect, cancel</span>
+│   ├── test_chat.py          <span class="c">a turn with scripted answers: cards, retry, Stop</span>
 │   └── responses/            <span class="c">one saved reply per service</span>
 │       ├── tavily.json
 │       ├── tavily_usage.json
@@ -130,10 +131,13 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 
 <div class="card" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/chat.py<span class="layer">Workflow</span></h2>
 <div class="role">One chat turn: runs the mapper once on your message.</div>
-<ul><li><code>run_turn(job, message, history, plan, settings, keeper)</code></li>
-<li><code>count_question_rounds(history)</code> after 3, the mapper must propose</li>
-<li><code>to_events(output)</code> a reply, a question or a card</li></ul>
-<div class="imp">Imports team.mapper, tools.tools (Context), workflow.events, plan, config</div></div>
+<ul><li><code>run_turn(job, message, history, plan, settings)</code> the mapper's cards, then its reply, as events; one retry on another seed</li>
+<li><code>turn_input(...)</code> the chat with each reply's cards, then this message with the settings, usage and questions left</li>
+<li><code>count_question_rounds(history)</code> the mapper's questions so far</li>
+<li><code>describe_cards(cards)</code> a reply's cards in words, kept with it in the browser's chat</li>
+<li><code>topics_to_research(plan, cards)</code> the topics the cards would send to research</li>
+<li><code>near_limit_card(settings, snapshot, topics)</code> lowers YouTube or Tavily when that research won't fit</li></ul>
+<div class="imp">Imports team.mapper, tools.tools (Context), tools.budget, workflow.events, plan, config</div></div>
 
 <div class="card" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/build.py<span class="layer">Workflow</span></h2>
 <div class="role">One build: lead, researchers, judge, one stage at a time, then maybe a redo, within 240 s.</div>

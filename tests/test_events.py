@@ -203,3 +203,19 @@ def test_hooks_send_each_agent_and_tool_as_a_row_when_it_starts_and_ends():
         (3, 2, "agent", "r2", "Researcher 2"), (4, 3, "tool", "r2", "search_videos")]
     assert [r["row"] for r in rows[4:]] == [4, 3, 2, 1]
     assert all(r["to"] is None for r in rows[:4]) and all(r["to"] is not None for r in rows[4:])
+
+
+def test_rows_a_failed_run_left_open_are_ended():
+    mapper, search = SimpleNamespace(name="Mapper"), SimpleNamespace(name="search_syllabi")
+
+    async def main():
+        job = Job()
+        hooks = TraceHooks(job)
+        await hooks.on_agent_start(None, mapper)
+        await hooks.on_tool_start(SimpleNamespace(tool_call_id="call-1"), mapper, search)
+        hooks.end_open_rows()   # the run timed out before either ended
+        return job.events, hooks.open
+
+    sent, still_open = asyncio.run(main())
+    assert [(e.data["row"], e.data["to"] is None) for e in sent] == [(1, True), (2, True), (1, False), (2, False)]
+    assert still_open == {}
