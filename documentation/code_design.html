@@ -77,6 +77,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── test_team.py          <span class="c">each agent's tools, output and model</span>
 │   ├── test_events.py        <span class="c">stream, resend after a reconnect, cancel</span>
 │   ├── test_chat.py          <span class="c">a turn with scripted answers: cards, retry, Stop</span>
+│   ├── test_app.py           <span class="c">each route; IAP's header signed with a test key</span>
 │   └── responses/            <span class="c">one saved reply per service</span>
 │       ├── tavily.json
 │       ├── tavily_usage.json
@@ -106,8 +107,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="cols">
 <div><div class="grp">index.html (the app only)</div><ul>
 <li><code>sendMessage(text)</code> starts a chat turn</li><li><code>approve(card)</code>, <code>applyChange(card)</code></li>
-<li><code>startBuild(topicIds)</code></li><li><code>readStream(response)</code>, <code>onEvent(event)</code></li>
-<li><code>reconnect(jobId, lastId)</code></li><li><code>mergeContent(plan)</code> keeps your progress</li>
+<li><code>startBuild(topicIds)</code></li><li><code>listen(jobId)</code> the job's EventSource, which reconnects on its own; <code>onEvent(event)</code></li><li><code>mergeContent(plan)</code> keeps your progress</li>
 <li><code>save()</code>, <code>download()</code>, <code>upload(file)</code></li></ul></div>
 <div><div class="grp">static/mapper.js (shared with ui_design.html)</div><ul>
 <li><code>layout()</code>, <code>graphSvg()</code>, <code>wireGraph()</code> the map</li><li><code>tableHtml()</code> the table</li>
@@ -122,12 +122,13 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="role">The API's entry point. Each chat turn or build starts as a job, and its events stream back. Cloud Run starts it.</div>
 <div class="cols">
 <div><div class="grp">Main routes</div><ul><li><code>index()</code> GET /</li><li><code>health()</code> GET /health</li>
-<li><code>chat()</code> POST /chat</li><li><code>build()</code> POST /build</li></ul></div>
-<div><div class="grp">The stream</div><ul><li><code>job_events(id)</code> GET /jobs/{id}/events</li><li><code>stop(id)</code> POST /jobs/{id}/stop</li></ul></div>
-<div><div class="grp">Small routes</div><ul><li><code>apply()</code> POST /apply runs plan.apply_changes</li>
-<li><code>check()</code> POST /check a plan being opened (upload, example or saved copy): parses it and refreshes YouTube items older than 30 days</li><li>Apply's result replaces the browser's copy; a build's result is merged with the browser's progress</li><li><code>examples()</code>, <code>example(name)</code></li>
-<li><code>quota()</code> GET /quota</li></ul></div>
-</div><div class="imp">Imports workflow.chat, workflow.build, workflow.events, plan, tools.budget, tools.search, config</div></div>
+<li><code>chat()</code> POST /chat checks the message, chat and plan, starts a turn, answers its job id</li><li><code>build()</code> POST /build</li></ul></div>
+<div><div class="grp">The stream</div><ul><li><code>job_events(id)</code> GET /jobs/{id}/events, from after Last-Event-ID</li><li><code>stop(id)</code> POST /jobs/{id}/stop</li>
+<li><code>signed_in(request)</code> the email in IAP's signed header; only a job's owner can read or stop it (<code>own_job</code>)</li></ul></div>
+<div><div class="grp">Small routes</div><ul><li><code>apply()</code> POST /apply runs plan.apply_changes: the new plan and the topics to research</li>
+<li><code>check()</code> POST /check a plan being opened (upload, example or saved copy): parses it and rechecks YouTube videos older than 30 days</li><li>Apply's result replaces the browser's copy; a build's result is merged with the browser's progress</li><li><code>examples()</code> GET /examples the ones that open; <code>example(name)</code> one file</li>
+<li><code>quota()</code> GET /quota the month's Tavily credits, the day's YouTube searches</li></ul></div>
+</div><div class="imp">Imports workflow.chat, workflow.build, workflow.events, plan, tools.budget, tools.search, config, google.auth (IAP's header)</div></div>
 
 <div class="card" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/chat.py<span class="layer">Workflow</span></h2>
 <div class="role">One chat turn: runs the mapper once on your message.</div>

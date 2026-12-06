@@ -11,6 +11,7 @@ import pytest
 from agents.exceptions import MaxTurnsExceeded
 
 from config import clamp
+from plan import parse_plan
 from team.mapper import MapperOutput, mapper
 from tools.budget import Keeper
 from tools.tools import Context
@@ -91,7 +92,8 @@ def run_chat(monkeypatch, *answers, history=(), plan=None, settings=None, snapsh
     monkeypatch.setattr(Keeper, "snapshot", fake_snapshot)
 
     async def main():
-        job = start_job(chat.run_turn, "Hydroponics for a beginner", list(history), plan, settings or {})
+        parsed = None if plan is None else parse_plan(plan)
+        job = start_job(chat.run_turn, "Hydroponics for a beginner", messages(*history), parsed, settings or {})
         if stop_after is not None:
             await asyncio.sleep(stop_after)
             job.cancel()
@@ -299,8 +301,3 @@ def test_both_tries_fit_in_the_total_time(monkeypatch):
     limits = recorded_limits(monkeypatch)
     run_chat(monkeypatch, fails(RuntimeError("Vertex 503")), reply())
     assert limits == [50, 20]
-
-
-def test_a_chat_message_that_doesnt_fit_fails_the_turn(monkeypatch):
-    got, calls = run_chat(monkeypatch, reply(), history=[{**YOU, "role": "assistant"}])
-    assert calls == [] and got[-1][1]["status"] == "failed"

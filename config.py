@@ -163,6 +163,10 @@ BUCKET = "ieor-e4570-agai-mapper"
 COUNTS = "counts.json"                    # YouTube's daily count: this object in the bucket, or this file locally
 YOUTUBE_DAY = "America/Los_Angeles"       # YouTube's daily quota resets at midnight Pacific
 ON_CLOUD_RUN = "K_SERVICE" in os.environ   # Cloud Run sets K_SERVICE in every instance
+# Who is signed in: IAP's signed header, for IAP on this Cloud Run service (Google's "Securing your app with signed
+# headers", read 12/6)
+IAP_AUDIENCE = "/projects/401765433529/locations/northamerica-northeast1/services/capstone-agent-git"
+IAP_KEYS = "https://www.gstatic.com/iap/verify/public_key"
 TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
 YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")
 

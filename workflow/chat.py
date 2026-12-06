@@ -17,7 +17,7 @@ from agents import Runner
 from agents.exceptions import MaxTurnsExceeded
 
 from config import LIMITS, MODEL_ARGS, TEMPERATURE, TIMEOUTS, clamp, model_for
-from plan import Strict, apply_changes, parse_plan
+from plan import Plan, Strict, apply_changes
 from team.mapper import mapper
 from tools.budget import Keeper
 from tools.tools import Context
@@ -116,19 +116,18 @@ def near_limit_card(settings: dict, snapshot: dict, topics: int) -> dict | None:
     return {"kind": "settings", "settings": changes, "filters": [], "note": "; ".join(notes) + "."}
 
 
-async def run_turn(job: Job, message: str, history: list, plan: dict | None, settings: dict) -> None:
-    """Answer one message: the mapper's cards, then its reply, as events. If it fails twice without making a card,
-    the job fails, and the chat offers Try again.
+async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Plan | None, settings: dict) -> None:
+    """Answer one message (the route has checked the chat and the plan): the mapper's cards, then its reply, as
+    events. If it fails twice without making a card, the job fails, and the chat offers Try again.
     """
     settings = clamp(settings)
-    chat = [ChatMessage.model_validate(m) for m in history]
-    if any(m.role == "mapper" for m in chat):   # after its first reply, fewer outline searches per message
+    if any(m.role == "mapper" for m in history):   # after its first reply, fewer outline searches per message
         settings = {**settings, "outline_searches": min(settings["outline_searches"],
                                                         LIMITS["outline_searches_later"])}
     built_with = {"model": model_for("mapper", settings).split("/")[-1], "temperature": TEMPERATURE}
-    ctx = Context(settings=settings, keeper=Keeper(settings), plan=None if plan is None else parse_plan(plan))
+    ctx = Context(settings=settings, keeper=Keeper(settings), plan=plan)
     snapshot = await ctx.keeper.snapshot()
-    items = turn_input(ctx, message, chat, snapshot)
+    items = turn_input(ctx, message, history, snapshot)
     limit = settings["mapper_s"] if ctx.plan else settings["mapper_search_s"]   # the first syllabus searches
     agent = mapper(settings)
     hooks = TraceHooks(job)

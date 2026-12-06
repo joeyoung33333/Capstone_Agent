@@ -42,6 +42,7 @@ class Job:
         self.watchers = 0                # streams connected now
         self.timer: asyncio.TimerHandle | None = None   # stops the job unless a stream connects first
         self.ended: float | None = None  # when the job finished
+        self.owner = ""                  # who started it, the only one who may read or stop it (app.py sets it)
 
     def seconds(self) -> float:
         """Seconds since the job started, as the Activity pane shows them."""
