@@ -147,8 +147,8 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="card wide" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/events.py<span class="layer">Workflow</span></h2>
 <div class="role">A job's numbered events, the live stream, and the hooks that write Activity rows.</div>
 <div class="cols">
-<div><ul><li><code>start_job(fn, ...)</code>, <code>get_job(id)</code></li><li><code>Job.emit(kind, data)</code> adds a numbered event</li></ul></div>
-<div><ul><li><code>Job.stream(after)</code> resends after a reconnect</li><li><code>Job.cancel()</code> after 30 s with nobody connected</li></ul></div>
+<div><ul><li><code>start_job(fn, ...)</code>, <code>get_job(id)</code></li><li><code>Job.emit(kind, data)</code> adds a numbered event; every job ends with an end event</li></ul></div>
+<div><ul><li><code>Job.stream(after)</code> resends after a reconnect; <code>Event.sse()</code> the wire format</li><li><code>Job.cancel()</code> the Stop button; a job stops itself after 30 s with no stream connected</li></ul></div>
 <div><ul><li><code>TraceHooks(job)</code> agent and tool start/end become Activity rows</li></ul></div>
 </div><div class="imp">Imports config</div></div>
 

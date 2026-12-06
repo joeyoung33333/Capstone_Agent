@@ -152,6 +152,8 @@ TIMEOUTS = {
     "mapper_total_s": 120,     # one message, retry included
     "lead_redo_s": 30,
     "judge_recheck_s": 45,
+    "unwatched_s": 30,         # a job with no stream connected is stopped after this
+    "job_kept_s": 600,         # a finished job stays this long, for a stream that reconnects late
 }
 
 # Dollars per 1M input and output tokens (Google's pricing page, 12/2)
