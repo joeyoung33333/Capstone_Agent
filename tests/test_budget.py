@@ -89,6 +89,17 @@ def test_a_new_day_starts_from_zero(counts_file):
     assert json.loads(counts_file.read_text()) == {"day": budget.today(), "youtube_searches": 1}
 
 
+def test_a_search_whose_daily_count_fails_is_not_counted_for_the_job(monkeypatch):
+    def unreachable():
+        raise RuntimeError("bucket unreachable")
+
+    monkeypatch.setattr(budget, "load_counts", unreachable)
+    k = keeper()
+    with pytest.raises(RuntimeError):
+        takes(k, "youtube_searches", 1)
+    assert k.used["youtube_searches"] == 0
+
+
 def test_a_search_over_the_job_setting_is_not_counted_for_the_day(counts_file):
     assert takes(keeper(youtube_searches=1), "youtube_searches", 2) == [None, USED_UP]
     assert json.loads(counts_file.read_text())["youtube_searches"] == 1

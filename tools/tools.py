@@ -1,0 +1,322 @@
+"""The tools the agents call. Thin wrappers: each checks the budget, calls tools.search or plan.py, and returns JSON
+for its agent. None raises: a failed search becomes a short reason, so one topic can't sink the rest.
+
+Every search result gets a short id (r1, r2, ...). An agent keeps a result by its id, and Python copies the link
+and title from Context.found, so every link in a plan comes from a search, never from a model.
+"""
+
+import asyncio
+import json
+from dataclasses import dataclass, field
+from typing import Awaitable, Callable
+
+from agents import RunContextWrapper, function_tool
+from agents.tool_context import ToolContext
+
+from config import GO_TO_SITES, LIMITS, OUTLINE_SITES, TIMEOUTS
+from plan import (CHANGES, Change, Plan, PlanError, Strict, Syllabus, check_changes, check_plan, new_plan, parse_as,
+                  status, video_id)
+from tools.budget import Keeper
+from tools.search import (Result, SearchError, arxiv_search, clean, hf_papers_search, mit_learn_search, tavily_search,
+                          youtube_check, youtube_search)
+
+
+class TopicQuery(Strict):
+    """One topic to search for, and the words to search with."""
+
+    node_id: str
+    query: str
+
+
+class TopicBrief(Strict):
+    """What the lead asks a researcher to look for in one topic, beyond its name and description."""
+
+    node_id: str
+    focus: str
+
+
+@dataclass
+class Context:
+    """What one job's tools share, reached through the Agents SDK's RunContextWrapper."""
+
+    settings: dict                                  # clamped by config.clamp
+    keeper: Keeper
+    plan: Plan | None = None                        # None until a syllabus is approved
+    built_with: dict | None = None                  # the model settings a new plan records
+    research_all: Callable[..., Awaitable[str]] | None = None   # workflow.build's, which research_topics runs
+    researched: list[str] = field(default_factory=list)         # topics this build researched: each needs results
+    found: dict[str, Result] = field(default_factory=dict)      # every search result, by its id
+    searched: dict[tuple[str, str], dict] = field(default_factory=dict)   # (tool, topic) → its answer, reused free;
+                                                                          # build empties it before a redo round
+    cards: list[dict] = field(default_factory=list)             # proposals the user sees, to Approve or Apply
+
+    def shown(self, results: list[Result]) -> list[dict]:
+        """Results as an agent sees them, cleaned, each under a new id it can keep the result by."""
+        out = []
+        for r in clean(results):
+            result_id = f"r{len(self.found) + 1}"
+            self.found[result_id] = r
+            out.append({"id": result_id, "type": r.type, "source": r.source_id, "title": r.title,
+                        "text": r.description})
+        return out
+
+
+async def guarded(ctx: Context, budget: str | None, search, *args):
+    """One search, if the budget setting allows it (None: no budget): what it returns, or a short reason it returned
+    nothing. A failure, a timeout (the budget check included) or a reply in a shape we didn't expect becomes the reason.
+    """
+    async def take_then_search():
+        if budget:
+            refused = await ctx.keeper.take(budget)
+            if refused:
+                return refused
+        return await search(*args)
+
+    try:
+        return await asyncio.wait_for(take_then_search(), ctx.settings["tool_s"])
+    except SearchError as e:
+        return f"{e.service}: {e.reason}"
+    except asyncio.TimeoutError:
+        return "timed out"
+    except Exception:   # a reply in a shape the service doesn't document, or the stored counts unreachable
+        return "failed"
+
+
+def joined(first, second):
+    """Two searches' results together; when one failed, the other's; when both failed, the first's reason."""
+    if isinstance(first, str):
+        return second if isinstance(second, list) else first
+    return first + second if isinstance(second, list) else first
+
+
+async def each_topic(ctx: Context, tool: str, topics: list[TopicQuery], search_new) -> str:
+    """A search tool's answer, one entry per topic. search_new(topics) searches the topics this tool hasn't searched
+    yet this round and returns what each found; a topic searched before gets its earlier answer again, free.
+    """
+    new = list({t.node_id: t for t in topics if (tool, t.node_id) not in ctx.searched}.values())
+    for t, found in zip(new, await search_new(new)):
+        if isinstance(found, str):
+            ctx.searched[(tool, t.node_id)] = {"node_id": t.node_id, "error": found}
+        else:
+            ctx.searched[(tool, t.node_id)] = {"node_id": t.node_id, "results": ctx.shown(found)}
+    return json.dumps([ctx.searched[(tool, t.node_id)] for t in topics])
+
+
+PROPOSALS = {"propose_syllabus": ("syllabus", Syllabus), "propose_changes": ("changes", CHANGES)}
+
+
+def tool_error(ctx: ToolContext[Context], error: Exception) -> str:
+    """What an agent is told when a call fails outside the tool's own checks, such as arguments that don't fit. The
+    SDK doesn't say what doesn't fit, so a proposal's arguments are checked again by plan.py, which does.
+    """
+    if ctx.tool_name in PROPOSALS:
+        name, kind = PROPOSALS[ctx.tool_name]
+        try:
+            parse_as(kind, json.loads(ctx.tool_arguments)[name], name)
+        except PlanError as e:
+            return json.dumps({"problems": e.problems})
+        except (ValueError, KeyError, TypeError):   # not JSON, or not an object with that argument
+            pass
+    return json.dumps({"error": str(error)})
+
+
+# ---- the mapper's tools
+
+@function_tool(timeout=TIMEOUTS["search_syllabi_s"], failure_error_function=tool_error)
+async def search_syllabi(ctx: RunContextWrapper[Context], subject: str) -> str:
+    """Search course outlines for a subject (MIT OpenCourseWare, OpenStax, LibreTexts, Khan Academy, Wikipedia) and
+    MIT Learn's courses, to choose and order its topics. The results are for reading only; none is kept.
+
+    Args:
+        subject: the subject, in a few words.
+    """
+    c = ctx.context
+    refused = await c.keeper.take("outline_searches")
+    if refused:
+        return json.dumps({"error": refused})
+    outlines, courses = await asyncio.gather(guarded(c, "tavily_credits", tavily_search, subject, OUTLINE_SITES),
+                                             guarded(c, "mit_learn_calls", mit_learn_search, subject))
+    answer = {}
+    for name, found in (("outlines", outlines), ("courses", courses)):
+        if isinstance(found, str):
+            answer[name] = {"error": found}
+        else:
+            answer[name] = [{"title": r.title, "source": r.source_id, "text": r.description} for r in clean(found)]
+    return json.dumps(answer)
+
+
+@function_tool(failure_error_function=tool_error)
+async def propose_syllabus(ctx: RunContextWrapper[Context], syllabus: Syllabus) -> str:
+    """Propose a new map: its topics in order, each with a description and its prerequisites (other topics' names).
+    If it holds together, the user sees it as a card with Approve; if not, you get the problems to fix.
+
+    Args:
+        syllabus: the subject, its scope, its topics (4 to 24, none with a blank name), what the user knows,
+            wants included or excluded, and sources to hide.
+    """
+    c = ctx.context
+    if len(syllabus.topics) > c.settings["topics"]:
+        return json.dumps({"problems": [f"The syllabus has {len(syllabus.topics)} topics; the settings allow at most "
+                                        f"{c.settings['topics']}."]})
+    try:
+        plan = new_plan(syllabus, c.built_with)
+    except PlanError as e:
+        return json.dumps({"problems": e.problems})
+    c.cards.append({"kind": "syllabus", "plan": plan.model_dump()})
+    return json.dumps({"shown": "The user sees the syllabus as a card with Approve."})
+
+
+@function_tool(failure_error_function=tool_error)
+async def propose_changes(ctx: RunContextWrapper[Context], changes: list[Change]) -> str:
+    """Propose changes to the map, shown together on one card with Apply: they are made together or not at all. If
+    they can't all be made, you get the problems instead.
+
+    Args:
+        changes: the changes, naming topics, resources and sources by the ids read_plan gives.
+    """
+    c = ctx.context
+    if c.plan is None:
+        return json.dumps({"problems": ["There's no map yet: propose a syllabus first."]})
+    if not changes:
+        return json.dumps({"problems": ["Propose at least one change."]})
+    data = [change.model_dump() for change in changes]
+    problems = check_changes(c.plan, data)
+    if problems:
+        return json.dumps({"problems": problems})
+    c.cards.append({"kind": "changes", "changes": data})
+    return json.dumps({"shown": "The user sees the changes as a card with Apply."})
+
+
+@function_tool(failure_error_function=tool_error)
+async def read_plan(ctx: RunContextWrapper[Context]) -> str:
+    """The map as it is now: its sources, and its topics with their resources, by the ids changes name them by."""
+    plan = ctx.context.plan
+    if plan is None:
+        return json.dumps({"error": "There's no map yet."})
+    sources = [{"source_id": s.source_id, "name": s.name, "hidden": s.hidden, "status": s.status}
+               for s in plan.sources]
+    topics = []
+    for t in plan.nodes:
+        resources = None if t.resources is None else [
+            {"resource_id": r.resource_id, "type": r.type, "name": r.name, "hidden": r.hidden} for r in t.resources]
+        topics.append({"node_id": t.node_id, "name": t.name, "description": t.description,
+                       "parent_ids": t.parent_ids, "known": t.known, "status": status(t), "resources": resources,
+                       "questions": len(t.questions)})
+    return json.dumps({"name": plan.name, "scope": plan.scope, "sources": sources, "topics": topics})
+
+
+# ---- the lead's tool
+
+@function_tool(timeout=TIMEOUTS["research_topics_s"], failure_error_function=tool_error)
+async def research_topics(ctx: RunContextWrapper[Context], groups: list[list[TopicBrief]]) -> str:
+    """Research the topics: one researcher per group, all at once. Call it once, with every group.
+
+    Args:
+        groups: the topics split into groups in syllabus order, each topic with its brief.
+    """
+    c = ctx.context
+    return await c.research_all(c, groups)
+
+
+# ---- the researchers' tools
+
+@function_tool(failure_error_function=tool_error)
+async def search_articles(ctx: RunContextWrapper[Context], topics: list[TopicQuery]) -> str:
+    """Search for articles on each topic: the go-to sites first (MIT OpenCourseWare, Wikipedia, Khan Academy,
+    OpenStax, LibreTexts, Instructables), and the open web as well when they find too few.
+
+    Args:
+        topics: every topic to search for, each with the words to search with.
+    """
+    c = ctx.context
+
+    async def articles(query: str):
+        found = await guarded(c, "tavily_credits", tavily_search, query, GO_TO_SITES)
+        if isinstance(found, list) and len(clean(found)) >= LIMITS["few_articles"]:
+            return found
+        return joined(found, await guarded(c, "tavily_credits", tavily_search, query, None))
+
+    async def search_new(new: list[TopicQuery]):
+        return await asyncio.gather(*(articles(t.query) for t in new))
+
+    return await each_topic(c, "articles", topics, search_new)
+
+
+@function_tool(failure_error_function=tool_error)
+async def search_videos(ctx: RunContextWrapper[Context], topics: list[TopicQuery]) -> str:
+    """Search YouTube for videos on each topic. Videos that are private, can't be embedded, or last a minute or less
+    are left out.
+
+    Args:
+        topics: every topic to search for, each with the words to search with.
+    """
+    c = ctx.context
+
+    async def search_new(new: list[TopicQuery]):
+        found = await asyncio.gather(*(guarded(c, "youtube_searches", youtube_search, t.query) for t in new))
+        ids = [video_id(r.url) for f in found if isinstance(f, list) for r in f if video_id(r.url)]
+        checked = await guarded(c, None, youtube_check, ids) if ids else {}
+        if isinstance(checked, str):   # the check failed: keep what the search found (only public, embeddable videos)
+            return found
+        out = []
+        for f in found:
+            if isinstance(f, list):   # keep the usable videos, with the check's title and full description
+                kept = []
+                for r in f:
+                    video = checked.get(video_id(r.url))
+                    if video and video.usable:
+                        kept.append(Result(r.source_id, r.type, r.url, video.title, video.description))
+                f = kept
+            out.append(f)
+        return out
+
+    return await each_topic(c, "videos", topics, search_new)
+
+
+@function_tool(failure_error_function=tool_error)
+async def search_courses(ctx: RunContextWrapper[Context], topics: list[TopicQuery]) -> str:
+    """Search MIT Learn for free courses on each topic (each course's title and link only).
+
+    Args:
+        topics: every topic to search for, each with the words to search with.
+    """
+    c = ctx.context
+
+    async def search_new(new: list[TopicQuery]):
+        return await asyncio.gather(*(guarded(c, "mit_learn_calls", mit_learn_search, t.query) for t in new))
+
+    return await each_topic(c, "courses", topics, search_new)
+
+
+@function_tool(failure_error_function=tool_error)
+async def search_papers(ctx: RunContextWrapper[Context], topics: list[TopicQuery], hugging_face: bool) -> str:
+    """Search arXiv for research papers on the topics papers suit, and Hugging Face Papers too for AI subjects.
+
+    Args:
+        topics: only the topics papers suit, each with the words to search with.
+        hugging_face: true for AI and machine learning subjects.
+    """
+    c = ctx.context
+
+    async def papers(query: str):
+        if not hugging_face:
+            return await guarded(c, "arxiv_calls", arxiv_search, query)
+        arxiv, hugging = await asyncio.gather(guarded(c, "arxiv_calls", arxiv_search, query),
+                                              guarded(c, None, hf_papers_search, query))
+        return joined(arxiv, hugging)
+
+    async def search_new(new: list[TopicQuery]):
+        return await asyncio.gather(*(papers(t.query) for t in new))
+
+    return await each_topic(c, "papers", topics, search_new)
+
+
+# ---- the judge's tool
+
+@function_tool(failure_error_function=tool_error)
+async def validate_plan(ctx: RunContextWrapper[Context]) -> str:
+    """Check the plan's format, ids, links and prerequisites, and that every topic just researched kept a resource.
+    Returns every problem found; none means it passed.
+    """
+    c = ctx.context
+    return json.dumps({"problems": check_plan(c.plan, c.researched)})

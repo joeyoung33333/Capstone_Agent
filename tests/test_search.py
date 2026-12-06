@@ -72,12 +72,11 @@ def failing(monkeypatch, status: int, text: str = "{}"):
 
 # ---- Tavily
 
-def test_tavily_searches_the_sites_given_and_reports_its_credits(calls):
-    results, credits = asyncio.run(search.tavily_search("gradient descent", GO_TO_SITES))
+def test_tavily_searches_the_sites_given(calls):
+    results = asyncio.run(search.tavily_search("gradient descent", GO_TO_SITES))
     body = json.loads(calls[0].content)
     assert body["include_domains"] == GO_TO_SITES and body["search_depth"] == "basic" and body["max_results"] == 20
-    assert body["include_usage"] is True and calls[0].headers["Authorization"] == "Bearer test-key"
-    assert credits == 1 and len(results) == 20
+    assert calls[0].headers["Authorization"] == "Bearer test-key" and len(results) == 20
     assert {r.source_id for r in results} == {"wikipedia.org", "khanacademy.org", "ocw.mit.edu"}   # en., he., www. too
     assert all(r.type == "article" and r.title and r.description for r in results)
 
@@ -96,7 +95,7 @@ def test_open_web_results_are_web_except_youtube_and_mit_learn_which_are_dropped
              {"url": "https://learn.mit.edu/courses/x", "title": "C", "content": "c"},
              {"url": "https://www.khanacademy.org/x", "title": "D", "content": "d"}]
     answer_with(monkeypatch, lambda request: httpx.Response(200, json={"results": found}))
-    results, _ = asyncio.run(search.tavily_search("x", None))
+    results = asyncio.run(search.tavily_search("x", None))
     assert [(r.title, r.source_id) for r in results] == [("A", "web"), ("D", "khanacademy.org")]
 
 
@@ -287,8 +286,7 @@ def wiki(url: str, title: str) -> Result:
 
 
 def test_clean_keeps_one_result_per_wikipedia_article_and_drops_talk_pages(calls):
-    results, _ = asyncio.run(search.tavily_search("gradient descent", GO_TO_SITES))
-    kept = clean(results)
+    kept = clean(asyncio.run(search.tavily_search("gradient descent", GO_TO_SITES)))
     titles = [r.title.removesuffix(" - Wikipedia") for r in kept if r.source_id == "wikipedia.org"]
     assert len(titles) == len(set(titles))                                      # redirects to one article kept once
     assert not any("Talk" in r.url for r in kept)

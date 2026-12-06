@@ -44,9 +44,15 @@ class Keeper:
         if self.used[setting] >= self.settings[setting]:
             return USED_UP
         self.used[setting] += 1   # before any wait, so searches made at once can't all pass the check
-        if setting == "youtube_searches" and not await take_today(self.settings["youtube_daily_stop"]):
-            self.used[setting] -= 1
-            return USED_UP
+        if setting == "youtube_searches":
+            try:
+                allowed = await take_today(self.settings["youtube_daily_stop"])
+            except BaseException:   # the bucket failed, or the search ran out of time waiting for it
+                self.used[setting] -= 1
+                raise
+            if not allowed:
+                self.used[setting] -= 1
+                return USED_UP
         return None
 
     async def snapshot(self) -> dict:

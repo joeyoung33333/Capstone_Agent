@@ -91,6 +91,9 @@ SOURCES = {
 # The go-to sites search_articles asks Tavily to search first
 GO_TO_SITES = ["ocw.mit.edu", "wikipedia.org", "khanacademy.org", "openstax.org", "libretexts.org", "instructables.com"]
 
+# The sites search_syllabi reads course outlines from (through Tavily), besides MIT Learn's courses
+OUTLINE_SITES = ["ocw.mit.edu", "openstax.org", "libretexts.org", "khanacademy.org", "wikipedia.org"]
+
 # Wikipedia pages that aren't articles, by the start of their title; search results for them are dropped
 WIKIPEDIA_NOT_ARTICLES = ("User:", "User talk:", "Talk:", "Wikipedia:", "Wikipedia talk:", "WP:", "Project:", "File:",
                           "File talk:", "Image:", "Template:", "Template talk:", "Help:", "Help talk:", "Category:",
@@ -105,6 +108,7 @@ LIMITS = {
     "retries": {"mapper": 1, "lead": 1, "researcher": 0, "judge": 1},   # the retries setting can lower these
     "outline_searches_later": 2,       # per mapper message after its first proposal
     "tavily_credits_per_topic": 2,     # basic searches only
+    "few_articles": 3,                 # go-to sites finding fewer articles than this add an open-web search
     "tavily_max_results": 20,          # per search; 20 costs the same 1 credit as 10
     "youtube_searches_per_topic": 1,
     "videos_list_per_group": 1,        # one check of a researcher's group of videos, per 50 of them (1 unit each)

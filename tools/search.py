@@ -108,23 +108,21 @@ def source_of(url: str) -> str:
     return "web"
 
 
-async def tavily_search(query: str, sites: list[str] | None) -> tuple[list[Result], int]:
-    """One basic Tavily search, over these sites or (with None) the open web, and the credits it used."""
+async def tavily_search(query: str, sites: list[str] | None) -> list[Result]:
+    """One basic Tavily search (1 credit), over these sites or (with None) the open web."""
     if not TAVILY_API_KEY:
         raise SearchError("Tavily", "no key")
-    body = {"query": query, "search_depth": "basic", "max_results": LIMITS["tavily_max_results"],
-            "include_usage": True}
+    body = {"query": query, "search_depth": "basic", "max_results": LIMITS["tavily_max_results"]}
     if sites is not None:
         body["include_domains"] = sites
     response = await call("Tavily", "POST", "https://api.tavily.com/search", json=body,
                           headers={"Authorization": f"Bearer {TAVILY_API_KEY}"})
-    data = response.json()
     results = []
-    for r in data.get("results", []):
+    for r in response.json().get("results", []):
         if any(on_site(r["url"], site) for site in OWN_SEARCHES):
             continue
         results.append(Result(source_of(r["url"]), "article", r["url"], r.get("title", ""), r.get("content", "")))
-    return results, data.get("usage", {}).get("credits", 1)
+    return results
 
 
 async def tavily_usage() -> int:
