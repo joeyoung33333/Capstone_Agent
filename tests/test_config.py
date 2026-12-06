@@ -12,8 +12,8 @@ SPEC = {
     "arxiv_calls": (12, 0, 24, 1), "hugging_face_calls": (12, 0, 24, 1), "outline_searches": (4, 0, 4, 1),
     "youtube_daily_stop": (90, 0, 90, 5),
     "tavily_monthly_warn": (800, 0, 1000, 50), "researchers": (3, 1, 3, 1), "redo_rounds": (1, 0, 2, 1),
-    "retries": (1, 0, 1, 1), "build_s": (240, 60, 240, 10), "mapper_s": (30, 10, 60, 5),
-    "mapper_search_s": (90, 30, 120, 5), "lead_s": (30, 10, 30, 5), "researcher_s": (90, 30, 90, 5),
+    "retries": (1, 0, 1, 1), "build_s": (240, 60, 240, 10), "mapper_s": (60, 10, 60, 5),
+    "mapper_search_s": (90, 30, 120, 5), "lead_s": (45, 10, 60, 5), "researcher_s": (90, 30, 90, 5),
     "judge_s": (60, 15, 60, 5), "tool_s": (30, 10, 30, 5),
 }
 

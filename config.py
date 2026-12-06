@@ -42,7 +42,15 @@ class Flag:
 MODELS = {"flash-lite": "vertex_ai/gemini-3.5-flash-lite", "flash": "vertex_ai/gemini-3.5-flash"}
 ROLES = ("mapper", "lead", "researcher", "judge")
 DEFAULT_MODELS = {role: "flash-lite" for role in ROLES}
-MODEL_ARGS = {"vertex_location": "global", "reasoning_effort": "low", "num_retries": 0}   # every model call
+MODEL_ARGS = {"vertex_location": "global", "num_retries": 0, "seed": 7}   # every model call
+# Each agent's reasoning effort (low, medium or high). At low (12/6), the mapper claimed changes it never proposed
+# and the judge passed a planted wrong answer without reading.
+REASONING = {"mapper": "medium", "lead": "low", "researcher": "low", "judge": "medium"}
+TEMPERATURE = 1.0   # never sent, so every call uses Gemini's default: Flash-Lite takes no sampling settings and Google
+                    # advises against lowering it on Gemini 3 (loops, weaker reasoning); plans record it in built_with
+
+# The Scope preset: topics for each scope a syllabus may have (the browser's Scope menu sets the same counts)
+SCOPES = {"focused": 12, "standard": 18, "overview": 24}
 
 # The settings a request may carry, by Settings menu group (Appearance and the Scope preset stay in the browser)
 SETTINGS = {
@@ -72,9 +80,9 @@ SETTINGS = {
     "judge_model": Choice(DEFAULT_MODELS["judge"], tuple(MODELS)),
     # Time limits, in seconds
     "build_s": Num(240, 60, 240, 10),
-    "mapper_s": Num(30, 10, 60, 5),
+    "mapper_s": Num(60, 10, 60, 5),
     "mapper_search_s": Num(90, 30, 120, 5),
-    "lead_s": Num(30, 10, 30, 5),
+    "lead_s": Num(45, 10, 60, 5),
     "researcher_s": Num(90, 30, 90, 5),
     "judge_s": Num(60, 15, 60, 5),
     "tool_s": Num(30, 10, 30, 5),
@@ -108,7 +116,8 @@ TESTING = {"topics": 4, "tavily_credits": 0, "youtube_searches": 0, "retries": 0
 
 # Limits that are not settings
 LIMITS = {
-    "turns": {"mapper": 6, "lead": 2, "researcher": 3, "judge": 2},   # model calls per run
+    "turns": {"mapper": 6, "lead": 1, "researcher": 6, "judge": 1},   # model calls per run; a researcher may search
+                                                                   # one tool per turn (12/6), then answer
     "retries": {"mapper": 1, "lead": 1, "researcher": 0, "judge": 1},   # the retries setting can lower these
     "outline_searches_later": 2,       # per mapper message after its first proposal
     "tavily_credits_per_topic": 2,     # basic searches only
@@ -121,7 +130,7 @@ LIMITS = {
     "hugging_face_calls_per_topic": 1,  # only for AI subjects, besides arXiv
     "youtube_daily_quota": 100,        # search.list calls YouTube allows a day (its own bucket, apart from units)
     "tavily_monthly_credits": 1000,    # Tavily's free plan
-    "redo_needs_s": 150,               # a redo starts only if this much of the build is left
+    "redo_needs_s": 165,               # a redo starts only if this much is left: lead redo, researcher, judge recheck
     "arxiv_gap_s": 3,                  # one arXiv request every 3 s, for the whole app
     "arxiv_max_wait_s": 20,            # skip an arXiv request that would wait longer
     "plan_max_topics": 100,            # a hard cap on any plan, above the 24 a syllabus may have, for later additions
@@ -132,6 +141,7 @@ LIMITS = {
     "course_results": 5,               # MIT Learn courses to choose from per search
     "paper_results": 5,                # papers to choose from per arXiv or Hugging Face search
     "result_chars": 600,               # each result's text is trimmed to this before an agent reads it
+    "quiz_options": 4,                 # choices per quiz question, one of them right
     "tavily_usage_cache_s": 120,       # Tavily's /usage allows 10 calls per 10 minutes, shared by every copy of the app
 }
 
@@ -140,7 +150,7 @@ TIMEOUTS = {
     "search_syllabi_s": 15,    # per call
     "research_topics_s": 100,  # all researchers together
     "mapper_total_s": 120,     # one message, retry included
-    "lead_redo_s": 15,
+    "lead_redo_s": 30,
     "judge_recheck_s": 45,
 }
 

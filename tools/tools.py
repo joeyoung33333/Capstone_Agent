@@ -7,15 +7,17 @@ and title from Context.found, so every link in a plan comes from a search, never
 
 import asyncio
 import json
+import math
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
 from agents import RunContextWrapper, function_tool
 from agents.tool_context import ToolContext
+from pydantic import Field
 
 from config import (FILTERS, GO_TO_SITES, LIMITS, OUTLINE_SITES, SETTINGS, TESTING, TIMEOUTS, Choice, Flag, Num,
                     fit)
-from plan import (CHANGES, Change, Plan, PlanError, Strict, Syllabus, check_changes, check_plan, new_plan, parse_as,
+from plan import (CHANGES, Change, Plan, PlanError, Strict, Syllabus, check_changes, new_plan, parse_as,
                   status, video_id)
 from tools.budget import Keeper
 from tools.search import (Result, SearchError, arxiv_search, clean, hf_papers_search, mit_learn_search, tavily_search,
@@ -46,7 +48,7 @@ class SettingChange(Strict):
 class FilterChange(Strict):
     """One filter (a topic status, a resource type or a source, from config.FILTERS) and whether the map shows it."""
 
-    filter: str
+    filter: str = Field(description="One of: " + ", ".join(FILTERS) + ".")
     shown: bool
 
 
@@ -66,6 +68,7 @@ class Context:
     plan: Plan | None = None                        # None until a syllabus is approved
     built_with: dict | None = None                  # the model settings a new plan records
     research_all: Callable[..., Awaitable[str]] | None = None   # workflow.build's, which research_topics runs
+    research_started: bool = False                  # research_topics ran this round; build clears it before a redo
     researched: list[str] = field(default_factory=list)         # topics this build researched: each needs results
     found: dict[str, Result] = field(default_factory=dict)      # every search result, by its id
     searched: dict[tuple[str, str], dict] = field(default_factory=dict)   # (tool, topic) → its answer, reused free;
@@ -174,8 +177,8 @@ async def propose_syllabus(ctx: RunContextWrapper[Context], syllabus: Syllabus) 
     If it holds together, the user sees it as a card with Approve; if not, you get the problems to fix.
 
     Args:
-        syllabus: the subject, its scope, its topics (4 to 24, none with a blank name), what the user knows,
-            wants included or excluded, and sources to hide.
+        syllabus: the subject, its scope, who it is for, its topics (4 to 24, none with a blank name), what the
+            user knows, wants included or excluded, and sources to hide.
     """
     c = ctx.context
     if len(syllabus.topics) > c.settings["topics"]:
@@ -223,11 +226,11 @@ def allowed(rule: Num | Choice | Flag) -> str:
 
 @function_tool(failure_error_function=tool_error)
 async def propose_settings(ctx: RunContextWrapper[Context], card: SettingsCard) -> str:
-    """Propose changes to the settings and filters, shown together on one card with Apply. Use it when a limit is near:
-    when YouTube searches are close to today's stop, or Tavily credits close to the month's plan, propose a lower
-    youtube_searches or tavily_credits for each build, or turning that source off (0). Filters only change what the
-    map shows for now: topics by status, resources by type or by source (to hide a source in the map itself, use
-    propose_changes). If any change can't be made, you get the problems instead.
+    """Propose changes to the settings and filters, shown together on one card with Apply, when the learner asks:
+    for example, near a limit, a lower youtube_searches (YouTube's daily stop) or tavily_credits (Tavily's monthly
+    plan) for each build, or turning a source off (0). Filters only change what the map shows for now: topics by
+    status, resources by type or by source (to hide a source in the map itself, use propose_changes). If any change
+    can't be made, you get the problems instead.
 
     Args:
         card: the settings, each with a value inside its range, and the filters, each shown or hidden.
@@ -280,13 +283,23 @@ async def read_plan(ctx: RunContextWrapper[Context]) -> str:
 # ---- the lead's tool
 
 @function_tool(timeout=TIMEOUTS["research_topics_s"], failure_error_function=tool_error)
-async def research_topics(ctx: RunContextWrapper[Context], groups: list[list[TopicBrief]]) -> str:
-    """Research the topics: one researcher per group, all at once. Call it once, with every group.
+async def research_topics(ctx: RunContextWrapper[Context], topics: list[TopicBrief]) -> str:
+    """Research the topics, each with the focus you wrote: Python splits them in order among the researchers, who
+    work at the same time. Call it once, with every topic.
 
     Args:
-        groups: the topics split into groups in syllabus order, each topic with its brief.
+        topics: every topic to research, in the order given, each with its focus.
     """
     c = ctx.context
+    if c.research_started:   # Gemini may ask for two calls at once: LiteLLM doesn't pass on parallel_tool_calls
+        return json.dumps({"error": "research_topics already ran this round; it runs once, with every topic."})
+    if not topics:
+        return json.dumps({"error": "Give every topic to research, each with its focus."})
+    c.research_started = True
+    in_plan = {t.node_id for t in c.plan.nodes}
+    unique = list({t.node_id: t for t in topics if t.node_id in in_plan}.values())   # each real topic once
+    size = math.ceil(len(unique) / c.settings["researchers"])
+    groups = [unique[start:start + size] for start in range(0, len(unique), size)]
     return await c.research_all(c, groups)
 
 
@@ -381,14 +394,3 @@ async def search_papers(ctx: RunContextWrapper[Context], topics: list[TopicQuery
         return await asyncio.gather(*(papers(t.query) for t in new))
 
     return await each_topic(c, "papers", topics, search_new)
-
-
-# ---- the judge's tool
-
-@function_tool(failure_error_function=tool_error)
-async def validate_plan(ctx: RunContextWrapper[Context]) -> str:
-    """Check the plan's format, ids, links and prerequisites, and that every topic just researched kept a resource.
-    Returns every problem found; none means it passed.
-    """
-    c = ctx.context
-    return json.dumps({"problems": check_plan(c.plan, c.researched)})

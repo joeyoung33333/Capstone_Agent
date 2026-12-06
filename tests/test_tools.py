@@ -257,7 +257,8 @@ def syllabus(*names: str, prerequisite: str = "") -> dict:
     topics = [{"name": n, "description": f"About {n}", "prerequisites": []} for n in names]
     if prerequisite:
         topics[-1]["prerequisites"] = [prerequisite]
-    return {"name": "Hydroponics", "scope": "focused", "topics": topics, "known": [], "include": [], "exclude": [],
+    return {"name": "Hydroponics", "scope": "focused", "learner": "A beginner growing herbs at home", "topics": topics,
+            "known": [], "include": [], "exclude": [],
             "pasted_topics": [], "hidden_sources": []}
 
 
@@ -370,23 +371,50 @@ def test_read_plan_gives_the_topics_with_their_ids_status_and_resources():
 
 # ---- the lead's and the judge's tools
 
-def test_research_topics_runs_the_builds_research_with_the_lead_s_groups():
+@pytest.mark.parametrize("researchers, ids, groups", [
+    (3, ["n01", "n03", "n04", "n05", "n06"], [["n01", "n03"], ["n04", "n05"], ["n06"]]),
+    (2, ["n01", "n03", "n04", "n05"], [["n01", "n03"], ["n04", "n05"]]),
+    (3, ["n04", "n05", "n04"], [["n04"], ["n05"]]),   # a topic listed twice is researched once
+    (2, ["n04", "n05", "n04"], [["n04"], ["n05"]]),   # and doesn't count toward the groups' size
+    (3, ["n04", "n24}]^", "n05"], [["n04"], ["n05"]]),   # an id the map doesn't have is dropped
+])
+def test_research_topics_splits_the_leads_topics_in_order_among_the_researchers(researchers, ids, groups):
+    ran = []
+
+    async def research_all(ctx, given):
+        ran.append(given)
+        return json.dumps({"researched": ids})
+
+    ctx = context(researchers=researchers)
+    ctx.research_all = research_all
+    topics = [{"node_id": n, "focus": f"focus on {n}"} for n in ids]
+    assert call(tools.research_topics, ctx, topics=topics) == {"researched": ids}
+    assert [[b.node_id for b in g] for g in ran[0]] == groups
+    assert ran[0][0][0] == TopicBrief(node_id=ids[0], focus=f"focus on {ids[0]}")
+
+
+def test_research_topics_with_no_topics_researches_nothing():
+    ctx = context()
+    assert "Give every topic" in call(tools.research_topics, ctx, topics=[])["error"]
+    assert not ctx.research_started
+
+
+def test_research_topics_asked_twice_at_once_runs_once():
     ran = []
 
     async def research_all(ctx, groups):
-        ran.append((ctx, groups))
-        return json.dumps({"researched": ["n04", "n05"]})
+        ran.append(groups)
+        await asyncio.sleep(0.01)
+        return json.dumps({"researched": ["n04"]})
+
+    async def two_calls(ctx):
+        text = json.dumps({"topics": [{"node_id": "n04", "focus": "macronutrients"}]})
+        calls = [tools.research_topics.on_invoke_tool(ToolContext(context=ctx, tool_name="research_topics",
+                                                                  tool_call_id=f"call-{n}", tool_arguments=text), text)
+                 for n in (1, 2)]
+        return [json.loads(answer) for answer in await asyncio.gather(*calls)]
 
     ctx = context()
     ctx.research_all = research_all
-    groups = [[{"node_id": "n04", "focus": "macronutrients"}], [{"node_id": "n05", "focus": "media types"}]]
-    assert call(tools.research_topics, ctx, groups=groups) == {"researched": ["n04", "n05"]}
-    assert ran == [(ctx, [[TopicBrief(node_id="n04", focus="macronutrients")],
-                          [TopicBrief(node_id="n05", focus="media types")]])]
-
-
-def test_validate_plan_reports_a_researched_topic_left_without_resources():
-    ctx = context()
-    assert call(tools.validate_plan, ctx) == {"problems": []}
-    ctx.researched = ["n06", "n08"]
-    assert call(tools.validate_plan, ctx) == {"problems": ["Topic n08 (Active Hydroponic Systems) has no resources."]}
+    first, second = asyncio.run(two_calls(ctx))
+    assert first == {"researched": ["n04"]} and "already ran this round" in second["error"] and len(ran) == 1

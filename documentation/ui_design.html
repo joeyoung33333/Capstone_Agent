@@ -710,12 +710,12 @@ const groupSummary = (topics) => `${topics.reduce((n, i) => n + T[i][2] + READS.
 const AG = { w: 296, h: 204, box: 24 };
 const AGENTS = [
   { id: "you", k: "you", label: "You", x: 107, y: 4, w: 70, tip: "You: type the subject, answer questions, and press Approve or Apply." },
-  { id: "mapper", k: "mapper", label: "Mapper", x: 102, y: 44, w: 80, tip: "Mapper: agrees on the syllabus with you, then proposes changes. Tools: search_syllabi, propose_syllabus, propose_changes, propose_settings, read_plan. 30 s per reply (90 s with searches), 6 turns." },
-  { id: "lead", k: "lead", label: "Lead", x: 107, y: 84, w: 70, tip: "Lead: splits the topics into groups, writes the briefs and calls research_topics; rewrites briefs for a redo. 30 s, 2 turns." },
-  { id: "r1", k: "res", label: "Researcher 1", x: 4, y: 128, w: 82, tip: "Researcher 1: searches its topics (articles, videos, courses, papers), keeps up to 6 resources each and writes the quizzes. 90 s, 3 turns." },
+  { id: "mapper", k: "mapper", label: "Mapper", x: 102, y: 44, w: 80, tip: "Mapper: agrees on the syllabus with you, then proposes changes. Tools: search_syllabi, propose_syllabus, propose_changes, propose_settings, read_plan. 60 s per reply (90 s with searches), 6 turns." },
+  { id: "lead", k: "lead", label: "Lead", x: 107, y: 84, w: 70, tip: "Lead: writes each topic's focus and calls research_topics, which splits the topics among the researchers; rewrites the focuses for a redo. 45 s, 1 turn." },
+  { id: "r1", k: "res", label: "Researcher 1", x: 4, y: 128, w: 82, tip: "Researcher 1: searches its topics (articles, videos, courses, papers), keeps up to 6 resources each and writes the quizzes. 90 s, 6 turns." },
   { id: "r2", k: "res", label: "Researcher 2", x: 101, y: 128, w: 82, tip: "Researcher 2: the same as Researcher 1, for the second group of topics." },
   { id: "r3", k: "res", label: "Researcher 3", x: 198, y: 128, w: 82, tip: "Researcher 3: the same as Researcher 1, for the third group of topics." },
-  { id: "judge", k: "judge", label: "Judge", x: 107, y: 176, w: 70, tip: "Judge: checks the plan with validate_plan, then relevance, safety and quiz answers; flagged topics go back to the lead. 60 s, 2 turns." }];
+  { id: "judge", k: "judge", label: "Judge", x: 107, y: 176, w: 70, tip: "Judge: reviews relevance, safety and quiz answers, and the report of Python's format check; flagged topics go back to the lead. 60 s, 1 turn." }];
 const colorOf = (id) => AGENTS.find((a) => a.id === id).k;
 
 // Run timeline rows: the single source for the timeline, the agents graph and each topic's research state.
@@ -723,8 +723,8 @@ const colorOf = (id) => AGENTS.find((a) => a.id === id).k;
 // topics: what a researcher's first run covers; flags: a topic the judge sent back; redo: the topic a run redoes.
 const row = (d, kind, id, label, from, to, detail, more = {}) => ({ d, kind, id, label, from, to, detail, ...more });
 const TRACE = [
-  row(0, "agent", "lead", "Lead", 0, 6, "Wrote 12 briefs in 3 groups, then called research_topics."),
-  row(1, "tool", "lead", "research_topics", 5.5, 58, "3 groups, 12 topics. Each group is written to the map when its researcher finishes."),
+  row(0, "agent", "lead", "Lead", 0, 6, "Wrote a focus for each of 12 topics, then called research_topics."),
+  row(1, "tool", "lead", "research_topics", 5.5, 58, "12 topics split into 3 groups. Each group is written to the map when its researcher finishes."),
   row(2, "agent", "r1", "Researcher 1", 5.6, 37, `Topics 1 to 4. ${groupSummary([0, 1, 2, 3])} saved to the map at 37 s.`, { topics: [0, 1, 2, 3] }),
   row(3, "tool", "r1", "search_articles", 6.5, 9.6, "4 queries; 31 results, 9 kept after removing repeats."),
   row(3, "tool", "r1", "search_videos", 6.5, 8.3, "4 searches and 1 check; 12 videos, 2 short clips dropped."),
@@ -736,15 +736,14 @@ const TRACE = [
   row(3, "tool", "r3", "search_articles", 6.7, 12.1, "4 queries plus 1 open web search (1 credit)."),
   row(3, "tool", "r3", "search_videos", 6.7, 8.6, "4 searches and 1 check; 9 videos."),
   row(0, "agent", "judge", "Judge", 58.5, 83, "Flagged Dialing in: question 3 had the wrong answer.", { flags: 7 }),
-  row(1, "tool", "judge", "validate_plan", 59, 59.3, "No format or link problems."),
-  row(0, "agent", "lead", "Redo: Lead", 83.5, 87, "Rewrote the brief for Dialing in from the judge's note."),
+  row(0, "agent", "lead", "Redo: Lead", 83.5, 87, "Rewrote the focus for Dialing in from the judge's note."),
   row(1, "tool", "lead", "research_topics", 86.5, 112, "1 group, 1 topic."),
   row(2, "agent", "r1", "Redo: Researcher 1", 86.6, 111.5, "Redid Dialing in.", { redo: 7 }),
   row(0, "agent", "judge", "Recheck: Judge", 112.5, 121, "Passed.")];
 const CHAT1 = [
   row(0, "user", "you", "You", 0, 0, "Typed: I want to learn espresso."),
   row(0, "agent", "mapper", "Mapper", 0, 12, "Searched outline sources, then asked: home espresso or barista skills?"),
-  row(1, "tool", "mapper", "search_syllabi ×4", 1, 4.5, "Four searches in one turn: OCW, Khan Academy, OpenStax and LibreTexts through Tavily, plus MIT Learn courses."),
+  row(1, "tool", "mapper", "search_syllabi", 1, 4.5, "One search: the outline sites (OCW, OpenStax, LibreTexts, Khan Academy, Wikipedia) through Tavily, plus MIT Learn courses."),
   row(0, "user", "you", "You", 12, 12, "Answered: home espresso with milk drinks; I already know tamping."),
   row(0, "agent", "mapper", "Mapper", 12, 25, "Drafted the syllabus."),
   row(1, "tool", "mapper", "propose_syllabus", 23, 23.4, "12 topics; ids, loops and topic count checked; showed the Approve card."),
@@ -949,7 +948,7 @@ function agentStates() {
   // A researcher's line into the judge moves only while the judge checks work that researcher finished since the last check.
   S.toJudge = ["r1", "r2", "r3"].map((id) => { const done = Math.max(-Infinity, ...agentRows(id).filter((r) => r.to <= t).map((r) => r.to));
     return !judges.some((r) => r.from <= t) ? "n" : judging && done > lastJudged ? "r" : "d"; });
-  // The redo loop moves while the lead reworks a brief after a check, and stays solid once a redo has happened.
+  // The redo loop moves while the lead rewrites a focus after a check, and stays solid once a redo has happened.
   const redoTurns = agentRows("lead").filter((r) => r.from >= firstJudged);
   S.loop = redoTurns.some((r) => runningAt(r, t)) ? "r" : redoTurns.some((r) => r.from <= t) ? "d" : "n";
   return S;
@@ -1545,8 +1544,8 @@ const SETTINGS = [
     seg("mMapper", "Mapper model", MODELS, "lite", { inline: true }), seg("mLead", "Lead model", MODELS, "lite", { inline: true }),
     seg("mRes", "Researcher model", MODELS, "lite", { inline: true }), seg("mJudge", "Judge model", MODELS, "lite", { inline: true })] },
   { group: "Time limits", note: "Each step stops at its limit.", rows: [
-    num("tBuild", "Whole build", 240, 60, 240, 10, "s"), num("tMapper", "Mapper reply", 30, 10, 60, 5, "s"), num("tMapperSearch", "Mapper reply with searches", 90, 30, 120, 5, "s"),
-    num("tLead", "Lead", 30, 10, 30, 5, "s"), num("tRes", "Each researcher", 90, 30, 90, 5, "s"), num("tJudge", "Judge", 60, 15, 60, 5, "s"), num("tTool", "Each search tool", 30, 10, 30, 5, "s")] }];
+    num("tBuild", "Whole build", 240, 60, 240, 10, "s"), num("tMapper", "Mapper reply", 60, 10, 60, 5, "s"), num("tMapperSearch", "Mapper reply with searches", 90, 30, 120, 5, "s"),
+    num("tLead", "Lead", 45, 10, 60, 5, "s"), num("tRes", "Each researcher", 90, 30, 90, 5, "s"), num("tJudge", "Judge", 60, 15, 60, 5, "s"), num("tTool", "Each search tool", 30, 10, 30, 5, "s")] }];
 const ROWS = Object.fromEntries(SETTINGS.flatMap((g) => g.rows.map((r) => [r.key, { ...r, group: g.group }])));
 const defaults = () => Object.fromEntries(Object.values(ROWS).map((r) => [r.key, r.def]));
 const TESTING = { topics: 4, tavily: 0, youtube: 0, retries: 0, redo: 0 };

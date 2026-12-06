@@ -282,7 +282,7 @@ def test_next_id_takes_the_counter_and_advances_it():
 # ---- new_plan
 
 SYLLABUS = {
-    "name": "Espresso", "scope": "focused",
+    "name": "Espresso", "scope": "focused", "learner": "A beginner with a new espresso machine at home",
     "topics": [
         {"name": "Coffee beans and roast", "description": "Origins and roast levels.", "prerequisites": []},
         {"name": "Grind size", "description": "Why grind size matters.", "prerequisites": ["Coffee beans and roast"]},
@@ -309,6 +309,7 @@ def test_a_syllabus_becomes_a_plan():
         ("n03", "Dialing in", ["n02", "n01"], False),      # names matched ignoring case and spacing; listed twice, kept once
         ("n04", "Milk steaming", [], False)]
     assert plan.next_number == 5 and plan.scope == "focused" and plan.brief.exclude == ["latte art"]
+    assert plan.brief.learner == "A beginner with a new espresso machine at home"
     assert all(t.resources is None and t.questions == [] for t in plan.nodes)   # not researched yet
     assert {s.source_id: s.hidden for s in plan.sources}["arxiv.org"] is True
     assert {s.status for s in plan.sources} == {"pending"} and len(plan.sources) == 11

@@ -50,7 +50,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── build.py              <span class="c">one build: lead, researchers, judge, redo</span>
 │   └── events.py             <span class="c">a job's events, the live stream, Activity rows</span>
 ├── team/                     <span class="c">agents: one file per agent</span>
-│   ├── __init__.py           <span class="c">empty; marks the folder as a package</span>
+│   ├── __init__.py           <span class="c">the model, and what every agent is told about Mapper and the map</span>
 │   ├── mapper.py             <span class="c">prompt, tools, output type</span>
 │   ├── lead.py
 │   ├── researcher.py
@@ -74,6 +74,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── test_search.py        <span class="c">reads the saved replies</span>
 │   ├── test_budget.py        <span class="c">stops at the caps</span>
 │   ├── test_tools.py         <span class="c">each tool, with fake searches</span>
+│   ├── test_team.py          <span class="c">each agent's tools, output and model</span>
 │   ├── test_events.py        <span class="c">stream, resend after a reconnect, cancel</span>
 │   └── responses/            <span class="c">one saved reply per service</span>
 │       ├── tavily.json
@@ -135,11 +136,11 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="imp">Imports team.mapper, tools.tools (Context), workflow.events, plan, config</div></div>
 
 <div class="card" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/build.py<span class="layer">Workflow</span></h2>
-<div class="role">One build: lead, researchers, judge, maybe a redo, within 240 s.</div>
+<div class="role">One build: lead, researchers, judge, one stage at a time, then maybe a redo, within 240 s.</div>
 <ul><li><code>run_build(job, plan, settings, topic_ids, keeper)</code> the loop</li>
-<li><code>research_all(ctx, briefs)</code> the researchers at once; what research_topics runs</li>
+<li><code>research_all(ctx, groups)</code> the researchers at once; what research_topics runs, on the groups it split</li>
 <li><code>research_group(ctx, group)</code> one researcher on its topics</li>
-<li><code>fallback_briefs(plan, topic_ids)</code> if the lead fails</li>
+<li>each round, <code>plan.check_plan</code> after the researchers: its report, such as a topic left without results, goes to the judge with the topics</li>
 <li><code>should_redo(verdict, clock, rounds_left)</code></li></ul>
 <div class="imp">Imports team.lead, team.researcher, team.judge, tools.tools (Context), workflow.events, plan, config</div></div>
 
@@ -152,23 +153,22 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 </div><div class="imp">Imports config</div></div>
 
 <div class="card wide" style="--b:#7c3aed;--t:#6d28d9"><h2>team/<span class="layer">Agents</span></h2>
-<div class="role">One file per agent, each with its prompt, its tools and its output type. Models and limits come from config.py.</div>
+<div class="role">One file per agent, each with its prompt, its tools and its output type. Each prompt is built per run from what Mapper is, the map's subject and learner (__init__.py) and the settings.</div>
 <div class="cols4">
 <div><div class="grp">mapper.py</div><ul><li><code>mapper(settings)</code></li><li>tools: <code>search_syllabi</code>, <code>propose_syllabus</code>, <code>propose_changes</code>, <code>propose_settings</code>, <code>read_plan</code></li><li>output: <code>MapperOutput</code></li></ul></div>
-<div><div class="grp">lead.py</div><ul><li><code>lead(settings)</code></li><li>tool: <code>research_topics</code></li><li>output: <code>Briefs</code></li></ul></div>
+<div><div class="grp">lead.py</div><ul><li><code>lead(settings)</code></li><li>tool: <code>research_topics</code></li><li>stops after <code>research_topics</code></li></ul></div>
 <div><div class="grp">researcher.py</div><ul><li><code>researcher(settings)</code></li><li>tools: <code>search_articles</code>, <code>search_videos</code>, <code>search_courses</code>, <code>search_papers</code></li><li>output: <code>TopicResearch</code></li></ul></div>
-<div><div class="grp">judge.py</div><ul><li><code>judge(settings)</code></li><li>tool: <code>validate_plan</code></li><li>output: <code>Verdict</code></li></ul></div>
-</div><div class="imp">Each imports tools.tools and config</div></div>
+<div><div class="grp">judge.py</div><ul><li><code>judge(settings)</code></li><li>no tools: reviews content and the check's report</li><li>output: <code>Verdict</code></li></ul></div>
+</div><div class="imp">Each imports team and tools.tools, and plan or config where needed</div></div>
 
 <div class="card" style="--b:#db2777;--t:#be185d"><h2>tools/tools.py<span class="layer">Tools</span></h2>
 <div class="role">The tools the agents get. Thin wrappers: check the budget, call a helper or plan.py, return JSON, never raise.</div>
-<div class="grp">Shared</div><ul><li><code>Context</code> the job's state: settings, keeper, plan, built_with, research_all, the topics researched, every result by its id, each topic's answer per tool, the cards</li>
+<div class="grp">Shared</div><ul><li><code>Context</code> the job's state: settings, keeper, plan, built_with, research_all, the topics researched, every result by its id, each topic's answer per tool, whether research ran this round, the cards</li>
 <li><code>guarded(ctx, budget, search, ...)</code> one search: budget, time limit, failures as a short reason</li>
 <li><code>each_topic(ctx, tool, topics, search_new)</code> an answer per topic; a repeat is free</li></ul>
 <div class="grp">Mapper</div><ul><li><code>search_syllabi</code>, <code>propose_syllabus</code>, <code>propose_changes</code>, <code>propose_settings</code>, <code>read_plan</code></li></ul>
-<div class="grp">Lead</div><ul><li><code>research_topics</code> runs build's research_all through the Context</li></ul>
+<div class="grp">Lead</div><ul><li><code>research_topics</code> takes every topic and its focus, drops repeats and ids not in the map, splits them in order into groups, and runs build's research_all through the Context</li></ul>
 <div class="grp">Researchers</div><ul><li><code>search_articles</code>, <code>search_videos</code>, <code>search_courses</code>, <code>search_papers</code></li></ul>
-<div class="grp">Judge</div><ul><li><code>validate_plan</code> returns plan.check_plan's problems</li></ul>
 <div class="imp">Imports tools.search, tools.budget, plan, config</div></div>
 
 <div class="card" style="--b:#b07d10;--t:#7c5a06"><h2>tools/budget.py<span class="layer">Tools</span></h2>
@@ -196,9 +196,9 @@ SearchError with a short reason.</div>
 <div class="role">The plan file's rules. No AI, no web calls. Every change returns a new plan and leaves the old one
 unchanged, so nothing changes until the caller keeps the result.</div>
 <div class="grp">Reading and checking</div><ul>
-<li><code>Plan</code>, <code>Topic</code>, <code>Resource</code>, <code>Question</code>, <code>Source</code> the 37 fields, exact types</li>
+<li><code>Plan</code>, <code>Topic</code>, <code>Resource</code>, <code>Question</code>, <code>Source</code> the 38 fields, exact types</li>
 <li><code>parse_plan(data)</code> a file checked field by field, then as a whole</li>
-<li><code>check_plan(plan, must_have_results)</code> ids, prerequisites, loops; behind validate_plan and /check</li>
+<li><code>check_plan(plan, must_have_results)</code> ids, prerequisites, loops; run by build for the judge's report, and by /check</li>
 <li><code>status(topic)</code> never stored</li></ul>
 <div class="grp">Changing</div><ul>
 <li><code>new_plan(syllabus, built_with)</code> from the mapper's syllabus (4 to 24 topics)</li>
@@ -211,7 +211,7 @@ unchanged, so nothing changes until the caller keeps the result.</div>
 
 <div class="card" style="--b:#6b7280;--t:#374151"><h2>config.py<span class="layer">Shared</span></h2>
 <div class="role">Every number and list in one place.</div>
-<ul><li><code>MODELS</code> the models you can pick; <code>DEFAULT_MODELS</code> per agent (Flash-Lite)</li>
+<ul><li><code>MODELS</code> the models you can pick; <code>DEFAULT_MODELS</code> per agent (Flash-Lite); <code>REASONING</code> per agent (mapper and judge medium)</li>
 <li><code>model_for(role, settings)</code> the model an agent runs on</li>
 <li><code>SOURCES</code> where research looks: the go-to sites, YouTube, MIT Learn, arXiv, Hugging Face, the open web</li>
 <li><code>FILTERS</code> what the Filters menu can switch off</li>

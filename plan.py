@@ -101,6 +101,7 @@ class Topic(Strict):
 class Brief(Strict):
     """What the user asked for beyond the subject."""
 
+    learner: str                # who the map is for: their goal and level, in a sentence the agents read
     include: list[str]
     exclude: list[str]
     pasted_topics: list[str]
@@ -384,6 +385,7 @@ class Syllabus(Strict):
 
     name: Name
     scope: Literal["focused", "standard", "overview"]
+    learner: str                # who the map is for: their goal and level, in a sentence the agents read
     topics: list[SyllabusTopic] = Field(min_length=SETTINGS["topics"].min, max_length=SETTINGS["topics"].max)
     known: list[str]            # names of topics the user already knows
     include: list[str]
@@ -422,7 +424,8 @@ def new_plan(syllabus: Syllabus | dict, built_with: dict) -> Plan:
     plan = Plan(
         format_version=1, graph_id=str(uuid.uuid4()), name=syllabus.name, scope=syllabus.scope, updated_at=stamp,
         next_number=len(names) + 1,
-        brief=Brief(include=syllabus.include, exclude=syllabus.exclude, pasted_topics=syllabus.pasted_topics),
+        brief=Brief(learner=syllabus.learner, include=syllabus.include, exclude=syllabus.exclude,
+                    pasted_topics=syllabus.pasted_topics),
         built_with=built_with,
         sources=[Source(source_id=s, name=name, hidden=s in syllabus.hidden_sources, status="pending", detail="",
                         updated_at=stamp) for s, name in SOURCES.items()],
