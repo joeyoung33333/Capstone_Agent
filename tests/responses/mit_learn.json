@@ -1,0 +1,24 @@
+{
+  "results": [
+    {
+      "title": "Deep Learning and Generative Models: Training, Inference, and Model Evaluation",
+      "learn_url": "https://learn.mit.edu/courses/course-v1:MITxT+6.7960.2x"
+    },
+    {
+      "title": "Data Analysis: Statistical Modeling and Computation in Applications",
+      "learn_url": "https://learn.mit.edu/courses/course-v1:MITxT+6.419x"
+    },
+    {
+      "title": "Computational Data Science in Physics I",
+      "learn_url": "https://learn.mit.edu/courses/course-v1:MITxT+8.S50.1x"
+    },
+    {
+      "title": "Machine Learning with Python: from Linear Models to Deep Learning",
+      "learn_url": "https://learn.mit.edu/courses/course-v1:MITxT+6.86x"
+    },
+    {
+      "title": "Deep Learning and Generative Models: Representations and Self-Supervised Learning",
+      "learn_url": "https://learn.mit.edu/courses/course-v1:MITxT+6.7960.4x"
+    }
+  ]
+}

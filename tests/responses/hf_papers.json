@@ -1,0 +1,701 @@
+[
+  {
+    "paper": {
+      "id": "2005.11401",
+      "authors": [
+        {
+          "_id": "6411c77e6b75ddced38906fc",
+          "name": "Patrick Lewis",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced38906fd",
+          "name": "Ethan Perez",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced38906fe",
+          "user": {
+            "_id": "5f5f4f093c67af20d9945a6c",
+            "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/1600081648206-noauth.jpeg",
+            "isPro": false,
+            "fullname": "Aleksandra Piktus",
+            "user": "ola13",
+            "type": "user",
+            "name": "ola13"
+          },
+          "name": "Aleksandra Piktus",
+          "status": "admin_assigned",
+          "statusLastChangedAt": "2023-05-12T13:39:49.964Z",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced38906ff",
+          "name": "Fabio Petroni",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced3890700",
+          "name": "Vladimir Karpukhin",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced3890701",
+          "user": {
+            "_id": "62e1cdfa3eb0730f621b5e14",
+            "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/1658965476209-noauth.jpeg",
+            "isPro": false,
+            "fullname": "Naman G",
+            "user": "namangoyal",
+            "type": "user",
+            "name": "namangoyal"
+          },
+          "name": "Naman Goyal",
+          "status": "admin_assigned",
+          "statusLastChangedAt": "2023-05-12T13:39:32.091Z",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced3890702",
+          "name": "Heinrich Küttler",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced3890703",
+          "name": "Mike Lewis",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced3890704",
+          "name": "Wen-tau Yih",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced3890705",
+          "name": "Tim Rocktäschel",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced3890706",
+          "name": "Sebastian Riedel",
+          "hidden": false
+        },
+        {
+          "_id": "6411c77e6b75ddced3890707",
+          "user": {
+            "_id": "61dc997715b47073db1620dc",
+            "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/1641847245435-61dc997715b47073db1620dc.jpeg",
+            "isPro": false,
+            "fullname": "Douwe Kiela",
+            "user": "douwekiela",
+            "type": "user",
+            "name": "douwekiela"
+          },
+          "name": "Douwe Kiela",
+          "status": "admin_assigned",
+          "statusLastChangedAt": "2023-05-12T13:40:00.898Z",
+          "hidden": false
+        }
+      ],
+      "publishedAt": "2020-05-22T21:34:34.000Z",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "summary": "Large pre-trained language models have been shown to store factual knowledge\nin their parameters, and achieve state-of-the-art results when fine-tuned on\ndownstream NLP tasks. However, their ability to access and precisely manipulate\nknowledge is still limited, and hence on knowledge-intensive tasks, their\nperformance lags behind task-specific architectures. Additionally, providing\nprovenance for their decisions and updating their world knowledge remain open\nresearch problems. Pre-trained models with a differentiable access mechanism to\nexplicit non-parametric memory can overcome this issue, but have so far been\nonly investigated for extractive downstream tasks. We explore a general-purpose\nfine-tuning recipe for retrieval-augmented generation (RAG) -- models which\ncombine pre-trained parametric and non-parametric memory for language\ngeneration. We introduce RAG models where the parametric memory is a\npre-trained seq2seq model and the non-parametric memory is a dense vector index\nof Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG\nformulations, one which conditions on the same retrieved passages across the\nwhole generated sequence, the other can use different passages per token. We\nfine-tune and evaluate our models on a wide range of knowledge-intensive NLP\ntasks and set the state-of-the-art on three open domain QA tasks, outperforming\nparametric seq2seq models and task-specific retrieve-and-extract architectures.\nFor language generation tasks, we find that RAG models generate more specific,\ndiverse and factual language than a state-of-the-art parametric-only seq2seq\nbaseline.",
+      "upvotes": 15,
+      "discussionId": "641192353ea54b1aa7e2f1fa",
+      "ai_summary": "Retrieval-augmented generation (RAG) models combining pre-trained parametric and non-parametric memory achieve state-of-the-art performance on knowledge-intensive NLP tasks, generating more specific and factual output than parametric-only models.",
+      "ai_keywords": [
+        "pre-trained language models",
+        "factual knowledge",
+        "fine-tuning",
+        "downstream NLP tasks",
+        "task-specific architectures",
+        "differentiable access mechanism",
+        "non-parametric memory",
+        "retrieval-augmented generation",
+        "pre-trained seq2seq model",
+        "dense vector index",
+        "Wikipedia",
+        "pre-trained neural retriever",
+        "state-of-the-art",
+        "open domain QA tasks",
+        "knowledge-intensive NLP tasks",
+        "language generation",
+        "factual language",
+        "parametric-only seq2seq baseline"
+      ],
+      "ai_summary_model": "Qwen/Qwen2.5-Coder-32B-Instruct"
+    },
+    "publishedAt": "2020-05-22T17:34:34.000Z",
+    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    "summary": "Large pre-trained language models have been shown to store factual knowledge\nin their parameters, and achieve state-of-the-art results when fine-tuned on\ndownstream NLP tasks. However, their ability to access and precisely manipulate\nknowledge is still limited, and hence on knowledge-intensive tasks, their\nperformance lags behind task-specific architectures. Additionally, providing\nprovenance for their decisions and updating their world knowledge remain open\nresearch problems. Pre-trained models with a differentiable access mechanism to\nexplicit non-parametric memory can overcome this issue, but have so far been\nonly investigated for extractive downstream tasks. We explore a general-purpose\nfine-tuning recipe for retrieval-augmented generation (RAG) -- models which\ncombine pre-trained parametric and non-parametric memory for language\ngeneration. We introduce RAG models where the parametric memory is a\npre-trained seq2seq model and the non-parametric memory is a dense vector index\nof Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG\nformulations, one which conditions on the same retrieved passages across the\nwhole generated sequence, the other can use different passages per token. We\nfine-tune and evaluate our models on a wide range of knowledge-intensive NLP\ntasks and set the state-of-the-art on three open domain QA tasks, outperforming\nparametric seq2seq models and task-specific retrieve-and-extract architectures.\nFor language generation tasks, we find that RAG models generate more specific,\ndiverse and factual language than a state-of-the-art parametric-only seq2seq\nbaseline.",
+    "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2005.11401.png",
+    "numComments": 4,
+    "upvoted": false,
+    "isAuthorParticipating": true,
+    "highlightedTitle": [
+      {
+        "type": "highlight",
+        "text": "Retrieval"
+      },
+      {
+        "type": "text",
+        "text": "-"
+      },
+      {
+        "type": "highlight",
+        "text": "Augmented"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "Generation"
+      },
+      {
+        "type": "text",
+        "text": " for Knowledge-Intensive NLP Tasks"
+      }
+    ],
+    "highlightedSummary": [
+      {
+        "type": "text",
+        "text": "Large pre-trained language models have been shown to store factual knowledge\nin their parameters, and achieve state-of-the-art results when fine-tuned on\ndownstream NLP tasks. However, their ability to access and precisely manipulate\nknowledge is still limited, and hence on knowledge-intensive tasks, their\nperformance lags behind task-specific architectures. Additionally, providing\nprovenance for their decisions and updating their world knowledge remain open\nresearch problems. Pre-trained models with a differentiable access mechanism to\nexplicit non-parametric memory can overcome this issue, but have so far been\nonly investigated for extractive downstream tasks. We explore a general-purpose\nfine-tuning recipe for retrieval-augmented generation (RAG) -- models which\ncombine pre-trained parametric and non-parametric memory for language\ngeneration. We introduce RAG models where the parametric memory is a\npre-trained seq2seq model and the non-parametric memory is a dense vector index\nof Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG\nformulations, one which conditions on the same retrieved passages across the\nwhole generated sequence, the other can use different passages per token. We\nfine-tune and evaluate our models on a wide range of knowledge-intensive NLP\ntasks and set the state-of-the-art on three open domain QA tasks, outperforming\nparametric seq2seq models and task-specific retrieve-and-extract architectures.\nFor language generation tasks, we find that RAG models generate more specific,\ndiverse and factual language than a state-of-the-art parametric-only seq2seq\nbaseline."
+      }
+    ]
+  },
+  {
+    "paper": {
+      "id": "2309.01431",
+      "authors": [
+        {
+          "_id": "652ad30095f4676fe1053434",
+          "name": "Jiawei Chen",
+          "hidden": false
+        },
+        {
+          "_id": "652ad30095f4676fe1053435",
+          "name": "Hongyu Lin",
+          "hidden": false
+        },
+        {
+          "_id": "652ad30095f4676fe1053436",
+          "name": "Xianpei Han",
+          "hidden": false
+        },
+        {
+          "_id": "652ad30095f4676fe1053437",
+          "name": "Le Sun",
+          "hidden": false
+        }
+      ],
+      "publishedAt": "2023-09-04T08:28:44.000Z",
+      "title": "Benchmarking Large Language Models in Retrieval-Augmented Generation",
+      "summary": "Retrieval-Augmented Generation (RAG) is a promising approach for mitigating\nthe hallucination of large language models (LLMs). However, existing research\nlacks rigorous evaluation of the impact of retrieval-augmented generation on\ndifferent large language models, which make it challenging to identify the\npotential bottlenecks in the capabilities of RAG for different LLMs. In this\npaper, we systematically investigate the impact of Retrieval-Augmented\nGeneration on large language models. We analyze the performance of different\nlarge language models in 4 fundamental abilities required for RAG, including\nnoise robustness, negative rejection, information integration, and\ncounterfactual robustness. To this end, we establish Retrieval-Augmented\nGeneration Benchmark (RGB), a new corpus for RAG evaluation in both English and\nChinese. RGB divides the instances within the benchmark into 4 separate\ntestbeds based on the aforementioned fundamental abilities required to resolve\nthe case. Then we evaluate 6 representative LLMs on RGB to diagnose the\nchallenges of current LLMs when applying RAG. Evaluation reveals that while\nLLMs exhibit a certain degree of noise robustness, they still struggle\nsignificantly in terms of negative rejection, information integration, and\ndealing with false information. The aforementioned assessment outcomes indicate\nthat there is still a considerable journey ahead to effectively apply RAG to\nLLMs.",
+      "upvotes": 2,
+      "discussionId": "652ad30195f4676fe105344d",
+      "githubRepo": "https://github.com/chen700564/RGB",
+      "githubRepoAddedBy": "auto",
+      "ai_summary": "Retrieval-Augmented Generation (RAG) is evaluated across different large language models to identify challenges in noise robustness, negative rejection, information integration, and counterfactual robustness, revealing ongoing limitations.",
+      "ai_keywords": [
+        "Retrieval-Augmented Generation",
+        "RAG",
+        "large language models",
+        "noise robustness",
+        "negative rejection",
+        "information integration",
+        "counterfactual robustness",
+        "Retrieval-Augmented Generation Benchmark",
+        "RGB"
+      ],
+      "ai_summary_model": "Qwen/Qwen2.5-Coder-32B-Instruct",
+      "githubStars": 380
+    },
+    "publishedAt": "2023-09-04T04:28:44.000Z",
+    "title": "Benchmarking Large Language Models in Retrieval-Augmented Generation",
+    "summary": "Retrieval-Augmented Generation (RAG) is a promising approach for mitigating\nthe hallucination of large language models (LLMs). However, existing research\nlacks rigorous evaluation of the impact of retrieval-augmented generation on\ndifferent large language models, which make it challenging to identify the\npotential bottlenecks in the capabilities of RAG for different LLMs. In this\npaper, we systematically investigate the impact of Retrieval-Augmented\nGeneration on large language models. We analyze the performance of different\nlarge language models in 4 fundamental abilities required for RAG, including\nnoise robustness, negative rejection, information integration, and\ncounterfactual robustness. To this end, we establish Retrieval-Augmented\nGeneration Benchmark (RGB), a new corpus for RAG evaluation in both English and\nChinese. RGB divides the instances within the benchmark into 4 separate\ntestbeds based on the aforementioned fundamental abilities required to resolve\nthe case. Then we evaluate 6 representative LLMs on RGB to diagnose the\nchallenges of current LLMs when applying RAG. Evaluation reveals that while\nLLMs exhibit a certain degree of noise robustness, they still struggle\nsignificantly in terms of negative rejection, information integration, and\ndealing with false information. The aforementioned assessment outcomes indicate\nthat there is still a considerable journey ahead to effectively apply RAG to\nLLMs.",
+    "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2309.01431.png",
+    "numComments": 0,
+    "upvoted": false,
+    "isAuthorParticipating": false,
+    "highlightedTitle": [
+      {
+        "type": "text",
+        "text": "Benchmarking Large Language Models in "
+      },
+      {
+        "type": "highlight",
+        "text": "Retrieval"
+      },
+      {
+        "type": "text",
+        "text": "-"
+      },
+      {
+        "type": "highlight",
+        "text": "Augmented"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "Generation"
+      }
+    ],
+    "highlightedSummary": [
+      {
+        "type": "highlight",
+        "text": "Retrieval"
+      },
+      {
+        "type": "text",
+        "text": "-"
+      },
+      {
+        "type": "highlight",
+        "text": "Augmented"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "Generation"
+      },
+      {
+        "type": "text",
+        "text": " (RAG) is a promising approach for mitigating\nthe hallucination of large language models (LLMs). However, existing research\nlacks rigorous evaluation of the impact of retrieval-augmented generation on\ndifferent large language models, which make it challenging to identify the\npotential bottlenecks in the capabilities of RAG for different LLMs. In this\npaper, we systematically investigate the impact of Retrieval-Augmented\nGeneration on large language models. We analyze the performance of different\nlarge language models in 4 fundamental abilities required for RAG, including\nnoise robustness, negative rejection, information integration, and\ncounterfactual robustness. To this end, we establish Retrieval-Augmented\nGeneration Benchmark (RGB), a new corpus for RAG evaluation in both English and\nChinese. RGB divides the instances within the benchmark into 4 separate\ntestbeds based on the aforementioned fundamental abilities required to resolve\nthe case. Then we evaluate 6 representative LLMs on RGB to diagnose the\nchallenges of current LLMs when applying RAG. Evaluation reveals that while\nLLMs exhibit a certain degree of noise robustness, they still struggle\nsignificantly in terms of negative rejection, information integration, and\ndealing with false information. The aforementioned assessment outcomes indicate\nthat there is still a considerable journey ahead to effectively apply RAG to\nLLMs."
+      }
+    ]
+  },
+  {
+    "paper": {
+      "id": "2312.05708",
+      "authors": [
+        {
+          "_id": "6577cd43c37954680aa21292",
+          "name": "Raviteja Anantha",
+          "hidden": false
+        },
+        {
+          "_id": "6577cd43c37954680aa21293",
+          "name": "Tharun Bethi",
+          "hidden": false
+        },
+        {
+          "_id": "6577cd43c37954680aa21294",
+          "name": "Danil Vodianik",
+          "hidden": false
+        },
+        {
+          "_id": "6577cd43c37954680aa21295",
+          "name": "Srinivas Chappidi",
+          "hidden": false
+        }
+      ],
+      "publishedAt": "2023-12-09T23:33:16.000Z",
+      "title": "Context Tuning for Retrieval Augmented Generation",
+      "summary": "Large language models (LLMs) have the remarkable ability to solve new tasks\nwith just a few examples, but they need access to the right tools. Retrieval\nAugmented Generation (RAG) addresses this problem by retrieving a list of\nrelevant tools for a given task. However, RAG's tool retrieval step requires\nall the required information to be explicitly present in the query. This is a\nlimitation, as semantic search, the widely adopted tool retrieval method, can\nfail when the query is incomplete or lacks context. To address this limitation,\nwe propose Context Tuning for RAG, which employs a smart context retrieval\nsystem to fetch relevant information that improves both tool retrieval and plan\ngeneration. Our lightweight context retrieval model uses numerical,\ncategorical, and habitual usage signals to retrieve and rank context items. Our\nempirical results demonstrate that context tuning significantly enhances\nsemantic search, achieving a 3.5-fold and 1.5-fold improvement in Recall@K for\ncontext retrieval and tool retrieval tasks respectively, and resulting in an\n11.6% increase in LLM-based planner accuracy. Additionally, we show that our\nproposed lightweight model using Reciprocal Rank Fusion (RRF) with LambdaMART\noutperforms GPT-4 based retrieval. Moreover, we observe context augmentation at\nplan generation, even after tool retrieval, reduces hallucination.",
+      "upvotes": 16,
+      "discussionId": "6577cd44c37954680aa212c0",
+      "ai_summary": "Context Tuning enhances Retrieval Augmented Generation by improving context retrieval, tool retrieval, and LLM-based planner accuracy using smart context signals and fusion techniques.",
+      "ai_keywords": [
+        "Retrieval Augmented Generation (RAG)",
+        "semantic search",
+        "context retrieval",
+        "tool retrieval",
+        "numerical signals",
+        "categorical signals",
+        "habitual usage signals",
+        "lightweight context retrieval model",
+        "Recall@K",
+        "LambdaMART",
+        "Reciprocal Rank Fusion (RRF)",
+        "plan generation",
+        "hallucination"
+      ],
+      "ai_summary_model": "Qwen/Qwen2.5-Coder-32B-Instruct"
+    },
+    "publishedAt": "2023-12-09T18:33:16.000Z",
+    "title": "Context Tuning for Retrieval Augmented Generation",
+    "summary": "Large language models (LLMs) have the remarkable ability to solve new tasks\nwith just a few examples, but they need access to the right tools. Retrieval\nAugmented Generation (RAG) addresses this problem by retrieving a list of\nrelevant tools for a given task. However, RAG's tool retrieval step requires\nall the required information to be explicitly present in the query. This is a\nlimitation, as semantic search, the widely adopted tool retrieval method, can\nfail when the query is incomplete or lacks context. To address this limitation,\nwe propose Context Tuning for RAG, which employs a smart context retrieval\nsystem to fetch relevant information that improves both tool retrieval and plan\ngeneration. Our lightweight context retrieval model uses numerical,\ncategorical, and habitual usage signals to retrieve and rank context items. Our\nempirical results demonstrate that context tuning significantly enhances\nsemantic search, achieving a 3.5-fold and 1.5-fold improvement in Recall@K for\ncontext retrieval and tool retrieval tasks respectively, and resulting in an\n11.6% increase in LLM-based planner accuracy. Additionally, we show that our\nproposed lightweight model using Reciprocal Rank Fusion (RRF) with LambdaMART\noutperforms GPT-4 based retrieval. Moreover, we observe context augmentation at\nplan generation, even after tool retrieval, reduces hallucination.",
+    "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2312.05708.png",
+    "numComments": 0,
+    "upvoted": false,
+    "isAuthorParticipating": false,
+    "highlightedTitle": [
+      {
+        "type": "text",
+        "text": "Context Tuning for "
+      },
+      {
+        "type": "highlight",
+        "text": "Retrieval"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "Augmented"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "Generation"
+      }
+    ],
+    "highlightedSummary": [
+      {
+        "type": "text",
+        "text": "Large language models (LLMs) have the remarkable ability to solve new tasks\nwith just a few examples, but they need access to the right tools. "
+      },
+      {
+        "type": "highlight",
+        "text": "Retrieval"
+      },
+      {
+        "type": "text",
+        "text": "\n"
+      },
+      {
+        "type": "highlight",
+        "text": "Augmented"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "Generation"
+      },
+      {
+        "type": "text",
+        "text": " (RAG) addresses this problem by retrieving a list of\nrelevant tools for a given task. However, RAG's tool retrieval step requires\nall the required information to be explicitly present in the query. This is a\nlimitation, as semantic search, the widely adopted tool retrieval method, can\nfail when the query is incomplete or lacks context. To address this limitation,\nwe propose Context Tuning for RAG, which employs a smart context retrieval\nsystem to fetch relevant information that improves both tool retrieval and plan\ngeneration. Our lightweight context retrieval model uses numerical,\ncategorical, and habitual usage signals to retrieve and rank context items. Our\nempirical results demonstrate that context tuning significantly enhances\nsemantic search, achieving a 3.5-fold and 1.5-fold improvement in Recall@K for\ncontext retrieval and tool retrieval tasks respectively, and resulting in an\n11.6% increase in LLM-based planner accuracy. Additionally, we show that our\nproposed lightweight model using Reciprocal Rank Fusion (RRF) with LambdaMART\noutperforms GPT-4 based retrieval. Moreover, we observe context augmentation at\nplan generation, even after tool retrieval, reduces hallucination."
+      }
+    ]
+  },
+  {
+    "paper": {
+      "id": "2312.11361",
+      "authors": [
+        {
+          "_id": "65823661d1b5a1b69cb2801f",
+          "user": {
+            "_id": "60196690dd31fde3c1062960",
+            "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/1612277330660-noauth.jpeg",
+            "isPro": false,
+            "fullname": "Nandan Thakur",
+            "user": "nthakur",
+            "type": "user",
+            "name": "nthakur"
+          },
+          "name": "Nandan Thakur",
+          "status": "claimed_verified",
+          "statusLastChangedAt": "2024-01-04T09:34:28.516Z",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28020",
+          "name": "Luiz Bonifacio",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28021",
+          "user": {
+            "_id": "611fb1cbfa8355ed0309de81",
+            "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/1665676377085-611fb1cbfa8355ed0309de81.jpeg",
+            "isPro": true,
+            "fullname": "Xinyu ZHANG",
+            "user": "crystina-z",
+            "type": "user",
+            "name": "crystina-z"
+          },
+          "name": "Xinyu Zhang",
+          "status": "claimed_verified",
+          "statusLastChangedAt": "2025-03-10T08:06:32.018Z",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28022",
+          "user": {
+            "_id": "604b97e27032db3f5e8d6e8e",
+            "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/1673199089534-604b97e27032db3f5e8d6e8e.jpeg",
+            "isPro": false,
+            "fullname": "Odunayo Ogundepo",
+            "user": "ToluClassics",
+            "type": "user",
+            "name": "ToluClassics"
+          },
+          "name": "Odunayo Ogundepo",
+          "status": "claimed_verified",
+          "statusLastChangedAt": "2024-01-17T16:20:11.272Z",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28023",
+          "user": {
+            "_id": "61f750055596aa721ce68efe",
+            "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/no-auth/PgoKCXRhe7yhEzBpvwQf2.png",
+            "isPro": false,
+            "fullname": "Ehsan Kamalloo",
+            "user": "ehsk",
+            "type": "user",
+            "name": "ehsk"
+          },
+          "name": "Ehsan Kamalloo",
+          "status": "claimed_verified",
+          "statusLastChangedAt": "2023-12-23T11:18:08.386Z",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28024",
+          "name": "David Alfonso-Hermelo",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28025",
+          "name": "Xiaoguang Li",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28026",
+          "name": "Qun Liu",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28027",
+          "name": "Boxing Chen",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28028",
+          "user": {
+            "_id": "6348322f0744c555b6292073",
+            "avatarUrl": "https://cdn-avatars.huggingface.co/v1/production/uploads/1665675864273-6348322f0744c555b6292073.jpeg",
+            "isPro": false,
+            "fullname": "Mehdi Rezagholizadeh",
+            "user": "mrgzadeh",
+            "type": "user",
+            "name": "mrgzadeh"
+          },
+          "name": "Mehdi Rezagholizadeh",
+          "status": "claimed_verified",
+          "statusLastChangedAt": "2025-09-23T02:44:34.832Z",
+          "hidden": false
+        },
+        {
+          "_id": "65823661d1b5a1b69cb28029",
+          "name": "Jimmy Lin",
+          "hidden": false
+        }
+      ],
+      "publishedAt": "2023-12-18T17:18:04.000Z",
+      "title": "NoMIRACL: Knowing When You Don't Know for Robust Multilingual\n  Retrieval-Augmented Generation",
+      "summary": "Retrieval-augmented generation (RAG) grounds large language model (LLM)\noutput by leveraging external knowledge sources to reduce factual\nhallucinations. However, prior works lack a comprehensive evaluation of\ndifferent language families, making it challenging to evaluate LLM robustness\nagainst errors in external retrieved knowledge. To overcome this, we establish\nNoMIRACL, a human-annotated dataset for evaluating LLM robustness in RAG across\n18 typologically diverse languages. NoMIRACL includes both a non-relevant and a\nrelevant subset. Queries in the non-relevant subset contain passages manually\njudged as non-relevant or noisy, whereas queries in the relevant subset include\nat least a single judged relevant passage. We measure LLM robustness using two\nmetrics: (i) hallucination rate, measuring model tendency to hallucinate an\nanswer, when the answer is not present in passages in the non-relevant subset,\nand (ii) error rate, measuring model inaccuracy to recognize relevant passages\nin the relevant subset. We build a GPT-4 baseline which achieves a 33.2%\nhallucination rate on the non-relevant and a 14.9% error rate on the relevant\nsubset on average. Our evaluation reveals that GPT-4 hallucinates frequently in\nhigh-resource languages, such as French or English. This work highlights an\nimportant avenue for future research to improve LLM robustness to learn how to\nbetter reject non-relevant information in RAG.",
+      "upvotes": 1,
+      "discussionId": "65823663d1b5a1b69cb28075",
+      "githubRepo": "https://github.com/project-miracl/nomiracl",
+      "githubRepoAddedBy": "auto",
+      "ai_summary": "NoMIRACL is a human-annotated dataset to evaluate large language model robustness in retrieval-augmented generation across diverse languages, identifying areas for model improvement in rejecting non-relevant information.",
+      "ai_keywords": [
+        "Retrieval-augmented generation (RAG)",
+        "large language model (LLM)",
+        "NoMIRACL dataset",
+        "hallucination rate",
+        "error rate",
+        "GPT-4",
+        "typologically diverse languages"
+      ],
+      "ai_summary_model": "Qwen/Qwen2.5-Coder-32B-Instruct",
+      "githubStars": 29
+    },
+    "publishedAt": "2023-12-18T12:18:04.000Z",
+    "title": "NoMIRACL: Knowing When You Don't Know for Robust Multilingual\n  Retrieval-Augmented Generation",
+    "summary": "Retrieval-augmented generation (RAG) grounds large language model (LLM)\noutput by leveraging external knowledge sources to reduce factual\nhallucinations. However, prior works lack a comprehensive evaluation of\ndifferent language families, making it challenging to evaluate LLM robustness\nagainst errors in external retrieved knowledge. To overcome this, we establish\nNoMIRACL, a human-annotated dataset for evaluating LLM robustness in RAG across\n18 typologically diverse languages. NoMIRACL includes both a non-relevant and a\nrelevant subset. Queries in the non-relevant subset contain passages manually\njudged as non-relevant or noisy, whereas queries in the relevant subset include\nat least a single judged relevant passage. We measure LLM robustness using two\nmetrics: (i) hallucination rate, measuring model tendency to hallucinate an\nanswer, when the answer is not present in passages in the non-relevant subset,\nand (ii) error rate, measuring model inaccuracy to recognize relevant passages\nin the relevant subset. We build a GPT-4 baseline which achieves a 33.2%\nhallucination rate on the non-relevant and a 14.9% error rate on the relevant\nsubset on average. Our evaluation reveals that GPT-4 hallucinates frequently in\nhigh-resource languages, such as French or English. This work highlights an\nimportant avenue for future research to improve LLM robustness to learn how to\nbetter reject non-relevant information in RAG.",
+    "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2312.11361.png",
+    "numComments": 0,
+    "upvoted": false,
+    "isAuthorParticipating": false,
+    "highlightedTitle": [
+      {
+        "type": "text",
+        "text": "NoMIRACL: Knowing When You Don't Know for Robust Multilingual\n  "
+      },
+      {
+        "type": "highlight",
+        "text": "Retrieval"
+      },
+      {
+        "type": "text",
+        "text": "-"
+      },
+      {
+        "type": "highlight",
+        "text": "Augmented"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "Generation"
+      }
+    ],
+    "highlightedSummary": [
+      {
+        "type": "highlight",
+        "text": "Retrieval"
+      },
+      {
+        "type": "text",
+        "text": "-"
+      },
+      {
+        "type": "highlight",
+        "text": "augmented"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "generation"
+      },
+      {
+        "type": "text",
+        "text": " (RAG) grounds large language model (LLM)\noutput by leveraging external knowledge sources to reduce factual\nhallucinations. However, prior works lack a comprehensive evaluation of\ndifferent language families, making it challenging to evaluate LLM robustness\nagainst errors in external retrieved knowledge. To overcome this, we establish\nNoMIRACL, a human-annotated dataset for evaluating LLM robustness in RAG across\n18 typologically diverse languages. NoMIRACL includes both a non-relevant and a\nrelevant subset. Queries in the non-relevant subset contain passages manually\njudged as non-relevant or noisy, whereas queries in the relevant subset include\nat least a single judged relevant passage. We measure LLM robustness using two\nmetrics: (i) hallucination rate, measuring model tendency to hallucinate an\nanswer, when the answer is not present in passages in the non-relevant subset,\nand (ii) error rate, measuring model inaccuracy to recognize relevant passages\nin the relevant subset. We build a GPT-4 baseline which achieves a 33.2%\nhallucination rate on the non-relevant and a 14.9% error rate on the relevant\nsubset on average. Our evaluation reveals that GPT-4 hallucinates frequently in\nhigh-resource languages, such as French or English. This work highlights an\nimportant avenue for future research to improve LLM robustness to learn how to\nbetter reject non-relevant information in RAG."
+      }
+    ]
+  },
+  {
+    "paper": {
+      "id": "2312.10997",
+      "authors": [
+        {
+          "_id": "6583b7170db2e2b550c5e14c",
+          "name": "Yunfan Gao",
+          "hidden": false
+        },
+        {
+          "_id": "6583b7170db2e2b550c5e14d",
+          "name": "Yun Xiong",
+          "hidden": false
+        },
+        {
+          "_id": "6583b7170db2e2b550c5e14e",
+          "name": "Xinyu Gao",
+          "hidden": false
+        },
+        {
+          "_id": "6583b7170db2e2b550c5e14f",
+          "name": "Kangxiang Jia",
+          "hidden": false
+        },
+        {
+          "_id": "6583b7170db2e2b550c5e150",
+          "name": "Jinliu Pan",
+          "hidden": false
+        },
+        {
+          "_id": "6583b7170db2e2b550c5e151",
+          "name": "Yuxi Bi",
+          "hidden": false
+        },
+        {
+          "_id": "6583b7170db2e2b550c5e152",
+          "name": "Yi Dai",
+          "hidden": false
+        },
+        {
+          "_id": "6583b7170db2e2b550c5e153",
+          "name": "Jiawei Sun",
+          "hidden": false
+        },
+        {
+          "_id": "6583b7170db2e2b550c5e154",
+          "name": "Haofen Wang",
+          "hidden": false
+        }
+      ],
+      "publishedAt": "2023-12-18T07:47:33.000Z",
+      "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+      "summary": "Large language models (LLMs) demonstrate powerful capabilities, but they\nstill face challenges in practical applications, such as hallucinations, slow\nknowledge updates, and lack of transparency in answers. Retrieval-Augmented\nGeneration (RAG) refers to the retrieval of relevant information from external\nknowledge bases before answering questions with LLMs. RAG has been demonstrated\nto significantly enhance answer accuracy, reduce model hallucination,\nparticularly for knowledge-intensive tasks. By citing sources, users can verify\nthe accuracy of answers and increase trust in model outputs. It also\nfacilitates knowledge updates and the introduction of domain-specific\nknowledge. RAG effectively combines the parameterized knowledge of LLMs with\nnon-parameterized external knowledge bases, making it one of the most important\nmethods for implementing large language models. This paper outlines the\ndevelopment paradigms of RAG in the era of LLMs, summarizing three paradigms:\nNaive RAG, Advanced RAG, and Modular RAG. It then provides a summary and\norganization of the three main components of RAG: retriever, generator, and\naugmentation methods, along with key technologies in each component.\nFurthermore, it discusses how to evaluate the effectiveness of RAG models,\nintroducing two evaluation methods for RAG, emphasizing key metrics and\nabilities for evaluation, and presenting the latest automatic evaluation\nframework. Finally, potential future research directions are introduced from\nthree aspects: vertical optimization, horizontal scalability, and the technical\nstack and ecosystem of RAG.",
+      "upvotes": 12,
+      "discussionId": "6583b7190db2e2b550c5e1ad",
+      "ai_summary": "Retrieval-Augmented Generation (RAG) enhances large language models by integrating external knowledge bases, improving accuracy and reducing hallucinations.",
+      "ai_keywords": [
+        "Retrieval-Augmented Generation",
+        "RAG",
+        "large language models",
+        "LLMs",
+        "hallucinations",
+        "knowledge updates",
+        "transparency",
+        "knowledge-intensive tasks",
+        "parameterized knowledge",
+        "non-parameterized external knowledge bases",
+        "retriever",
+        "generator",
+        "augmentation methods",
+        "evaluation methods",
+        "automatic evaluation framework",
+        "vertical optimization",
+        "horizontal scalability",
+        "technical stack",
+        "ecosystem"
+      ],
+      "ai_summary_model": "Qwen/Qwen2.5-Coder-32B-Instruct"
+    },
+    "publishedAt": "2023-12-18T02:47:33.000Z",
+    "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+    "summary": "Large language models (LLMs) demonstrate powerful capabilities, but they\nstill face challenges in practical applications, such as hallucinations, slow\nknowledge updates, and lack of transparency in answers. Retrieval-Augmented\nGeneration (RAG) refers to the retrieval of relevant information from external\nknowledge bases before answering questions with LLMs. RAG has been demonstrated\nto significantly enhance answer accuracy, reduce model hallucination,\nparticularly for knowledge-intensive tasks. By citing sources, users can verify\nthe accuracy of answers and increase trust in model outputs. It also\nfacilitates knowledge updates and the introduction of domain-specific\nknowledge. RAG effectively combines the parameterized knowledge of LLMs with\nnon-parameterized external knowledge bases, making it one of the most important\nmethods for implementing large language models. This paper outlines the\ndevelopment paradigms of RAG in the era of LLMs, summarizing three paradigms:\nNaive RAG, Advanced RAG, and Modular RAG. It then provides a summary and\norganization of the three main components of RAG: retriever, generator, and\naugmentation methods, along with key technologies in each component.\nFurthermore, it discusses how to evaluate the effectiveness of RAG models,\nintroducing two evaluation methods for RAG, emphasizing key metrics and\nabilities for evaluation, and presenting the latest automatic evaluation\nframework. Finally, potential future research directions are introduced from\nthree aspects: vertical optimization, horizontal scalability, and the technical\nstack and ecosystem of RAG.",
+    "thumbnail": "https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/2312.10997.png",
+    "numComments": 0,
+    "upvoted": false,
+    "isAuthorParticipating": false,
+    "highlightedTitle": [
+      {
+        "type": "highlight",
+        "text": "Retrieval"
+      },
+      {
+        "type": "text",
+        "text": "-"
+      },
+      {
+        "type": "highlight",
+        "text": "Augmented"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "highlight",
+        "text": "Generation"
+      },
+      {
+        "type": "text",
+        "text": " for Large Language Models: A Survey"
+      }
+    ],
+    "highlightedSummary": [
+      {
+        "type": "text",
+        "text": "Large language models (LLMs) demonstrate powerful capabilities, but they\nstill face challenges in practical applications, such as hallucinations, slow\nknowledge updates, and lack of transparency in answers. Retrieval-Augmented\nGeneration (RAG) refers to the retrieval of relevant information from external\nknowledge bases before answering questions with LLMs. RAG has been demonstrated\nto significantly enhance answer accuracy, reduce model hallucination,\nparticularly for knowledge-intensive tasks. By citing sources, users can verify\nthe accuracy of answers and increase trust in model outputs. It also\nfacilitates knowledge updates and the introduction of domain-specific\nknowledge. RAG effectively combines the parameterized knowledge of LLMs with\nnon-parameterized external knowledge bases, making it one of the most important\nmethods for implementing large language models. This paper outlines the\ndevelopment paradigms of RAG in the era of LLMs, summarizing three paradigms:\nNaive RAG, Advanced RAG, and Modular RAG. It then provides a summary and\norganization of the three main components of RAG: retriever, generator, and\naugmentation methods, along with key technologies in each component.\nFurthermore, it discusses how to evaluate the effectiveness of RAG models,\nintroducing two evaluation methods for RAG, emphasizing key metrics and\nabilities for evaluation, and presenting the latest automatic evaluation\nframework. Finally, potential future research directions are introduced from\nthree aspects: vertical optimization, horizontal scalability, and the technical\nstack and ecosystem of RAG."
+      }
+    ]
+  }
+]

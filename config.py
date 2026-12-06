@@ -88,6 +88,14 @@ SOURCES = {
     "huggingface.co": "Hugging Face Papers", "web": "Web search",
 }
 
+# The go-to sites search_articles asks Tavily to search first
+GO_TO_SITES = ["ocw.mit.edu", "wikipedia.org", "khanacademy.org", "openstax.org", "libretexts.org", "instructables.com"]
+
+# Wikipedia pages that aren't articles, by the start of their title; search results for them are dropped
+WIKIPEDIA_NOT_ARTICLES = ("User:", "User talk:", "Talk:", "Wikipedia:", "Wikipedia talk:", "WP:", "Project:", "File:",
+                          "File talk:", "Image:", "Template:", "Template talk:", "Help:", "Help talk:", "Category:",
+                          "Category talk:", "Portal:", "Draft:", "Module:", "MediaWiki:", "Special:")
+
 # Testing mode sets these (no Tavily or YouTube searches) and the menu locks them, with Scope
 TESTING = {"topics": 4, "tavily_credits": 0, "youtube_searches": 0, "retries": 0, "redo_rounds": 0}
 
@@ -99,7 +107,7 @@ LIMITS = {
     "tavily_credits_per_topic": 2,     # basic searches only
     "tavily_max_results": 20,          # per search; 20 costs the same 1 credit as 10
     "youtube_searches_per_topic": 1,
-    "videos_list_per_group": 1,        # one check of a researcher's whole group of videos
+    "videos_list_per_group": 1,        # one check of a researcher's group of videos, per 50 of them (1 unit each)
     "mit_learn_calls_per_topic": 1,
     "arxiv_calls_per_topic": 1,        # only for topics where papers fit
     "youtube_daily_quota": 100,        # search.list calls YouTube allows a day (its own bucket, apart from units)
@@ -109,6 +117,12 @@ LIMITS = {
     "arxiv_max_wait_s": 20,            # skip an arXiv request that would wait longer
     "plan_max_topics": 100,            # a hard cap on any plan, above the 24 a syllabus may have, for later additions
     "youtube_refresh_days": 30,        # YouTube's terms: refresh or delete stored data within 30 days
+    "youtube_results": 10,             # videos to choose from per search
+    "youtube_ids_per_check": 50,       # videos.list takes at most 50 ids per call
+    "min_video_s": 60,                 # videos this short or shorter (clips, most Shorts) are dropped
+    "course_results": 5,               # MIT Learn courses to choose from per search
+    "paper_results": 5,                # papers to choose from per arXiv or Hugging Face search
+    "result_chars": 600,               # each result's text is trimmed to this before an agent reads it
 }
 
 TIMEOUTS = {

@@ -1,0 +1,129 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/APxetitppyaZaaSdYakw9LgjEGM</id>
+  <title>arXiv Query: search_query=all:gradient AND all:descent&amp;id_list=&amp;start=0&amp;max_results=5</title>
+  <updated>2026-12-06T07:28:14Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:gradient+AND+all:descent&amp;start=0&amp;max_results=5&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>13783</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2306.16361v2</id>
+    <title>Beyond NTK with Vanilla Gradient Descent: A Mean-Field Analysis of Neural Networks with Polynomial Width, Samples, and Time</title>
+    <updated>2023-10-07T05:30:36Z</updated>
+    <link href="https://arxiv.org/abs/2306.16361v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2306.16361v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Despite recent theoretical progress on the non-convex optimization of two-layer neural networks, it is still an open question whether gradient descent on neural networks without unnatural modifications can achieve better sample complexity than kernel methods. This paper provides a clean mean-field analysis of projected gradient flow on polynomial-width two-layer neural networks. Different from prior works, our analysis does not require unnatural modifications of the optimization algorithm. We prove that with sample size $n = O(d^{3.1})$ where $d$ is the dimension of the inputs, the network trained with projected gradient flow converges in $\text{poly}(d)$ time to a non-trivial error that is not achievable by kernel methods using $n \ll d^4$ samples, hence demonstrating a clear separation between unmodified gradient descent and NTK. As a corollary, we show that projected gradient descent with a positive learning rate and a polynomial number of iterations converges to low error with the same sample complexity.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-06-28T16:45:38Z</published>
+    <arxiv:comment>Added result on projected gradient descent with inverse-polynomial learning rate</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Arvind Mahankali</name>
+    </author>
+    <author>
+      <name>Jeff Z. Haochen</name>
+    </author>
+    <author>
+      <name>Kefan Dong</name>
+    </author>
+    <author>
+      <name>Margalit Glasgow</name>
+    </author>
+    <author>
+      <name>Tengyu Ma</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1911.05402v1</id>
+    <title>Quadratic number of nodes is sufficient to learn a dataset via gradient descent</title>
+    <updated>2019-11-13T11:17:32Z</updated>
+    <link href="https://arxiv.org/abs/1911.05402v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1911.05402v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We prove that if an activation function satisfies some mild conditions and number of neurons in a two-layered fully connected neural network with this activation function is beyond a certain threshold, then gradient descent on quadratic loss function finds the optimal weights of input layer for global minima in linear time. This threshold value is an improvement over previously obtained values. We hypothesise that this bound cannot be improved by the method we are using in this work.</summary>
+    <category term="math.OC" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="math.ST" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2019-11-13T11:17:32Z</published>
+    <arxiv:comment>Machine learning using neural networks, gradient descent, optimization, overparametrization regime</arxiv:comment>
+    <arxiv:primary_category term="math.OC"/>
+    <author>
+      <name>Biswarup Das</name>
+    </author>
+    <author>
+      <name>Eugene. A. Golikov</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2609.20906v2</id>
+    <title>Continuous Delayed-Memory Stochastic Gradient Descent and Continuous-Time Reinforcement Learning from History of Astrophysical Time Series Studies</title>
+    <updated>2026-09-22T16:02:32Z</updated>
+    <link href="https://arxiv.org/abs/2609.20906v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2609.20906v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Quasars are luminous objects in the universe that exhibit stochastic brightness variations encoding information about the supermassive black holes powering them, and modeling these variations from ground-based survey data time series, known as light curves, is a statistical challenge. This paper reviews how stochastic differential equations (SDEs) have been adapted with neural network parameterizations to overcome this challenge in history. We create the Continuous-Delayed-Memory Stochastic Gradient Descent which depend on the past state of the discrete iteration process. We performed the simulation on some 2-dimensional landscape and observed some wider-exploration and more precise convergent behavior compared to Vanilla SGD by adjusting hyperparameters. Besides, we proposed a reinforcement learning structure with continuous time policy gradients for exploratory policies without solving HJB PDE, and we show that its optimality conditions recover the Gibbs policy of previous works.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.AP" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-09-17T15:38:37Z</published>
+    <arxiv:comment>Keywords: Stochastic process, Stochastic gradient descent, Continuous-Delayed-Memory Stochastic Gradient Descent, Stochastic Delay Differential Equation, Reinforcement Learning, Adjoint method</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Juncheng Yi</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2211.16881v2</id>
+    <title>Generalized Deep Learning-based Proximal Gradient Descent for MR Reconstruction</title>
+    <updated>2023-03-18T16:34:01Z</updated>
+    <link href="https://arxiv.org/abs/2211.16881v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2211.16881v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The data consistency for the physical forward model is crucial in inverse problems, especially in MR imaging reconstruction. The standard way is to unroll an iterative algorithm into a neural network with a forward model embedded. The forward model always changes in clinical practice, so the learning component's entanglement with the forward model makes the reconstruction hard to generalize. The deep learning-based proximal gradient descent was proposed and use a network as regularization term that is independent of the forward model, which makes it more generalizable for different MR acquisition settings. This one-time pre-trained regularization is applied to different MR acquisition settings and was compared to conventional L1 regularization showing ~3 dB improvement in the peak signal-to-noise ratio. We also demonstrated the flexibility of the proposed method in choosing different undersampling patterns.</summary>
+    <category term="eess.IV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2022-11-30T10:31:06Z</published>
+    <arxiv:comment>Keywords: MRI reconstruction, Deep Learning, Proximal gradient descent, Learned regularization term</arxiv:comment>
+    <arxiv:primary_category term="eess.IV"/>
+    <author>
+      <name>Guanxiong Luo</name>
+    </author>
+    <author>
+      <name>Mengmeng Kuang</name>
+    </author>
+    <author>
+      <name>Peng Cao</name>
+    </author>
+    <arxiv:doi>10.1007/978-3-031-34344-5_28</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1007/978-3-031-34344-5_28" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.23613v2</id>
+    <title>High-Probability Guarantees for Random Zeroth-Order (Stochastic) Gradient Descent</title>
+    <updated>2026-06-19T06:25:11Z</updated>
+    <link href="https://arxiv.org/abs/2604.23613v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.23613v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Zeroth-order optimization aims to minimize an objective function using only function evaluations, and is therefore fundamental in black-box optimization, hyperparameter tuning, bandit learning, and adversarial machine learning. While classical zeroth-order methods are well understood in expectation, much less is known about their high-probability behavior, especially for smooth and strongly convex objectives. In this paper, we establish high-probability convergence guarantees for random zeroth-order gradient descent in both deterministic and stochastic settings. For deterministic $L$-smooth and $μ$-strongly convex objectives of $d$-dimension, we show that the classical two-query random zeroth-order method finds an $\varepsilon$-suboptimal solution with probability at least $1-δ$ using
+  \[
+  \mathcal{O}\left(
+  \frac{dL}μ\log\frac{1}{\varepsilon}
+  +
+  \log\frac{1}δ
+  \right)
+  \]
+  function queries. Thus, compared with the standard in-expectation complexity, only an additive logarithmic dependence on the confidence parameter is needed. For stochastic objectives, under a bounded-noise condition and without assuming uniformly bounded stochastic gradients, we prove that random zeroth-order stochastic gradient descent achieves an $\varepsilon$-suboptimal solution with probability at least $1-δ$ using
+  \[
+  \mathcal{O}\left(
+  \frac{
+  d\log(1/\varepsilon)
+  \left(\log(1/\varepsilon)+\log(1/δ)\right)
+  }{\varepsilon}
+  \right)
+  \]
+  queries. Our results provide high-confidence counterparts to classical expectation-based zeroth-order convergence guarantees and clarify the additional cost required to obtain reliable performance guarantees.</summary>
+    <category term="math.OC" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-26T09:02:05Z</published>
+    <arxiv:comment>This paper has been extended into two papers named "High-Probability Guarantees for Random Zeroth-Order Gradient Descent on Smooth Functions'' (arXiv:2605.26547) and "High-Probability Last-Iterate Guarantees for Two-Point Gaussian Zeroth-Order Stochastic Gradient Descent'' (arXiv:2606.20446)</arxiv:comment>
+    <arxiv:primary_category term="math.OC"/>
+    <author>
+      <name>Haishan Ye</name>
+    </author>
+  </entry>
+</feed>

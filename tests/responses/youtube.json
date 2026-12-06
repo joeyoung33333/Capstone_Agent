@@ -1,0 +1,292 @@
+{
+  "search": {
+    "kind": "youtube#searchListResponse",
+    "items": [
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo01"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Gradient descent, step by step",
+          "description": "Made-up test video 1 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo02"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Gradient descent in three minutes",
+          "description": "Made-up test video 2 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo03"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Walking downhill: the idea behind gradient descent",
+          "description": "Made-up test video 3 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo04"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Learning rates and why they matter",
+          "description": "Made-up test video 4 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo05"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Gradient descent explained with a ball and a bowl",
+          "description": "Made-up test video 5 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo06"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Cost functions and their slopes",
+          "description": "Made-up test video 6 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo07"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Stochastic and batch gradient descent compared",
+          "description": "Made-up test video 7 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo08"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Local minima, saddle points and plateaus",
+          "description": "Made-up test video 8 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo09"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "Coding gradient descent from scratch in Python",
+          "description": "Made-up test video 9 about gradient descent."
+        }
+      },
+      {
+        "kind": "youtube#searchResult",
+        "id": {
+          "kind": "youtube#video",
+          "videoId": "fakeVideo10"
+        },
+        "snippet": {
+          "publishedAt": "2020-01-01T00:00:00Z",
+          "channelTitle": "Test Channel",
+          "title": "How a neural network learns with gradient descent",
+          "description": "Made-up test video 10 about gradient descent."
+        }
+      }
+    ]
+  },
+  "videos": {
+    "kind": "youtube#videoListResponse",
+    "items": [
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo01",
+        "snippet": {
+          "title": "Gradient descent, step by step",
+          "description": "Made-up test video 1 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT20M33S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo02",
+        "snippet": {
+          "title": "Gradient descent in three minutes",
+          "description": "Made-up test video 2 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT3M7S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo03",
+        "snippet": {
+          "title": "Walking downhill: the idea behind gradient descent",
+          "description": "Made-up test video 3 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT23M54S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo04",
+        "snippet": {
+          "title": "Learning rates and why they matter",
+          "description": "Made-up test video 4 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT2M12S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo05",
+        "snippet": {
+          "title": "Gradient descent explained with a ball and a bowl",
+          "description": "Made-up test video 5 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT7M5S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo06",
+        "snippet": {
+          "title": "Cost functions and their slopes",
+          "description": "Made-up test video 6 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT10M1S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo07",
+        "snippet": {
+          "title": "Stochastic and batch gradient descent compared",
+          "description": "Made-up test video 7 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT11M4S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo08",
+        "snippet": {
+          "title": "Local minima, saddle points and plateaus",
+          "description": "Made-up test video 8 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT5M1S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo09",
+        "snippet": {
+          "title": "Coding gradient descent from scratch in Python",
+          "description": "Made-up test video 9 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT28M26S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "id": "fakeVideo10",
+        "snippet": {
+          "title": "How a neural network learns with gradient descent",
+          "description": "Made-up test video 10 about gradient descent.\nA longer made-up description."
+        },
+        "contentDetails": {
+          "duration": "PT23M46S"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "embeddable": true
+        }
+      }
+    ]
+  }
+}
