@@ -80,6 +80,15 @@ SETTINGS = {
     "tool_s": Num(30, 10, 30, 5),
 }
 
+# Where research looks, as (source_id, name): the go-to sites, then YouTube, MIT Learn, arXiv, Hugging Face Papers,
+# and "web" (Tavily's open-web search, used only when the go-to sites find too little). MIT Learn's id is confirmed in step 4.
+SOURCES = [
+    ("ocw.mit.edu", "MIT OpenCourseWare"), ("wikipedia.org", "Wikipedia"), ("khanacademy.org", "Khan Academy"),
+    ("openstax.org", "OpenStax"), ("libretexts.org", "LibreTexts"), ("instructables.com", "Instructables"),
+    ("youtube.com", "YouTube"), ("learn.mit.edu", "MIT Learn"), ("arxiv.org", "arXiv"),
+    ("huggingface.co", "Hugging Face Papers"), ("web", "Web search"),
+]
+
 # Testing mode sets these (no Tavily or YouTube searches) and the menu locks them, with Scope
 TESTING = {"topics": 4, "tavily_credits": 0, "youtube_searches": 0, "retries": 0, "redo_rounds": 0}
 
@@ -100,6 +109,7 @@ LIMITS = {
     "arxiv_gap_s": 3,                  # one arXiv request every 3 s, for the whole app
     "arxiv_max_wait_s": 20,            # skip an arXiv request that would wait longer
     "plan_max_topics": 100,            # a hard cap on any plan, above the 24 a syllabus may have, for later additions
+    "youtube_refresh_days": 30,        # YouTube's terms: refresh or delete stored data within 30 days
 }
 
 TIMEOUTS = {

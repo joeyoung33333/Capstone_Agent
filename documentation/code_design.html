@@ -122,7 +122,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <li><code>chat()</code> POST /chat</li><li><code>build()</code> POST /build</li></ul></div>
 <div><div class="grp">The stream</div><ul><li><code>job_events(id)</code> GET /jobs/{id}/events</li><li><code>stop(id)</code> POST /jobs/{id}/stop</li></ul></div>
 <div><div class="grp">Small routes</div><ul><li><code>apply()</code> POST /apply runs plan.apply_changes</li>
-<li><code>check()</code> POST /check a plan being opened (upload, example or saved copy): parses it and refreshes YouTube items older than 30 days</li><li><code>examples()</code>, <code>example(name)</code></li>
+<li><code>check()</code> POST /check a plan being opened (upload, example or saved copy): parses it and refreshes YouTube items older than 30 days</li><li>Apply's result replaces the browser's copy; a build's result is merged with the browser's progress</li><li><code>examples()</code>, <code>example(name)</code></li>
 <li><code>quota()</code> GET /quota</li></ul></div>
 </div><div class="imp">Imports workflow.chat, workflow.build, workflow.events, plan, tools.budget, tools.search, config</div></div>
 
@@ -189,23 +189,28 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="imp">Imports tools.search (Tavily's usage), config</div></div>
 
 <div class="card" style="--b:#6b7280;--t:#374151"><h2>plan.py<span class="layer">Shared</span></h2>
-<div class="role">The plan file's rules. No AI, no web calls.</div>
-<ul><li><code>Plan</code>, <code>Topic</code>, <code>Resource</code>, <code>Question</code>, <code>Source</code> the 37 fields</li>
-<li><code>parse_plan(data)</code> checks a plan field by field</li>
-<li><code>new_plan(syllabus)</code>, <code>next_id(plan, kind)</code></li>
-<li><code>status(topic)</code>, <code>levels(plan)</code></li>
-<li><code>check_plan(plan)</code> the checks behind validate_plan and /check</li>
-<li><code>check_change(plan, change)</code> used by propose_changes</li>
-<li><code>apply_changes(plan, changes)</code> what Apply runs</li>
-<li><code>write_research(plan, topic, picks, results, quiz)</code></li>
-<li><code>merge(content, progress)</code> by id</li>
-<li><code>remove_videos(plan, gone)</code> a video gone at refresh, and its quiz links</li></ul>
+<div class="role">The plan file's rules. No AI, no web calls. Every change returns a new plan and leaves the old one
+unchanged, so nothing changes until the caller keeps the result.</div>
+<div class="grp">Reading and checking</div><ul>
+<li><code>Plan</code>, <code>Topic</code>, <code>Resource</code>, <code>Question</code>, <code>Source</code> the 37 fields, exact types</li>
+<li><code>parse_plan(data)</code> a file checked field by field, then as a whole</li>
+<li><code>check_plan(plan, must_have_results)</code> ids, prerequisites, loops; behind validate_plan and /check</li>
+<li><code>status(topic)</code>, <code>levels(plan)</code> never stored</li></ul>
+<div class="grp">Changing</div><ul>
+<li><code>new_plan(syllabus, built_with)</code> from the mapper's syllabus (4 to 24 topics)</li>
+<li><code>check_changes(plan, changes)</code> used by propose_changes</li>
+<li><code>apply_changes(plan, changes)</code> what Apply runs; eight checked operations, all or nothing</li>
+<li><code>write_research(plan, node_id, resources, questions)</code> new ids, score reset</li>
+<li><code>merge(content, progress)</code> a build's result with the browser's progress</li>
+<li><code>old_videos(plan)</code>, <code>refresh_videos(plan, gone, fresh)</code> YouTube's 30 days</li>
+<li><code>now()</code>, <code>next_id(plan, kind)</code></li></ul>
 <div class="imp">Imports config</div></div>
 
 <div class="card" style="--b:#6b7280;--t:#374151"><h2>config.py<span class="layer">Shared</span></h2>
 <div class="role">Every number and list in one place.</div>
 <ul><li><code>MODELS</code> the models you can pick; <code>DEFAULT_MODELS</code> per agent (Flash-Lite)</li>
 <li><code>model_for(role, settings)</code> the model an agent runs on</li>
+<li><code>SOURCES</code> where research looks: the go-to sites, YouTube, MIT Learn, arXiv, Hugging Face, the open web</li>
 <li><code>LIMITS</code> turns and retries per agent, search caps</li>
 <li><code>SETTINGS</code> default, min and max for each setting</li>
 <li><code>clamp(settings)</code> what the server enforces</li>
