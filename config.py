@@ -1,0 +1,151 @@
+"""Every number and list Mapper uses, in one place.
+
+The settings a request may carry, each with a default and a range, plus the models, limits, timeouts and prices.
+The server runs clamp() on every request's settings; the Settings menu shows the same ranges.
+"""
+
+import math
+import os
+from dataclasses import dataclass
+
+from dotenv import load_dotenv
+
+load_dotenv()  # local runs read .env; on Cloud Run the keys come from Secret Manager
+
+
+@dataclass(frozen=True)
+class Num:
+    """A whole number with a default and a range; values snap to the step."""
+
+    default: int
+    min: int
+    max: int
+    step: int = 1
+
+
+@dataclass(frozen=True)
+class Choice:
+    """One value from a fixed list."""
+
+    default: object
+    options: tuple
+
+
+@dataclass(frozen=True)
+class Flag:
+    """On or off."""
+
+    default: bool = False
+
+
+# The models an agent can run on (Gemini on Vertex AI, through LiteLLM), and each agent's default
+MODELS = {"flash-lite": "vertex_ai/gemini-3.5-flash-lite", "flash": "vertex_ai/gemini-3.5-flash"}
+ROLES = ("mapper", "lead", "researcher", "judge")
+DEFAULT_MODELS = {role: "flash-lite" for role in ROLES}
+MODEL_ARGS = {"vertex_location": "global", "reasoning_effort": "low", "num_retries": 0}   # every model call
+
+# The settings a request may carry, by Settings menu group (Appearance stays in the browser)
+SETTINGS = {
+    # Mode
+    "testing": Flag(),
+    # Map
+    "scope": Choice(12, (12, 18, 24)),
+    "topics": Num(12, 4, 24),
+    "question_rounds": Num(3, 0, 3),
+    "resources": Num(6, 1, 6),
+    "questions": Num(5, 3, 5),
+    # Sources: calls per build (0 turns a source off), then limits shared across builds
+    "tavily_credits": Num(24, 0, 48, 2),
+    "youtube_searches": Num(12, 0, 24),
+    "mit_learn_calls": Num(12, 0, 24),
+    "arxiv_calls": Num(12, 0, 24),
+    "outline_searches": Num(4, 0, 4),
+    "youtube_daily_stop": Num(90, 0, 90, 5),
+    "tavily_monthly_warn": Num(800, 0, 1000, 50),
+    # Agents
+    "researchers": Num(3, 1, 3),
+    "redo_rounds": Num(1, 0, 2),
+    "retries": Num(1, 0, 1),
+    "mapper_model": Choice(DEFAULT_MODELS["mapper"], tuple(MODELS)),
+    "lead_model": Choice(DEFAULT_MODELS["lead"], tuple(MODELS)),
+    "researcher_model": Choice(DEFAULT_MODELS["researcher"], tuple(MODELS)),
+    "judge_model": Choice(DEFAULT_MODELS["judge"], tuple(MODELS)),
+    # Time limits, in seconds
+    "build_s": Num(240, 60, 240, 10),
+    "mapper_s": Num(30, 10, 60, 5),
+    "mapper_search_s": Num(90, 30, 120, 5),
+    "lead_s": Num(30, 10, 30, 5),
+    "researcher_s": Num(90, 30, 90, 5),
+    "judge_s": Num(60, 15, 60, 5),
+    "tool_s": Num(30, 10, 30, 5),
+}
+
+# Testing mode sets these (no Tavily or YouTube searches) and the menu locks them, with Scope
+TESTING = {"topics": 4, "tavily_credits": 0, "youtube_searches": 0, "retries": 0, "redo_rounds": 0}
+
+# Limits that are not settings
+LIMITS = {
+    "turns": {"mapper": 6, "lead": 2, "researcher": 3, "judge": 2},   # model calls per run
+    "retries": {"mapper": 1, "lead": 1, "researcher": 0, "judge": 1},   # the retries setting can lower these
+    "outline_searches_later": 2,       # per mapper message after its first proposal
+    "tavily_credits_per_topic": 2,     # basic searches only
+    "youtube_searches_per_topic": 1,
+    "youtube_daily_quota": 100,        # searches YouTube allows a day (100 units each)
+    "tavily_monthly_credits": 1000,    # Tavily's free plan
+    "redo_needs_s": 150,               # a redo starts only if this much of the build is left
+    "arxiv_gap_s": 3,                  # one arXiv request every 3 s, for the whole app
+    "arxiv_max_wait_s": 20,            # skip an arXiv request that would wait longer
+}
+
+TIMEOUTS = {
+    "request_s": 10,           # each request to an outside service
+    "search_syllabi_s": 15,    # per call
+    "research_topics_s": 100,  # all researchers together
+    "local_s": 5,              # Python-only tools and steps
+    "mapper_total_s": 120,     # one message, retry included
+    "lead_redo_s": 15,
+    "judge_recheck_s": 45,
+}
+
+# Dollars per 1M input and output tokens (Google's pricing page, 12/2)
+PRICES = {"flash-lite": (0.30, 2.50), "flash": (1.50, 9.00)}
+
+BUCKET = "ieor-e4570-agai-mapper"
+ON_CLOUD_RUN = "K_SERVICE" in os.environ   # Cloud Run sets K_SERVICE in every instance
+TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
+YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")
+
+
+def clamp(settings: dict | None) -> dict:
+    """The settings a request may use: every key, each value inside its range, Testing mode applied.
+
+    Unknown keys are dropped, and a value that doesn't fit its setting at all falls back to the default.
+    """
+    settings = settings or {}
+    out = {key: fit(rule, settings.get(key, rule.default)) for key, rule in SETTINGS.items()}
+    if out["testing"]:
+        out.update(TESTING)
+    return out
+
+
+def fit(rule: Num | Choice | Flag, value) -> object:
+    """One value inside its rule: numbers snap to the step (halves round up, as in the browser) and stay in range."""
+    if isinstance(rule, Flag):
+        return value if isinstance(value, bool) else rule.default
+    if isinstance(rule, Choice):
+        return value if value in rule.options else rule.default
+    if isinstance(value, bool):
+        return rule.default
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return rule.default
+    if not math.isfinite(number):
+        return rule.default
+    snapped = math.floor((number - rule.min) / rule.step + 0.5) * rule.step + rule.min
+    return min(rule.max, max(rule.min, snapped))
+
+
+def model_for(role: str, settings: dict) -> str:
+    """The LiteLLM model id an agent runs on, from clamped settings."""
+    return MODELS[settings.get(f"{role}_model", DEFAULT_MODELS[role])]
