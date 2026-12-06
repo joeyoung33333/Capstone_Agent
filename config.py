@@ -89,12 +89,17 @@ LIMITS = {
     "retries": {"mapper": 1, "lead": 1, "researcher": 0, "judge": 1},   # the retries setting can lower these
     "outline_searches_later": 2,       # per mapper message after its first proposal
     "tavily_credits_per_topic": 2,     # basic searches only
+    "tavily_max_results": 20,          # per search; 20 costs the same 1 credit as 10
     "youtube_searches_per_topic": 1,
+    "videos_list_per_group": 1,        # one check of a researcher's whole group of videos
+    "mit_learn_calls_per_topic": 1,
+    "arxiv_calls_per_topic": 1,        # only for topics where papers fit
     "youtube_daily_quota": 100,        # searches YouTube allows a day (100 units each)
     "tavily_monthly_credits": 1000,    # Tavily's free plan
     "redo_needs_s": 150,               # a redo starts only if this much of the build is left
     "arxiv_gap_s": 3,                  # one arXiv request every 3 s, for the whole app
     "arxiv_max_wait_s": 20,            # skip an arXiv request that would wait longer
+    "plan_max_topics": 100,            # a hard cap on any plan, above the 24 a syllabus may have, for later additions
 }
 
 TIMEOUTS = {
@@ -121,7 +126,7 @@ def clamp(settings: dict | None) -> dict:
 
     Unknown keys are dropped, and a value that doesn't fit its setting at all falls back to the default.
     """
-    settings = settings or {}
+    settings = settings if isinstance(settings, dict) else {}
     out = {key: fit(rule, settings.get(key, rule.default)) for key, rule in SETTINGS.items()}
     if out["testing"]:
         out.update(TESTING)
@@ -133,12 +138,12 @@ def fit(rule: Num | Choice | Flag, value) -> object:
     if isinstance(rule, Flag):
         return value if isinstance(value, bool) else rule.default
     if isinstance(rule, Choice):
-        return value if value in rule.options else rule.default
+        return next((o for o in rule.options if o == value and type(o) is type(value)), rule.default)
     if isinstance(value, bool):
         return rule.default
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return rule.default
     if not math.isfinite(number):
         return rule.default
