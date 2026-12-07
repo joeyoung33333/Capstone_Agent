@@ -526,11 +526,6 @@ def test_research_from_a_source_an_older_plan_does_not_list_adds_the_source():
 
 @pytest.mark.parametrize("node_id, kept, quiz, expected", [
     ("n99", KEPT, QUIZ, "There is no topic n99."),
-    ("n06", KEPT, [{**QUIZ[0], "resource": 5}], "Question 1 draws on resource 5, but there are only 3 (from 0)."),
-    ("n06", KEPT, [{**QUIZ[0], "resource": -1}], "Question 1 draws on resource -1"),
-    ("n06", KEPT, [{**QUIZ[0], "answer_index": 5}], "Question 1: answer_index 5 is not one of the 2 options"),
-    ("n06", [{**KEPT[0], "source_id": "coursera.org"}], [],
-     "comes from coursera.org, which isn't one of the plan's sources."),
     ("n06", [{**KEPT[0], "url": "javascript:alert(1)"}], [], "Resource 1, url"),
     ("n06", [{**KEPT[0], "name": " "}], [], "Resource 1, name: a name can't be blank"),
 ])

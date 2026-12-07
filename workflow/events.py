@@ -58,8 +58,7 @@ class Job:
     async def stream(self, after: int = 0):
         """Every event after number `after`, as they come, until the job's end event."""
         self.watchers += 1
-        if self.timer:
-            self.timer.cancel()
+        self.timer.cancel()
         try:
             while True:
                 while after < len(self.events):

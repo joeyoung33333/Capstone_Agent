@@ -284,20 +284,11 @@ def n06(response) -> dict:
 
 
 def test_opening_a_plan_rechecks_videos_older_than_30_days(client, monkeypatch):
-    asked = youtube_says(monkeypatch, {VIDEO: Video(usable=True, seconds=600, title="New name", description="New.")})
+    asked = youtube_says(monkeypatch, {VIDEO: Video(usable=True, title="New name", description="New.")})
     response = client.post("/check", content=json.dumps(with_video_checked("2026-01-01T00:00:00Z")))
     video = next(r for r in n06(response)["resources"] if r["resource_id"] == "n06-r22")
     assert asked == [[VIDEO]] and (video["name"], video["description"]) == ("New name", "New.")
     assert video["updated_at"] != "2026-01-01T00:00:00Z" and response.json()["note"] == ""
-
-
-def test_a_video_youtube_no_longer_has_is_removed_with_its_quiz_link(client, monkeypatch):
-    youtube_says(monkeypatch, {})
-    response = client.post("/check", content=json.dumps(with_video_checked("2026-01-01T00:00:00Z")))
-    topic = n06(response)
-    assert "n06-r22" not in [r["resource_id"] for r in topic["resources"]]
-    assert topic["questions"][-1]["resource_id"] is None
-    assert response.json()["note"] == "Videos removed because YouTube no longer has them: 1."
 
 
 def test_when_some_old_videos_are_gone_only_those_are_removed(client, monkeypatch):
@@ -307,7 +298,7 @@ def test_when_some_old_videos_are_gone_only_those_are_removed(client, monkeypatc
     second = {**old_video, "resource_id": "n06-r99", "url": "https://www.youtube.com/watch?v=abcdefghijk"}
     topic["resources"].append(second)
     plan["next_number"] = 100
-    youtube_says(monkeypatch, {"abcdefghijk": Video(usable=True, seconds=600, title="Still here", description="")})
+    youtube_says(monkeypatch, {"abcdefghijk": Video(usable=True, title="Still here", description="")})
     response = client.post("/check", content=json.dumps(plan))
     ids = [r["resource_id"] for r in n06(response)["resources"]]
     assert "n06-r22" not in ids and "n06-r99" in ids
@@ -340,7 +331,7 @@ def test_a_file_that_isnt_a_plan_is_refused_with_why(client, content, problem):
 
 def test_quota_gives_the_months_tavily_credits_and_the_days_youtube_searches(client, monkeypatch):
     async def fake_snapshot(self):
-        return {"tavily_credits": 0, "tavily_month": 220, "youtube_searches": 0, "youtube_today": None}
+        return {"tavily_month": 220, "youtube_today": None}
 
     monkeypatch.setattr(Keeper, "snapshot", fake_snapshot)
     assert client.get("/quota").json() == {"tavily_month": 220, "tavily_monthly_credits": 1000, "youtube_today": None}

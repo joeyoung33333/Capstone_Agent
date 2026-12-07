@@ -20,8 +20,8 @@ from workflow.chat import ChatMessage, count_question_rounds, describe_cards, ne
 from workflow.events import start_job
 
 EXAMPLE = json.loads((Path(__file__).parent.parent / "documentation" / "plan_example.json").read_text())
-QUIET = {"tavily_credits": 0, "tavily_month": 220, "youtube_searches": 0, "youtube_today": 10}   # plenty left
-BUSY = {"tavily_credits": 0, "tavily_month": 991, "youtube_searches": 0, "youtube_today": 86}    # little left
+QUIET = {"tavily_month": 220, "youtube_today": 10}   # plenty left
+BUSY = {"tavily_month": 991, "youtube_today": 86}    # little left
 YOU = {"role": "user", "text": "Guitar", "asks_question": False, "cards": ""}
 ASKED = {"role": "mapper", "text": "Are you a beginner?", "asks_question": True, "cards": ""}
 MARK_KNOWN = [{"op": "mark_known", "node_id": "n04", "known": True}]                    # needs no research

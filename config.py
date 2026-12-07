@@ -174,12 +174,11 @@ TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
 YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")
 
 
-def clamp(settings: dict | None) -> dict:
+def clamp(settings: dict) -> dict:
     """The settings a request may use: every key, each value inside its range, Testing mode applied.
 
     Unknown keys are dropped, and a value that doesn't fit its setting at all falls back to the default.
     """
-    settings = settings if isinstance(settings, dict) else {}
     out = {key: fit(rule, settings.get(key, rule.default)) for key, rule in SETTINGS.items()}
     if out["testing"]:
         out.update(TESTING)
@@ -206,4 +205,4 @@ def fit(rule: Num | Choice | Flag, value) -> object:
 
 def model_for(role: str, settings: dict) -> str:
     """The LiteLLM model id an agent runs on, from clamped settings."""
-    return MODELS[settings.get(f"{role}_model", DEFAULT_MODELS[role])]
+    return MODELS[settings[f"{role}_model"]]

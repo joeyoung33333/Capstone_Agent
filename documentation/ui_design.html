@@ -99,12 +99,10 @@ const NOTES = {
    The demo's states and the Building demo
    ========================================================================= */
 let timers = [];   // the Building demo's pending steps, dropped when the state changes
-const copy = (x) => JSON.parse(JSON.stringify(x));
-const recorded = (k) => RECORDED.chats[k];
 // A recorded chat turn as an Activity run: its rows as the server sent them (each twice: started, then ended).
 function chatRun(k) {
   const run = { kind: "chat", rows: [], now: 0, ended: true };
-  recorded(k).events.filter((e) => e.kind === "row").forEach((e) => addRow(run, e.data));
+  RECORDED.chats[k].events.filter((e) => e.kind === "row").forEach((e) => addRow(run, e.data));
   run.now = runEnd(run.rows);
   return run;
 }
@@ -113,14 +111,14 @@ const buildRun = (now) => ({ kind: "build", rows: RECORDED.build.rows, now, ende
 // build's writes up to then: fresh research (nothing checked yet) lands in the plan, a flagged topic waits for its redo, and a
 // redo researches it again (shown here by emptying its research; the real page keeps it, shown as flagged, until the redo writes it).
 function buildTo(now) {
-  plan = copy(RECORDED.plan); flagged.clear();
+  plan = structuredClone(RECORDED.plan); flagged.clear();
   plan.nodes.filter((t) => !t.known).forEach((t) => Object.assign(t, { resources: null, questions: [], best_score: null }));
   plan.sources.forEach((s) => Object.assign(s, { status: "pending", detail: "" }));   // the demo build doesn't report its searches
   const node = (id) => plan.nodes.find((t) => t.node_id === id), researched = (id) => RECORDED.plan.nodes.find((t) => t.node_id === id);
   for (const w of BUILD_WRITES.filter((x) => x.at <= now)) {
     if (w.flag) flagged.add(w.flag);
     if (w.redo) { flagged.delete(w.redo); Object.assign(node(w.redo), { resources: null, questions: [] }); }
-    (w.write || []).forEach((id) => Object.assign(node(id), { resources: (copy(researched(id).resources) ?? []).map((r) => ({ ...r, done: false })), questions: copy(researched(id).questions) }));
+    (w.write || []).forEach((id) => Object.assign(node(id), { resources: (structuredClone(researched(id).resources) ?? []).map((r) => ({ ...r, done: false })), questions: structuredClone(researched(id).questions) }));
   }
   pending.clear(); plan.nodes.filter((t) => !t.known && t.resources === null).forEach((t) => pending.add(t.node_id));
   runs[runs.length - 1] = buildRun(now);
@@ -130,18 +128,17 @@ function buildTo(now) {
 function recordedChat(n) {
   chat = [GREETING]; said = []; cards = [];
   for (let k = 0; k < n; k++) {
-    const t = recorded(k), reply = t.events.find((e) => e.kind === "reply").data, mine = [];
+    const t = RECORDED.chats[k], reply = t.events.find((e) => e.kind === "reply").data, mine = [];
     t.events.filter((e) => e.kind === "card").forEach((e) => { cards.push({ ...e.data, used: e.data.kind === "syllabus" ? "Approved." : undefined }); mine.push(cards.length - 1); });
     chat.push({ who: "You", body: esc(t.message), cls: "you" }, { who: "Mapper", text: reply.text, cards: mine, message: t.message });
     said.push({ role: "user", text: t.message, asks_question: false, cards: "" }, { role: "mapper", text: reply.text, asks_question: reply.asks_question, cards: reply.cards });
   }
   chat.forEach((m) => { if (m.cards) m.body = replyBody(m); });
-  cardWaiting = cards.some((c) => !c.used);
 }
 const RUNS = { start: () => [], build: () => [chatRun(0), chatRun(1), buildRun(BUILD_NOW[0])],
                map: () => [chatRun(0), chatRun(1), buildRun(runEnd(RECORDED.build.rows)), chatRun(2)] };
-// Switch the demo to a state; the map is the example plan, or an uploaded one.
-function setState(s, uploaded) {
+// Switch the demo to a state; the map is the example plan.
+function setState(s) {
   timers.forEach(clearTimeout); timers = [];
   if (turn) { turn.source.close(); clearInterval(turn.clock); turn = null; replying = false; }   // a reply being replayed is dropped
   if (build) { build.source.close(); clearInterval(build.clock); build = null; }                 // and a build
@@ -150,7 +147,7 @@ function setState(s, uploaded) {
   if (s === "build") chat.push({ who: "Building", body: `<span class="cursor">Topics fill in as each researcher finishes. The chat is paused until the build is done</span>`, cls: "note" });
   if (s === "start") plan = null;
   else if (s === "build") buildTo(BUILD_NOW[0]);
-  else plan = uploaded || copy(RECORDED.plan);
+  else plan = structuredClone(RECORDED.plan);
   show();
   $("notes").innerHTML = NOTES[s].map((n) => `<li>${n}</li>`).join("");
   document.querySelectorAll(".wf button[data-s]").forEach((b) => b.classList.toggle("on", b.dataset.s === s));
@@ -175,7 +172,7 @@ wf.addEventListener("click", (e) => {
 const q = new URLSearchParams(location.search);
 localStorage.clear();   // each visit starts from the strip's state, not from what app.js saved last time
 dots.size(); buildSettings(); showExamples(); addEventListener("pagehide", leave);   // as app.js's start() does
-setTheme(q.get("theme") === "pearl" ? "pearl" : "onyx"); if (q.has("glass")) VAL.glass = clamp("glass", q.get("glass")); applyGlass();
+VAL.theme = q.get("theme") === "pearl" ? "pearl" : "onyx"; applyTheme(); if (q.has("glass")) VAL.glass = clamp("glass", q.get("glass")); applyGlass();
 state = q.get("s") || "map"; autoFit(); setState(state); drawLogo();
 if (q.get("view") === "table") document.querySelector('#seg button[data-view="table"]').click();
 if (q.get("open")) openPane(+q.get("open"));

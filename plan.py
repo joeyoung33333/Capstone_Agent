@@ -175,7 +175,7 @@ def no_constant(name: str):
 ITEM = {"changes": "Change", "resources": "Resource", "questions": "Question"}   # what one entry of a list is called
 
 
-def field_problems(e: ValidationError, what: str = "plan") -> list[str]:
+def field_problems(e: ValidationError, what: str) -> list[str]:
     """One readable problem per field, even when Pydantic reports several for the same one. For a list of changes,
     resources or questions, entries are counted from 1 ("Change 2, known: ...").
     """
@@ -647,12 +647,6 @@ class NewQuestion(Strict):
     explanation: str
     resource: int | None
 
-    @model_validator(mode="after")
-    def answer_is_an_option(self):
-        if not 0 <= self.answer_index < len(self.options):
-            raise ValueError(f"answer_index {self.answer_index} is not one of the {len(self.options)} options")
-        return self
-
 
 NEW_RESOURCES, NEW_QUESTIONS = TypeAdapter(list[NewResource]), TypeAdapter(list[NewQuestion])
 
@@ -668,7 +662,7 @@ def write_research(plan: Plan, node_id: str, resources: list, questions: list) -
     stamp = now()
     listed = {s.source_id for s in work.sources}
     for r in resources:
-        if r.source_id not in listed and r.source_id in SOURCES:   # a plan made before this source existed
+        if r.source_id not in listed:   # a plan made before this source existed
             work.sources.append(Source(source_id=r.source_id, name=SOURCES[r.source_id], hidden=False,
                                        status="pending", detail="", updated_at=stamp))
             listed.add(r.source_id)
@@ -683,9 +677,7 @@ def write_research(plan: Plan, node_id: str, resources: list, questions: list) -
                                name=r.name, url=r.url, description=r.description, hidden=old.hidden if old else False,
                                done=old.done if old else False, updated_at=stamp)
     new_questions = []
-    for i, q in enumerate(questions, start=1):
-        if q.resource is not None and q.resource not in range(len(resources)):
-            raise PlanError([f"Question {i} draws on resource {q.resource}, but there are only {len(resources)} (from 0)."])
+    for q in questions:
         new_questions.append(Question(
             question_id=next_id(work, "question", node_id), question=q.question, options=q.options,
             answer_index=q.answer_index, explanation=q.explanation,

@@ -74,7 +74,7 @@ def test_searches_made_at_once_stop_at_the_jobs_setting(counts_file):
 
     assert asyncio.run(at_once()) == [None] * 12 + [USED_UP] * 8
     assert k.used["youtube_searches"] == 12
-    assert json.loads(counts_file.read_text())["youtube_searches"] == 12
+    assert saved(counts_file)["youtube_searches"] == 12
 
 
 # ---- per day
@@ -84,13 +84,13 @@ def test_youtube_searches_stop_at_the_daily_stop_across_jobs(counts_file):
     k = keeper(youtube_daily_stop=90)
     assert takes(k, "youtube_searches", 3) == [None, None, USED_UP] and k.used["youtube_searches"] == 2
     assert takes(keeper(), "youtube_searches", 1) == [USED_UP]
-    assert json.loads(counts_file.read_text()) == {"day": budget.today(), "youtube_searches": 90}
+    assert saved(counts_file) == {"day": budget.today(), "youtube_searches": 90}
 
 
 def test_a_new_day_starts_from_zero(counts_file):
     counts_file.write_text(json.dumps({"day": "2000-01-01", "youtube_searches": 90}))
     assert takes(keeper(), "youtube_searches", 1) == [None]
-    assert json.loads(counts_file.read_text()) == {"day": budget.today(), "youtube_searches": 1}
+    assert saved(counts_file) == {"day": budget.today(), "youtube_searches": 1}
 
 
 def test_a_search_whose_daily_count_fails_is_not_counted_for_the_job(monkeypatch):
@@ -106,7 +106,7 @@ def test_a_search_whose_daily_count_fails_is_not_counted_for_the_job(monkeypatch
 
 def test_a_search_over_the_job_setting_is_not_counted_for_the_day(counts_file):
     assert takes(keeper(youtube_searches=1), "youtube_searches", 2) == [None, USED_UP]
-    assert json.loads(counts_file.read_text())["youtube_searches"] == 1
+    assert saved(counts_file)["youtube_searches"] == 1
 
 
 @pytest.mark.parametrize("utc_hour, minute, day", [(7, 59, "2026-12-06"), (8, 0, "2026-12-07")])
@@ -122,7 +122,7 @@ def test_youtubes_day_starts_at_midnight_pacific(monkeypatch, utc_hour, minute, 
 
 # ---- per month, and the meters
 
-def test_snapshot_gives_the_jobs_use_and_the_days_and_months_totals(monkeypatch):
+def test_snapshot_gives_the_days_and_months_totals(monkeypatch):
     async def usage():
         return 236
 
@@ -131,8 +131,7 @@ def test_snapshot_gives_the_jobs_use_and_the_days_and_months_totals(monkeypatch)
     takes(k, "tavily_credits", 2)
     takes(k, "youtube_searches", 3)
     # the first read can't say whether it shows the 2 credits taken before it, so they are added (never too few)
-    assert asyncio.run(k.snapshot()) == {"tavily_credits": 2, "tavily_month": 238, "youtube_searches": 3,
-                                         "youtube_today": 3}
+    assert asyncio.run(k.snapshot()) == {"tavily_month": 238, "youtube_today": 3}
 
 
 def test_snapshot_shows_none_for_totals_it_could_not_read(monkeypatch):
@@ -271,8 +270,7 @@ def test_a_read_that_changes_nothing_saves_nothing(monkeypatch, counts_file):
 def test_youtubes_daily_count_keeps_tavilys_stored_credits(counts_file):
     counts_file.write_text(json.dumps({"tavily_read": 236, "tavily_pending": 2}))
     takes(keeper(), "youtube_searches", 1)
-    assert {k: v for k, v in saved(counts_file).items()} == {"tavily_read": 236, "tavily_pending": 2,
-                                                             "day": budget.today(), "youtube_searches": 1}
+    assert saved(counts_file) == {"tavily_read": 236, "tavily_pending": 2, "day": budget.today(), "youtube_searches": 1}
 
 
 def test_meters_read_at_once_ask_tavily_once(monkeypatch):

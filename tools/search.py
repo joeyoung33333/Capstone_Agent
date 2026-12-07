@@ -38,7 +38,6 @@ class Video:
     """What YouTube says about one video now."""
 
     usable: bool       # public, embeddable and not a short clip
-    seconds: int
     title: str
     description: str
 
@@ -167,7 +166,7 @@ async def youtube_check(video_ids: list[str]) -> dict[str, Video]:
         for item in response.json().get("items", []):
             length = seconds(item["contentDetails"].get("duration", ""))
             shown = item["status"]["privacyStatus"] == "public" and item["status"]["embeddable"]
-            videos[item["id"]] = Video(usable=shown and length > LIMITS["min_video_s"], seconds=length,
+            videos[item["id"]] = Video(usable=shown and length > LIMITS["min_video_s"],
                                        title=item["snippet"]["title"], description=item["snippet"]["description"])
     return videos
 

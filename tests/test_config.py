@@ -1,12 +1,11 @@
-"""Tests for config.py: the settings table, clamp() and model_for()."""
+"""Tests for config.py: the settings table and clamp() (tests/test_team.py checks model_for() through each agent)."""
 
 import re
 from pathlib import Path
 
 import pytest
 
-from config import (DEFAULT_MODELS, LIMITS, MODELS, ROLES, SCOPES, SETTINGS, TESTING, Choice, Flag, Num, clamp,
-                    model_for)
+from config import LIMITS, ROLES, SCOPES, SETTINGS, TESTING, Choice, Flag, Num, clamp
 
 
 # The agreed defaults and ranges (PLAN.md, Step 3 "Settings and their ranges"): default, min, max, step
@@ -55,9 +54,8 @@ def test_the_settings_menu_offers_the_same_settings_and_ranges():
         "tavily_credits": LIMITS["tavily_credits_per_topic"]}
 
 
-@pytest.mark.parametrize("junk", [None, [1, 2], "x", 7])
-def test_no_settings_or_not_a_dictionary_gives_every_default(junk):
-    assert clamp(junk) == clamp({}) == {key: rule.default for key, rule in SETTINGS.items()}
+def test_no_settings_gives_every_default():
+    assert clamp({}) == {key: rule.default for key, rule in SETTINGS.items()}
 
 
 def test_unknown_keys_are_dropped():
@@ -106,16 +104,3 @@ def test_testing_values_are_real_settings_inside_their_ranges():
     for key, value in TESTING.items():
         rule = SETTINGS[key]
         assert rule.min <= value <= rule.max, key
-
-
-def test_every_agent_runs_on_flash_lite_by_default():
-    settings = clamp({})
-    for role in ROLES:
-        assert DEFAULT_MODELS[role] == "flash-lite"
-        assert model_for(role, settings) == MODELS["flash-lite"] == "vertex_ai/gemini-3.5-flash-lite"
-
-
-def test_one_agent_can_switch_to_flash():
-    settings = clamp({"judge_model": "flash"})
-    assert model_for("judge", settings) == "vertex_ai/gemini-3.5-flash"
-    assert model_for("mapper", settings) == "vertex_ai/gemini-3.5-flash-lite"

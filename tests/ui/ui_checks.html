@@ -872,7 +872,7 @@ function catchDownload(w) {
       "a failed turn says why and offers Try again, which sends the message again without repeating it or adding the failed turn to the history");
     d().getElementById("newChat").click(); await wait(30);
     log(d().querySelector("dialog.modal #ncSave") && /clears the chat and the map/.test(d().querySelector("dialog.modal").textContent), "New chat asks first, and offers Download when there is a map");
-    w.eval("VAL.topics = 6; VAL.theme = 'pearl'; setTheme('pearl'); 1"); d().getElementById("ncReset").click(); await wait(30);
+    w.eval("VAL.topics = 6; VAL.theme = 'pearl'; applyTheme(); 1"); d().getElementById("ncReset").click(); await wait(30);
     log(w.eval("VAL.topics === defaults().topics && VAL.theme === defaults().theme") && d().documentElement.dataset.theme !== "pearl" && d().querySelector("dialog.modal") && /Settings reset to defaults\./.test(d().getElementById("toast").textContent),
       "New chat's Reset settings puts the settings back to their defaults, and the dialog stays open");
     d().getElementById("ncGo").click(); await wait(30);
@@ -888,7 +888,7 @@ function catchDownload(w) {
   await part("cards in words (static/app.js)", async () => {
     const w = await load("s=map"); await wait(300); const d = () => w.document;
     d().querySelector('#chat [data-act="dismiss"]').click(); await wait(30);
-    log(/Dismissed\./.test(d().getElementById("chat").textContent) && !w.eval("cardWaiting") && w.eval("plan.nodes.length") === 8, "Dismiss leaves the map as it is");
+    log(/Dismissed\./.test(d().getElementById("chat").textContent) && !w.eval("cards.some((c) => !c.used)") && w.eval("plan.nodes.length") === 8, "Dismiss leaves the map as it is");
     log(w.eval("changeText({ op: 'edit_topic', node_id: 'n04', name: 'Plant Food', description: null })") === "Rename Plant Nutrition to Plant Food" &&
       w.eval("changeText({ op: 'relink_topic', node_id: 'n05', parent_ids: [] })") === "Make Hydroponic Growing Media follow nothing" &&
       w.eval("changeText({ op: 'hide_source', source_id: 'youtube.com', hidden: true })") === "Hide results from YouTube" && w.eval("changeText({ op: 'redo_topic', node_id: 'n06' })") === "Research Nutrient Solution Management again",
@@ -1066,7 +1066,7 @@ function catchDownload(w) {
       { kind: "built", data: { researched: ["n15"], flagged: { n06: "Question 2 is wrong." }, unchecked: [], out_of_time: ["lead"],
         message: "These topics still need work: Nutrient Solution Management (Question 2 is wrong).", card: ${JSON.stringify(card)}, cards: "A settings card: {}." } },
       { kind: "end", data: { status: "done" } }] }; 1`);
-    w.eval("cards.forEach((c) => { c.used ||= 'Dismissed.'; }); cardWaiting = false; state = 'build'; show(); followBuild('jx'); 1");
+    w.eval("cards.forEach((c) => { c.used ||= 'Dismissed.'; }); state = 'build'; show(); followBuild('jx'); 1");
     for (let k = 0; k < 100 && !w.eval("flagged.size"); k++) await wait(20);
     const redoing = w.eval("flagged.has('n15') && pending.has('n15')") && d().querySelector('.node[data-i="7"]').classList.contains("flagged");
     for (let k = 0; k < 100 && w.eval("pending.has('n15')"); k++) await wait(20);

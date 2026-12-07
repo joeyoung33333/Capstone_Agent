@@ -154,9 +154,9 @@ def video(n: int) -> Result:
 def test_videos_are_checked_once_for_the_group_and_only_usable_ones_kept(monkeypatch):
     searches = fake(monkeypatch, "youtube_search", lambda query: [video(1), video(2)] if "nutrition" in query
                     else [video(3), video(4)])
-    checked = {"video000001": Video(True, 600, "Video 1, from the check", "the full description"),
-               "video000002": Video(False, 30, "A short clip", ""),
-               "video000003": Video(True, 900, "Video 3", "")}                  # video 4 is gone
+    checked = {"video000001": Video(True, "Video 1, from the check", "the full description"),
+               "video000002": Video(False, "A short clip", ""),
+               "video000003": Video(True, "Video 3", "")}                  # video 4 is gone
     checks = fake(monkeypatch, "youtube_check", lambda ids: checked)
     answer = call(tools.search_videos, context(), topics=TWO_TOPICS)
     assert len(searches) == 2 and checks == [(["video000001", "video000002", "video000003", "video000004"],)]
@@ -167,7 +167,7 @@ def test_videos_are_checked_once_for_the_group_and_only_usable_ones_kept(monkeyp
 def test_a_link_without_a_video_id_is_left_out_of_the_check(monkeypatch):
     odd = Result("youtube.com", "video", "https://www.youtube.com/watch?v=short", "Odd", "")
     fake(monkeypatch, "youtube_search", lambda query: [video(1), odd])
-    checks = fake(monkeypatch, "youtube_check", lambda ids: {"video000001": Video(True, 600, "Video 1", "")})
+    checks = fake(monkeypatch, "youtube_check", lambda ids: {"video000001": Video(True, "Video 1", "")})
     answer = call(tools.search_videos, context(), topics=TWO_TOPICS[:1])
     assert checks == [(["video000001"],)] and [r["title"] for r in answer[0]["results"]] == ["Video 1"]
 
@@ -181,7 +181,7 @@ def test_when_the_video_check_fails_the_searched_videos_are_kept(monkeypatch):
 
 def test_youtube_searches_count_toward_the_builds_budget(monkeypatch):
     fake(monkeypatch, "youtube_search", lambda query: [video(1)])
-    fake(monkeypatch, "youtube_check", lambda ids: {"video000001": Video(True, 600, "Video 1", "")})
+    fake(monkeypatch, "youtube_check", lambda ids: {"video000001": Video(True, "Video 1", "")})
     answer = call(tools.search_videos, context(youtube_searches=1), topics=TWO_TOPICS)
     assert [a.get("error") for a in answer] == [None, USED_UP]
 
@@ -376,7 +376,7 @@ def test_read_plan_gives_the_topics_with_their_ids_status_and_resources():
     (2, ["n01", "n03", "n04", "n05"], [["n01", "n03"], ["n04", "n05"]]),
     (3, ["n04", "n05", "n04"], [["n04"], ["n05"]]),   # a topic listed twice is researched once
     (2, ["n04", "n05", "n04"], [["n04"], ["n05"]]),   # and doesn't count toward the groups' size
-    (3, ["n04", "n24}]^", "n05"], [["n04"], ["n05"]]),   # an id the map doesn't have is dropped
+    (3, ["n04", "n06", "n05"], [["n04"], ["n05"]]),   # a topic outside the round is dropped (a redo would wipe it)
 ])
 def test_research_topics_splits_the_leads_topics_in_order_among_the_researchers(researchers, ids, groups):
     ran = []
@@ -387,25 +387,11 @@ def test_research_topics_splits_the_leads_topics_in_order_among_the_researchers(
 
     ctx = context(researchers=researchers)
     ctx.research_all = research_all
-    ctx.to_research = {n for group in groups for n in group}   # the round: a garbled id is no topic of it
+    ctx.to_research = {n for group in groups for n in group}   # the round
     topics = [{"node_id": n, "focus": f"focus on {n}"} for n in ids]
     assert call(tools.research_topics, ctx, topics=topics) == {"researched": ids}
     assert [[b.node_id for b in g] for g in ran[0]] == groups
     assert ran[0][0][0] == TopicBrief(node_id=ids[0], focus=f"focus on {ids[0]}")
-
-
-def test_research_topics_researches_only_the_rounds_topics():
-    ran = []
-
-    async def research_all(given):
-        ran.append([b.node_id for g in given for b in g])
-        return json.dumps({"researched": ran[0]})
-
-    ctx = context()
-    ctx.research_all = research_all
-    ctx.to_research = {"n05"}   # the lead also names n04, which a redo would wipe
-    call(tools.research_topics, ctx, topics=[{"node_id": "n04", "focus": "x"}, {"node_id": "n05", "focus": "y"}])
-    assert ran == [["n05"]]
 
 
 @pytest.mark.parametrize("topics", [[], [{"node_id": "n1", "focus": "an id not in the map"}]])

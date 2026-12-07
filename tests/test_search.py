@@ -129,7 +129,7 @@ def test_youtube_check_gives_each_videos_state_and_leaves_out_one_that_is_gone(c
     ids = [item["id"]["videoId"] for item in YOUTUBE["search"]["items"]] + ["aaaaaaaaaaa"]
     videos = asyncio.run(search.youtube_check(ids))
     assert len(videos) == 10 and "aaaaaaaaaaa" not in videos
-    assert videos["fakeVideo01"].seconds == 20 * 60 + 33 and videos["fakeVideo01"].usable
+    assert videos["fakeVideo01"].usable
     assert videos["fakeVideo01"].title.startswith("Gradient descent")
 
 

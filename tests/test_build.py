@@ -48,7 +48,7 @@ def quiet_services(monkeypatch, tmp_path):
         return [Result("youtube.com", "video", f"https://www.youtube.com/watch?v={video(query)}", query, "x")]
 
     async def check(ids):
-        return {i: Video(usable=True, seconds=300, title=f"Video {i}", description="x") for i in ids}
+        return {i: Video(usable=True, title=f"Video {i}", description="x") for i in ids}
 
     async def courses(query):
         return [Result("learn.mit.edu", "course", f"https://learn.mit.edu/c/{query.replace(' ', '-')}", query, "")]

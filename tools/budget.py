@@ -60,8 +60,8 @@ class Keeper:
         return None
 
     async def snapshot(self) -> dict:
-        """The Quotas meters: this job's Tavily credits and YouTube searches, and the month's and day's totals (None
-        for a total that couldn't be read).
+        """The Quotas meters: the month's Tavily credits and the day's YouTube searches (None for one that couldn't be
+        read).
         """
         try:
             youtube = await youtube_today()
@@ -71,8 +71,7 @@ class Keeper:
             tavily = await tavily_month()
         except Exception:   # the stored counts couldn't be read or saved
             tavily = None
-        return {"tavily_credits": self.used["tavily_credits"], "tavily_month": tavily,
-                "youtube_searches": self.used["youtube_searches"], "youtube_today": youtube}
+        return {"tavily_month": tavily, "youtube_today": youtube}
 
 
 def today() -> str:

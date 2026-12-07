@@ -606,7 +606,7 @@ const io = (title, text, cls = "") => text ? `<div class="io ${cls}"><b>${title}
 const rowIo = (r) => io("Error", r.error, "fail") + io("Sent", r.input) + io("Gave back", r.output);
 // One timeline group (a chat turn or a build): a header with its time so far, an axis, and one row per agent run or tool call.
 // Every lane runs to the panel's edge; the row's tooltip and details give the exact times.
-function section(key, title, rows, { now = runEnd(rows), open = true } = {}) {
+function section(key, title, rows, { now, open }) {
   const span = Math.max(now, 1);
   const axis = now <= 0 ? "" : `<div class="tl-axis"><div></div><div class="ticks">${[0, 0.5, 1].map((f) => `<span style="left:${f * 100}%">${Math.round(span * f)} s</span>`).join("")}</div></div>`;
   const body = rows.map((r, idx) => [r, idx]).filter(([r]) => r.from <= now).map(([r, idx]) => {
@@ -685,8 +685,7 @@ $("activity").addEventListener("keydown", (e) => {
 // Every message is the same block: a colored bar and no background. Mapper and its cards on the left, you on the right.
 // The chat is a list of messages in state; sending appends to it and to the page, so earlier messages never re-render.
 const msg = ({ who, body, cls = "" }) => `<div class="msg ${cls}"><div class="who">${who}</div><div class="body">${body}</div></div>`;
-// A card in the chat waits for you to press one of its buttons; the Chat rail shows it.
-let cardWaiting = false;
+let cards = [];   // every card shown, by number: the server's card, plus used ("Approved.", "Applied." or "Dismissed."); one not used yet waits, and the Chat rail shows it
 let replying = false;   // the mapper is answering (the page sets it): the composer waits, and Send becomes Stop
 const busy = () => replying || state === "build";   // nothing else starts while the mapper replies or a map builds
 function renderChat() {
@@ -738,7 +737,7 @@ $("seg").addEventListener("click", (e) => {
    ========================================================================= */
 const num = (key, label, def, min, max, step, unit = "") => ({ kind: "num", key, label, def, min, max, step, unit });
 const range = (key, label, def, min, max, step, unit, help) => ({ kind: "range", key, label, def, min, max, step, unit, help });
-const seg = (key, label, options, def, { help = "", inline = false } = {}) => ({ kind: "seg", key, label, options, def, help, inline });   // inline: label and choices on one line
+const seg = (key, label, options, def, { inline = false } = {}) => ({ kind: "seg", key, label, options, def, help: "", inline });   // inline: label and choices on one line
 const toggle = (key, label, help, def = false) => ({ kind: "toggle", key, label, help, def });
 const MODELS = [["Flash", "flash", "Stronger; costs more"], ["Flash-Lite", "flash-lite", "The default: cheaper and faster"]];   // [name, value, tooltip]
 // Scope is a preset: it sets the topic count and the per-build source budgets (1 search per topic, 2 Tavily credits per topic).
@@ -820,7 +819,7 @@ $("settingsGrid").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-k]"); if (!b || b.disabled) return;
   const k = b.dataset.k, r = ROWS[k];
   if (r.kind === "toggle") toggleSetting(k);
-  else if (r.kind === "seg") { VAL[k] = r.options.find(([, v]) => String(v) === b.dataset.val)[1]; if (k === "theme") setTheme(VAL.theme); if (k === "scope") Object.assign(VAL, scopeValues(VAL.scope)); }
+  else if (r.kind === "seg") { VAL[k] = r.options.find(([, v]) => String(v) === b.dataset.val)[1]; if (k === "theme") applyTheme(); if (k === "scope") Object.assign(VAL, scopeValues(VAL.scope)); }
   else VAL[k] = clamp(k, VAL[k] + b.dataset.d * r.step);
   syncSettings();
 });
@@ -838,19 +837,19 @@ $("settingsGrid").addEventListener("input", (e) => {   // the slider updates liv
   if (!e.target.matches(".range input")) return;
   const k = e.target.dataset.k; VAL[k] = clamp(k, e.target.value); syncSettings(); if (k === "glass") applyGlass();
 });
-// Reset puts back the defaults of what can change right now (leaving Testing mode first, so its values unlock).
-// Every value you can change now back to its default (Settings' Reset to defaults, and the New chat dialog's Reset settings).
+// Every value you can change now back to its default, leaving Testing mode first so its values unlock (Settings' Reset to
+// defaults, and the New chat dialog's Reset settings).
 function resetToDefaults() {
   if (VAL.testing && !buildLocked("Mode")) toggleSetting("testing");
   const d = defaults();
   for (const r of Object.values(ROWS)) if (!rowLock(r) && !buildLocked(r.group)) VAL[r.key] = d[r.key];
-  setTheme(VAL.theme); applyGlass(); syncSettings();
+  applyTheme(); applyGlass(); syncSettings();
 }
 $("resetSettings").onclick = resetToDefaults;
 $("doneSettings").onclick = () => toggleDrop(null);   // changes apply as you make them
 lessGlass.addEventListener("change", syncSettings);
 // Dark (Onyx) by default; Settings > Appearance switches to Light (Pearl) and sets the glass.
-function setTheme(t) { VAL.theme = t; document.documentElement.dataset.theme = VAL.theme; dots.theme(); }
+function applyTheme() { document.documentElement.dataset.theme = VAL.theme; dots.theme(); }
 function applyGlass() { document.documentElement.style.setProperty("--glass-user", VAL.glass / 100); }
 
 /* =========================================================================
@@ -904,6 +903,7 @@ const auto = { act: false, chat: false };   // columns that autoFit collapsed; o
 function setPanel(k, show) { cols.classList.toggle("no-" + k, !show); renderRails(); if (show) clampCols(); }
 // What a collapsed rail tells you: a pending change in the chat; a running, finished or idle build (its meter shows research progress).
 function renderRails() {
+  const cardWaiting = cards.some((c) => !c.used);
   $("chatInd").className = "dot" + (cardWaiting ? " new" : "");
   const chatRail = $("chatCol").querySelector(".rail"); chatRail.dataset.tip = cardWaiting ? "Open chat. A card is waiting for you" : "Open chat"; chatRail.setAttribute("aria-label", chatRail.dataset.tip);
   $("actInd").className = "dot" + (state === "build" ? " live" : state === "map" ? " ok" : "");

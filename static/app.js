@@ -9,7 +9,6 @@
 const STORE = "mapper:";   // local storage: mapper:current names the open map (its graph_id, or "new" before there is one)
 const GREETING = { who: "Mapper", body: "Hi. Pick a path or tell me a subject, and any topics you want included." };
 let said = [];     // the chat as POST /chat takes it: { role, text, asks_question, cards }
-let cards = [];    // every card shown, by number: the server's card, plus used ("Approved.", "Applied." or "Dismissed.")
 let turn = null;   // the turn running now, once POST /chat has answered: { job, source, clock, reply (its message's index) }
 let build = null;  // the build running now, once POST /build has answered: { job, source, clock }
 // False after a saved map failed to reopen: it stays saved, for the next visit to try again, so nothing is saved while
@@ -32,11 +31,11 @@ async function problem(res) {
 }
 
 /* ---- keeping the map and the chat */
-const slot = () => STORE + (plan ? plan.graph_id : "new");
 function save() {
   if (!canSave && !plan) return;
-  localStorage.setItem(slot(), JSON.stringify({ plan, said, chat, cards }));
-  localStorage.setItem(STORE + "current", plan ? plan.graph_id : "new");
+  const id = plan ? plan.graph_id : "new";
+  localStorage.setItem(STORE + id, JSON.stringify({ plan, said, chat, cards }));
+  localStorage.setItem(STORE + "current", id);
 }
 // Open a plan file (its text): POST /check checks it and refreshes YouTube items older than 30 days. The toast says done
 // (what opened, if anything) and /check's note (videos it removed, or a recheck that failed).
@@ -54,7 +53,7 @@ function show() {
   renderSub(); measureCols(); fit(); renderChat(); refresh(); renderActivity(); renderRails(); renderToolbar(); syncSettings();
 }
 async function start() {
-  dots.size(); buildSettings(); setTheme(VAL.theme); applyGlass();
+  dots.size(); buildSettings(); applyTheme(); applyGlass();
   const saved = JSON.parse(localStorage.getItem(STORE + (localStorage.getItem(STORE + "current") || "new")));
   if (saved) { said = saved.said; chat = saved.chat; cards = saved.cards; }
   if (!chat.length) chat = [GREETING];
@@ -63,7 +62,6 @@ async function start() {
   document.body.inert = false;
   canSave = !saved?.plan || plan !== null;
   state = plan ? "map" : "start";
-  cardWaiting = cards.some((c) => !c.used);
   autoFit(); show(); drawLogo();
   readUsage(); showExamples();
   setInterval(() => { if (document.visibilityState === "visible") readUsage(); }, USAGE_MS);   // Tavily's count moves late
@@ -128,7 +126,6 @@ function listen(job, message) {
 function finish(run) {
   turn.source.close(); clearInterval(turn.clock); turn = null;
   run.ended = true; run.now = runEnd(run.rows); replying = false;
-  cardWaiting = cards.some((c) => !c.used);
   renderChat(); renderActivity(); renderRails(); save(); readUsage();
 }
 $("composerForm").addEventListener("submit", (e) => {
@@ -220,7 +217,6 @@ async function useCard(k) {
 }
 function afterCard() {
   chat.forEach((m, i) => { if (m.cards) setMsg(i, replyBody(m)); });
-  cardWaiting = cards.some((c) => !c.used);
   show(); save();
 }
 $("chat").addEventListener("click", (e) => {
@@ -310,7 +306,6 @@ function afterBuild(b) {
   if (b.card) { cards.push(b.card); m.cards.push(cards.length - 1); }
   addMsg({ ...m, body: replyBody(m) });
   said.push({ role: "mapper", text: b.message, asks_question: false, cards: b.cards });
-  cardWaiting = cards.some((c) => !c.used);
 }
 
 /* ---- Upload and Examples: a map opens with the chat this browser kept for it, or a new chat */
@@ -320,7 +315,7 @@ async function openMap(text, done) {
   save();   // the map that was open keeps its chat
   const kept = JSON.parse(localStorage.getItem(STORE + opening.graph_id));
   said = kept ? kept.said : []; chat = kept ? kept.chat : [GREETING]; cards = kept ? kept.cards : [];
-  plan = opening; state = "map"; sel = null; runs = []; cardWaiting = cards.some((c) => !c.used);
+  plan = opening; state = "map"; sel = null; runs = [];
   show(); save();
 }
 $("uploadBtn").onclick = () => { if (!busy()) $("uploadInput").click(); };
@@ -367,7 +362,7 @@ $("newChat").onclick = () => {
   d.querySelector("#ncGo").onclick = () => {
     close(); save();   // the map keeps its progress under its graph_id
     canSave = true;
-    plan = null; state = "start"; sel = null; said = []; cards = []; runs = []; chat = [GREETING]; cardWaiting = false;
+    plan = null; state = "start"; sel = null; said = []; cards = []; runs = []; chat = [GREETING];
     back = 0;
     show(); save();
   };
