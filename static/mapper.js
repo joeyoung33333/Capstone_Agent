@@ -1,0 +1,955 @@
+/* Mapper's shared page code, loaded by documentation/ui_design.html (and index.html from step 12) as a classic
+   script, before the page's own script. It draws from data the page defines, which its functions read when called,
+   never while loading. That data still has the UI design's demo shapes: the topics T and progress P; the build's run
+   TRACE, with its clock BUILD_NOW[step] and TOTAL; the chat runs CHAT0, CHAT1 and chatRun(); QUIZ, READS, VIDEOS,
+   CHANNELS and ABOUT for a topic's quiz and resources; SOURCES, QUOTAS and PATHS. Steps 12, 14 and 15 move the map,
+   the activity and the topic pane to the plan's own shape. Each page runs its own flow: the UI design's demo (states,
+   the change card, test replies, Examples, Upload and Download) lives in documentation/ui_design.html. */
+
+/* =========================================================================
+   Constants
+   ========================================================================= */
+const LABEL = { not_started: "Not started", in_progress: "In progress", completed: "Completed", researching: "Researching", flagged: "Flagged for a redo" };
+const STATUSES = ["not_started", "in_progress", "completed"];
+
+// Agents graph boxes (viewBox units) and tooltips (they read the current settings); the wires are computed from the boxes.
+const AG = { w: 296, h: 204, box: 24 };
+const AGENTS = [
+  { id: "you", k: "you", label: "You", x: 107, y: 4, w: 70, tip: () => "You: type the subject, answer questions, and press Approve or Apply." },
+  { id: "mapper", k: "mapper", label: "Mapper", x: 102, y: 44, w: 80, tip: () => `Mapper: agrees on the syllabus with you, then proposes changes. Tools: search_syllabi, propose_syllabus, propose_changes, propose_settings, read_plan. ${VAL.mapper_s} s per reply (${VAL.mapper_search_s} s before there is a map).` },
+  { id: "lead", k: "lead", label: "Lead", x: 107, y: 84, w: 70, tip: () => `Lead: writes each topic's focus and calls research_topics, which splits the topics among the researchers; rewrites the focuses for a redo. ${VAL.lead_s} s.` },
+  { id: "r1", k: "res", label: "Researcher 1", x: 4, y: 128, w: 82, tip: () => `Researcher 1: searches its topics (articles, videos, courses, papers), keeps up to ${VAL.resources} resources each and writes the quizzes. ${VAL.researcher_s} s.` },
+  { id: "r2", k: "res", label: "Researcher 2", x: 101, y: 128, w: 82, tip: () => "Researcher 2: the same as Researcher 1, for the second group of topics." },
+  { id: "r3", k: "res", label: "Researcher 3", x: 198, y: 128, w: 82, tip: () => "Researcher 3: the same as Researcher 1, for the third group of topics." },
+  { id: "judge", k: "judge", label: "Judge", x: 107, y: 176, w: 70, tip: () => `Judge: reviews relevance, safety and quiz answers, and the report of Python's format check; flagged topics go back to the lead. ${VAL.judge_s} s.` }];
+const colorOf = (id) => AGENTS.find((a) => a.id === id).k;
+
+// Run timeline rows: the single source for the timeline, the agents graph and each topic's research state.
+// Times count from the start of each run; your turns are moments (to = from); the current one has no end.
+// topics: what a researcher's first run covers; flags: a topic the judge sent back; redo: the topic a run redoes.
+const row = (d, kind, id, label, from, to, detail, more = {}) => ({ d, kind, id, label, from, to, detail, ...more });
+const runEnd = (rows) => Math.max(...rows.map((r) => r.to ?? r.from));
+const TOAST_MS = 3500;
+const PANE_COVERS = 0.6;   // above this share of the map, the pane covers it and the view doesn't shift
+
+/* =========================================================================
+   Helpers
+   ========================================================================= */
+const $ = (id) => document.getElementById(id);
+// Read a length token in px. A hidden element resolves it, so derived tokens (calc, var) work too.
+const ruler = document.body.appendChild(Object.assign(document.createElement("div"), { hidden: true }));
+const css = (name) => { ruler.style.width = `var(${name})`; return parseFloat(getComputedStyle(ruler).width); };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);   // data goes into HTML escaped
+const icon = (name, cls = "") => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const middle = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const motion = matchMedia("(prefers-reduced-motion: reduce)"), lessGlass = matchMedia("(prefers-reduced-transparency: reduce)");
+// One drag helper (pane, gutters, graph): reports movement of this pointer until it is released, cancelled or loses capture.
+// While anything is being dragged, re-renders wait (see refresh), so a build update never cuts a drag short.
+const DRAG_ENDS = ["pointerup", "pointercancel", "lostpointercapture"];
+let dragging = 0, refreshWaiting = false;
+function drag(handle, e, onMove, onEnd) {
+  const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, mine = (ev) => ev.pointerId === id;
+  handle.setPointerCapture(id); dragging++;
+  const move = (ev) => { if (mine(ev)) onMove(ev.clientX - x0, ev.clientY - y0, ev); };
+  const end = (ev) => {
+    if (!mine(ev)) return;
+    handle.removeEventListener("pointermove", move); DRAG_ENDS.forEach((t) => handle.removeEventListener(t, end));
+    dragging--; onEnd(ev); if (!dragging && refreshWaiting) refresh();
+  };
+  handle.addEventListener("pointermove", move); DRAG_ENDS.forEach((t) => handle.addEventListener(t, end));
+}
+// Re-rendering replaces elements, so every re-rendered control carries a stable data-key (summaries use their details' data-open).
+// Remember which one had focus, and where the caret was in a text field; afterwards focus its replacement, or the first fallback that exists.
+function focusKey(root) {
+  const a = document.activeElement;
+  if (!a || !root.contains(a)) return null;
+  const sel = a.tagName === "SUMMARY" ? `details[data-open="${a.parentElement.dataset.open}"] > summary` : a.id ? "#" + a.id : a.dataset.key ? `[data-key="${a.dataset.key}"]` : null;
+  return sel && { sel, caret: typeof a.selectionStart === "number" ? [a.selectionStart, a.selectionEnd] : null };   // only text fields have a caret (a checkbox's is null)
+}
+function refocus(root, key, ...fallbacks) {
+  if (!key) return;
+  const el = [key.sel, ...fallbacks].map((f) => root.querySelector(f)).find(Boolean);
+  el?.focus({ preventScroll: true });
+  if (key.caret && typeof el?.selectionStart === "number") el.setSelectionRange(...key.caret);
+}
+const ms = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));   // read a time token in ms
+let toastTimer = 0;
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), TOAST_MS); }
+
+/* =========================================================================
+   State
+   ========================================================================= */
+// Graph geometry (SVG units): node size and its insides, the layout grid, and how links curve.
+const W = 188, H = 52, NODE = { pad: 12, nameY: 21, noteY: 40, trackY: 32, bar: 18, barGap: 4, check: 8 };
+const GRID = { gapX: 24, rowH: 96, top: 28, slim: 24, curve: 30, arrowGap: 3 };
+const ZOOM = { min: 0.45, max: 2, fit: 0.7 };   // zoom range; fit never shrinks text below 70%
+let state = "start", view = "graph", sel = null;
+let pos = [], home = [], via = {}, levels = 0, zoom = { x: 0, y: 0, k: 1 }, nudge = 0;   // via: waypoints for links that skip a level; nudge: see keepVisible
+let paneBox = null;   // the spot and size the user chose for the floating pane (null = the CSS default); what is drawn is clamped to the map
+let P = [];   // progress per topic: { done, hidden: [bool per video], read, readHidden: [bool per reading], quiz: score or null, known, notes }
+const openState = {}, seen = new Set();   // which Activity sections, timeline groups and rows are open; which timeline rows have been shown
+const filtered = new Set();   // filter values switched off: a status ("completed"), a kind ("video", "read") or a source ("YouTube")
+let chat = [];   // the chat's messages ({ who, body, cls, card })
+
+/* =========================================================================
+   Background dots on a canvas, so they can celebrate progress. Each level is bigger than the last:
+   1 a checked video, 2 a finished quiz, 3 a completed topic, 4 the whole map. Waves start at the middle of the map
+   and only brighten (from --dots toward --dots-hot) and enlarge the dots, in their own color.
+   ========================================================================= */
+// rings: waves; gap: ms between waves; speed: px/s; width, reach, lift: px; life: ms; grow: extra dot size at full glow.
+const FX = [null,
+  { rings: 1, gap: 0, speed: 300, width: 22, reach: 160, life: 800, lift: 2, grow: 1.2 },
+  { rings: 2, gap: 180, speed: 420, width: 32, reach: 360, life: 1200, lift: 4, grow: 1.6 },
+  { rings: 3, gap: 220, speed: 600, width: 46, reach: 900, life: 1800, lift: 6, grow: 1.6 },
+  { rings: 4, gap: 320, speed: 700, width: 70, reach: 4000, life: 3600, lift: 9, grow: 1.5, shimmer: 0.3 }];
+const FX_BOOST = 1.6;   // how quickly a dot reaches full glow inside a wave
+const dots = (() => {
+  const cv = $("dots"), ctx = cv.getContext("2d");
+  let w = 0, h = 0, dpr = 1, look = null, live = [], raf = 0, frozen = null;
+  const now = () => frozen ?? performance.now();
+  const active = (t) => live.filter((e) => t - e.t0 < FX[e.level].life);
+  const rgba = (c) => { ctx.fillStyle = "#000"; ctx.fillStyle = c; const v = ctx.fillStyle;   // let the canvas normalise any CSS color
+    return v[0] === "#" ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)).concat(1) : v.match(/[\d.]+/g).map(Number).concat(1).slice(0, 4); };
+  function theme() {
+    const read = (n) => rgba(getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+    look = { gap: css("--dot-gap"), r: css("--dot-size"), calm: read("--dots"), hot: read("--dots-hot") };
+    draw();
+  }
+  function size() { dpr = devicePixelRatio || 1; w = cv.clientWidth; h = cv.clientHeight; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); draw(); }
+  // The strongest wave at (x, y) decides the dot: glow g, extra size s, and a push (px, py) away from its origin.
+  function touch(x, y, t) {
+    let g = 0, s = 0, px = 0, py = 0;
+    for (const e of live) {
+      const c = FX[e.level], age = t - e.t0, dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy) || 1;
+      if (d > c.reach) continue;
+      const fade = (1 - age / c.life) * (1 - d / c.reach) ** 0.6;
+      for (let k = 0; k < c.rings; k++) {
+        const r = (c.speed * (age - k * c.gap)) / 1000; if (r <= 0) continue;
+        const v = Math.min(1, FX_BOOST * Math.exp(-(((d - r) / c.width) ** 2)) * fade);
+        if (v > g) { g = v; s = v * c.grow; px = (dx / d) * c.lift * v; py = (dy / d) * c.lift * v; }
+      }
+      if (c.shimmer) {   // the whole field brightens in a slow diagonal wave
+        const v = c.shimmer * Math.sin(Math.PI * Math.min(1, age / c.life)) * (0.5 + 0.5 * Math.sin(x / 90 + y / 130 - age / 260));
+        if (v > g) { g = v; s = v; }
+      }
+    }
+    return [g, s, px, py];
+  }
+  function draw() {
+    if (!look || !w) return;
+    const t = now(), { gap, r, calm: c0, hot } = look, calm = new Path2D(), mix = (g) => `rgba(${c0.map((v, k) => v + (hot[k] - v) * g).join(",")})`;
+    live = active(t);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    for (let y = gap / 2; y < h; y += gap) for (let x = gap / 2; x < w; x += gap) {
+      const [g, s, px, py] = live.length ? touch(x, y, t) : [0, 0, 0, 0];
+      if (g < 0.02) { calm.moveTo(x + r, y); calm.arc(x, y, r, 0, 2 * Math.PI); continue; }
+      ctx.fillStyle = mix(g);
+      ctx.beginPath(); ctx.arc(x + px, y + py, r * (1 + s), 0, 2 * Math.PI); ctx.fill();
+    }
+    ctx.fillStyle = mix(0); ctx.fill(calm);
+  }
+  function tick() { draw(); raf = live.length ? requestAnimationFrame(tick) : 0; }
+  return {
+    theme, size, live: () => active(now()).map((e) => e.level),
+    burst(level) {
+      if (!VAL.fx || motion.matches) return false;
+      if (frozen !== null) { frozen = null; live = []; }   // leaving a screenshot still
+      const [x, y] = middle($("centerCol"));
+      live.push({ level, x, y, t0: now() }); if (!raf) raf = requestAnimationFrame(tick); return true;
+    },
+    // One still frame for screenshots: a level, ms after it started.
+    still(level, ms) { const [x, y] = middle($("centerCol")); frozen = 1e6; live = [{ level, x, y, t0: frozen - ms }]; draw(); },
+  };
+})();
+
+/* =========================================================================
+   Progress and research state
+   A topic is completed when every visible video is checked and the quiz has been taken (any score), or when it is marked known.
+   It is in progress once any visible video or article is checked, or the quiz taken: articles start a topic but never complete it.
+   ========================================================================= */
+const videos = (i) => P[i].done.map((done, k) => ({ k, done })).filter(({ k }) => !P[i].hidden[k]);   // the videos still shown
+function statusOf(i) {
+  const p = P[i], v = videos(i);
+  if (p.known || (v.every((x) => x.done) && p.quiz !== null)) return "completed";
+  const readOne = p.read.some((r, k) => r && !p.readHidden[k]);
+  return v.some((x) => x.done) || readOne || p.quiz !== null ? "in_progress" : "not_started";
+}
+function leftText(i) {
+  const p = P[i], left = videos(i).filter((x) => !x.done).length, parts = [];
+  if (p.known) return "Marked as already known";
+  if (left) parts.push(`${left} video${left > 1 ? "s" : ""}`);
+  if (p.quiz === null) parts.push("the quiz");
+  return parts.length ? "Left: " + parts.join(" and ") : "All done";
+}
+// Where the build is (seconds since Approve): the end of the demo while building, after everything on the map, before anything at the start.
+const buildNow = () => ({ start: -1, build: BUILD_NOW[step], map: Infinity })[state];
+const agentRows = (id) => TRACE.filter((r) => r.kind === "agent" && r.id === id);
+const ownRows = (id) => TRACE.filter((r) => r.id === id);   // an agent's turns and its tool calls
+const runningAt = (r, t) => r.from <= t && t < r.to;
+// Each topic's research state, read from the trace: researching until its researcher saves it, flagged once the judge sends it back,
+// researching again while it is redone.
+function research(i) {
+  const t = buildNow(), redo = TRACE.find((r) => r.redo === i), flag = TRACE.find((r) => r.flags === i);
+  if (redo && runningAt(redo, t)) return "researching";
+  if (flag && flag.to <= t && !(redo && redo.from <= t)) return "flagged";
+  return TRACE.some((r) => r.topics?.includes(i) && r.to <= t) ? "ready" : "researching";
+}
+const readyCount = () => T.filter((_, i) => research(i) === "ready").length;
+// Each agent's state, also read from the trace (n not run yet, r running, w waiting on its tool call, d done), plus the lines that depend on more than one agent.
+// An agent runs only during its own turns: the lead waits while research_topics runs, and the researchers are the ones running.
+function agentStates() {
+  const t = buildNow(), run = chatRun(), open = (r) => r.to === null, S = { waitsOn: {} };
+  S.you = run.some((r) => r.kind === "user" && open(r)) ? "r" : "d";   // your turn while the last chat row waits on you
+  S.mapper = run.some((r) => r.id === "mapper" && open(r)) ? "r" : run.some((r) => r.id === "mapper") ? "d" : "n";
+  for (const id of ["lead", "r1", "r2", "r3", "judge"]) {
+    const call = ownRows(id).find((r) => r.kind === "tool" && runningAt(r, t));
+    if (call) S.waitsOn[id] = call.label;
+    S[id] = agentRows(id).some((r) => runningAt(r, t)) ? "r" : call ? "w" : ownRows(id).some((r) => r.to <= t) ? "d" : "n";
+  }
+  const judges = agentRows("judge"), judging = judges.some((r) => runningAt(r, t)), ended = judges.filter((r) => r.to <= t).map((r) => r.to);
+  const lastJudged = Math.max(-Infinity, ...ended), firstJudged = Math.min(Infinity, ...ended);
+  // A researcher's line into the judge moves only while the judge checks work that researcher finished since the last check.
+  S.toJudge = ["r1", "r2", "r3"].map((id) => { const done = Math.max(-Infinity, ...agentRows(id).filter((r) => r.to <= t).map((r) => r.to));
+    return !judges.some((r) => r.from <= t) ? "n" : judging && done > lastJudged ? "r" : "d"; });
+  // The redo loop moves while the lead rewrites a focus after a check, and stays solid once a redo has happened.
+  const redoTurns = agentRows("lead").filter((r) => r.from >= firstJudged);
+  S.loop = redoTurns.some((r) => runningAt(r, t)) ? "r" : redoTurns.some((r) => r.from <= t) ? "d" : "n";
+  return S;
+}
+// What a topic shows everywhere (node, row, pane, header, filters): its research state while it is being built, otherwise its progress.
+const shownState = (i) => { const r = research(i); return r === "ready" ? statusOf(i) : r; };
+// Filters: a topic shows unless its status is switched off; resources show unless their kind or source is.
+const shownTopic = (i) => !filtered.has(shownState(i));
+const shown = (kind, source) => !filtered.has(kind) && !filtered.has(source);
+
+/* =========================================================================
+   Graph
+   ========================================================================= */
+// Rows by prerequisite depth, each row centered on 0; fit() places the whole graph in view.
+// A link that skips a level gets a slim stand-in in each row it crosses, so it runs between topics, never behind one.
+function layout() {
+  const depth = [], { gapX, rowH, top, slim } = GRID, x = {};
+  const level = (i) => (depth[i] ??= T[i][1].length ? 1 + Math.max(...T[i][1].map(level)) : 0);
+  T.forEach((_, i) => level(i));
+  levels = Math.max(...depth) + 1;
+  const rows = Array.from({ length: levels }, () => []);
+  T.forEach((_, i) => rows[depth[i]].push({ id: "n" + i, i }));
+  T.forEach(([, ps], b) => ps.forEach((a) => { for (let l = depth[a] + 1; l < depth[b]; l++) rows[l].push({ id: `${a}-${b}@${l}`, a, b, l }); }));
+  const above = (a, b, l) => x[depth[a] === l - 1 ? "n" + a : `${a}-${b}@${l - 1}`];   // where link a→b sits in the row above l
+  const anchor = (it, l) => it.i !== undefined ? avg(T[it.i][1].map((a) => above(a, it.i, l))) : above(it.a, it.b, l);
+  pos = []; via = {};
+  rows.forEach((r, l) => {
+    if (l) r.sort((p, q) => anchor(p, l) - anchor(q, l));
+    const width = r.reduce((sum, it) => sum + (it.i !== undefined ? W : slim), 0) + (r.length - 1) * gapX;
+    let cur = -width / 2;
+    for (const it of r) {
+      const w = it.i !== undefined ? W : slim; x[it.id] = cur + w / 2; cur += w + gapX;
+      if (it.i !== undefined) pos[it.i] = [x[it.id], top + l * rowH];
+      else (via[`${it.a}-${it.b}`] ??= []).push([x[it.id], top + l * rowH]);
+    }
+  });
+  home = pos.map((p) => [...p]);
+}
+const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+// A topic's status as a class, shared by its node and its table row (researching and flagged are research states, the rest progress).
+const stateClass = (st) => (STATUSES.includes(st) ? "st-" : "") + st;
+const pill = (st) => `<span class="pill ${st}">${LABEL[st]}</span>`;
+const trackTok = () => ({ step: css("--step-h"), diamond: css("--diamond") * 0.8, gap: css("--ring-gap") });   // read once per render
+// A topic's track, drawn the same in its node and its table row: a bar per shown video and a turned square for the quiz.
+// end is where the square's right tip is (the score goes after it).
+function track(i, x, y, { step, diamond }) {
+  const p = P[i], v = videos(i), { bar, barGap } = NODE, half = diamond * Math.SQRT1_2, qx = x + v.length * (bar + barGap) + half, qy = y + step / 2;   // the square's left tip sits one barGap after the last bar
+  return { end: qx + half, svg: v.map(({ done }, j) => `<rect class="tk${done || p.known ? " on" : ""}" x="${x + j * (bar + barGap)}" y="${y}" width="${bar}" height="${step}"/>`).join("") +
+    `<rect class="tk${p.quiz !== null || p.known ? " on" : ""}" x="${qx - diamond / 2}" y="${qy - diamond / 2}" width="${diamond}" height="${diamond}" transform="rotate(45 ${qx} ${qy})"/>` };
+}
+const score = (i) => (P[i].quiz === null ? "" : Math.round(P[i].quiz * 100) + "%");
+// A topic's tooltip, on its node and its table row: its state and what is left.
+const topicTip = (i) => { const st = shownState(i); return STATUSES.includes(st) ? `${LABEL[st]}. ${leftText(i)}` : st === "researching" ? "Being researched now" : "Flagged by the judge, waiting for a redo"; };
+// A node: its name, then either its research state or its track and quiz score; a check once it is completed.
+function nodeSvg(i, tok) {
+  const st = shownState(i), name = esc(T[i][0]), { pad, nameY, noteY, trackY, barGap, check } = NODE, gap = tok.gap;
+  let s = `<g class="node ${stateClass(st)}${i === sel ? " sel" : ""}${shownTopic(i) ? "" : " dim"}" data-i="${i}" data-key="node:${i}" tabindex="0" role="button" aria-label="${name}, ${LABEL[st]}" data-tip="${esc(topicTip(i))}">
+    <rect class="ring" x="${-gap}" y="${-gap}" width="${W + 2 * gap}" height="${H + 2 * gap}"/><rect class="box" width="${W}" height="${H}"/><text class="name" x="${pad}" y="${nameY}">${name}</text>`;
+  if (!STATUSES.includes(st)) return s + `<text class="note" x="${pad}" y="${noteY}">${LABEL[st]}</text></g>`;
+  const t = track(i, pad, trackY, tok);
+  s += t.svg + (score(i) && `<text class="note" x="${t.end + 2 * barGap}" y="${noteY}">${score(i)}</text>`);
+  if (st === "completed") s += `<circle class="ck" cx="${W - pad - check / 2}" cy="${nameY - check / 2}" r="${check}"/><use class="ckmark" href="#i-check" x="${W - pad - check * 1.25}" y="${nameY - check * 1.25}" width="${check * 1.5}" height="${check * 1.5}"/>`;
+  return s + "</g>";
+}
+// The table's Progress cell: the node's track and score. Before a topic has a track, a line marks where it will be,
+// drawn like the node's outline: moving dashes while it is researched, still dashes while it waits for a redo.
+function trackCell(i, st, tok) {   // the cell is tall enough for the turned square, with the bars centered
+  const h = 2 * Math.ceil(tok.diamond), t = track(i, 0, (h - tok.step) / 2, tok), ready = STATUSES.includes(st);
+  return `<span class="trackcell"><svg class="track" width="${Math.ceil(t.end)}" height="${h}" aria-hidden="true">${ready ? t.svg : `<line class="box" x1="0" y1="${h / 2}" x2="${t.end}" y2="${h / 2}"/>`}</svg>` +
+    `<span class="meta">${ready ? score(i) : ""}</span></span>`;
+}
+// Arrowheads are the same chevron as every other arrow (its shape is read from the icon sprite); a class colors one (an agent's k-, a progress st-).
+const CHEV = document.querySelector("#i-chev path").getAttribute("d");
+const arrowMarker = (id, size, cls = "") => `<marker id="${id}" viewBox="0 0 14 14" refX="9.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="${size}" markerHeight="${size}" orient="auto-start-reverse"><path class="arrowhead ${cls}" d="${CHEV}"/></marker>`;
+function graphSvg() {
+  const lit = ["st-in_progress", "st-completed"];   // links out of these topics take their color
+  let s = `<svg class="graph" id="svg" tabindex="0" aria-label="Map of topics. Arrow keys pan, plus and minus zoom, 0 fits."><defs>${arrowMarker("arr", 18)}${lit.map((c) => arrowMarker("arr-" + c, 18, c)).join("")}</defs><g id="vp">`;
+  T.flatMap(([, ps], i) => ps.map((p) => ({ p, i, c: stateClass(shownState(p)) }))).sort((x, y) => lit.indexOf(x.c) - lit.indexOf(y.c))   // colored links on top
+    .forEach(({ p, i, c }) => (s += `<path class="edge ${c}" data-a="${p}" data-b="${i}" marker-end="url(#arr${lit.includes(c) ? "-" + c : ""})"/>`));
+  const tok = trackTok();
+  T.map((_, i) => i).sort((a, b) => pos[a][1] - pos[b][1] || pos[a][0] - pos[b][0]).forEach((i) => (s += nodeSvg(i, tok)));   // tab order follows the screen
+  return s + "</g></svg>";
+}
+function place() {
+  document.querySelectorAll(".node").forEach((g) => { const [x, y] = pos[g.dataset.i]; g.setAttribute("transform", `translate(${x - W / 2},${y})`); });
+  // A link curves from the bottom of its prerequisite to the top of its topic, running straight through any stand-ins on the way.
+  document.querySelectorAll(".edge").forEach((e) => {
+    const { a, b } = e.dataset, { curve, arrowGap } = GRID, pts = [[pos[a][0], pos[a][1] + H], ...(via[`${a}-${b}`] || []).flatMap(([x, y]) => [[x, y], [x, y + H]]), [pos[b][0], pos[b][1] - arrowGap]];
+    e.setAttribute("d", pts.reduce((d, [x, y], k) => !k ? `M${x} ${y}` : k % 2 ? `${d} C${pts[k - 1][0]} ${pts[k - 1][1] + curve}, ${x} ${y - curve}, ${x} ${y}` : `${d} L${x} ${y}`, ""));
+  });
+  $("vp")?.setAttribute("transform", `translate(${zoom.x},${zoom.y}) scale(${zoom.k})`);
+}
+// Drag a topic to move it, drag the background to pan, scroll or pinch to zoom; Reset layout restores both.
+function wireGraph() {
+  const svg = $("svg"), touches = new Map();
+  let pinch = null;
+  const local = (e) => { const r = svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const zoomAt = (k, x, y, from = zoom) => { k = Math.min(ZOOM.max, Math.max(ZOOM.min, k)); zoom = { k, x: x - (x - from.x) * (k / from.k), y: y - (y - from.y) * (k / from.k) }; place(); };
+  svg.addEventListener("pointerdown", (e) => {
+    touches.set(e.pointerId, local(e));
+    if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), from: { ...zoom }, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; return; }
+    const g = e.target.closest(".node"), i = g && +g.dataset.i, orig = g && [...pos[i]], from = { ...zoom };
+    let moved = false;
+    if (!g) svg.classList.add("panning");
+    drag(svg, e, (dx, dy) => {
+      if (pinch) return;
+      moved ||= Math.hypot(dx, dy) > 3;
+      if (g) pos[i] = [orig[0] + dx / zoom.k, orig[1] + dy / zoom.k]; else { zoom.x = from.x + dx; zoom.y = from.y + dy; }
+      place();
+    }, (ev) => { const wasPinch = !!pinch; lift(ev); svg.classList.remove("panning"); if (g && !moved && !wasPinch && ev.type === "pointerup") openPane(i); });
+  });
+  const lift = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };   // any finger lifted (the second one has no drag of its own)
+  svg.addEventListener("pointerup", lift); svg.addEventListener("pointercancel", lift);
+  svg.addEventListener("pointermove", (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, local(e));
+    if (pinch && touches.size === 2) { const [a, b] = [...touches.values()]; zoomAt((pinch.from.k * Math.hypot(a[0] - b[0], a[1] - b[1])) / pinch.d, pinch.x, pinch.y, pinch.from); }
+  });
+  svg.addEventListener("keydown", (e) => {
+    const g = e.target.closest(".node"), n = css("--s6");
+    const pan = { ArrowLeft: [n, 0], ArrowRight: [-n, 0], ArrowUp: [0, n], ArrowDown: [0, -n] }[e.key];
+    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPane(+g.dataset.i); $("closePane")?.focus(); }
+    else if (pan) { e.preventDefault(); zoom.x += pan[0]; zoom.y += pan[1]; place(); }
+    else if (e.key === "+" || e.key === "=" || e.key === "-") { e.preventDefault(); zoomAt(zoom.k * (e.key === "-" ? 0.9 : 1.1), svg.clientWidth / 2, svg.clientHeight / 2); }
+    else if (e.key === "0") { e.preventDefault(); fit(); place(); }
+  });
+  svg.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(zoom.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.002)), ...local(e)); }, { passive: false });
+}
+// Scale and center the whole graph in the map (never above 100%), leaving room for Reset layout at the bottom.
+function fit() {
+  const c = $("center"), pad = css("--s6"), tools = css("--ctl-h") + 2 * css("--s3"); if (!pos.length) return;
+  const xs = pos.map((p) => p[0]), ys = pos.map((p) => p[1]);
+  const x0 = Math.min(...xs) - W / 2, x1 = Math.max(...xs) + W / 2, y0 = Math.min(...ys), y1 = Math.max(...ys) + H;
+  const k = Math.max(ZOOM.fit, Math.min(1, (c.clientWidth - 2 * pad) / (x1 - x0), (c.clientHeight - 2 * pad - tools) / (y1 - y0)));
+  zoom = { k, x: (c.clientWidth - (x0 + x1) * k) / 2, y: pad - y0 * k }; nudge = 0;
+}
+function resetLayout() { pos = home.map((p) => [...p]); paneBox = null; fit(); refresh(); }
+// When the pane opens at its default spot, shift the view so the chosen topic stays left of it; undo the shift when it closes.
+// No shift when the pane covers most of the map (narrow screens): there is no room beside it.
+function keepVisible() {
+  zoom.x += nudge; nudge = 0;
+  const c = $("center"), pane = $("pane");
+  if (sel === null || !pane || paneBox || view !== "graph" || pane.offsetWidth > c.clientWidth * PANE_COVERS) return;
+  const right = c.clientWidth - pane.offsetWidth - 2 * css("--pane-gap"), x = pos[sel][0] * zoom.k + zoom.x + (W / 2) * zoom.k;
+  if (x > right) { nudge = x - right + css("--s4"); zoom.x -= nudge; }
+}
+
+/* =========================================================================
+   Center: start view, table, topic detail, floating pane
+   ========================================================================= */
+const pathButton = (s, sub, attr) => `<button class="btn wide" ${attr}>${icon("chev")}<span>${esc(s)}</span><span class="meta sub-line">${sub}</span></button>`;
+function startHtml() {
+  return `<div class="start"><h2>What do you want to learn?</h2><p>Choose a path below, ask the mapper in the chat for a custom one, pick one from Examples, or Upload a map you saved.</p>
+    <div class="card"><h4>Try it in three steps</h4><ol>
+      <li>Build a map<span class="meta">Pick a path, answer the mapper, press Approve, and watch the agents fill in the map.</span></li>
+      <li>Learn a topic<span class="meta">Open a topic, check off a video, take its quiz, and see the topic turn green.</span></li>
+      <li>Change and save<span class="meta">Ask the mapper for a change, press Apply, then Download your map and Upload it again.</span></li></ol></div>
+    <div class="paths">${PATHS.map((p) => `<div class="card"><h4>${p.title}</h4>${p.subjects.map((s) => pathButton(s, `${p.topics} topics, about ${p.min} min`,
+      `data-start="${esc(s)}" data-key="start:${esc(s)}" data-tip="Build this map: about ${p.min} min; ${scopeTip(p.topics)}"`)).join("")}</div>`).join("")}</div></div>`;
+}
+// The table lists the topics the filters show; the open one expands in place. When nothing matches, it says so.
+// Each topic is its own row group, classed like its node, so the open topic (its row and its details) is outlined as one, like a selected node.
+function tableHtml() {
+  const tok = trackTok(), rows = T.map(([name], i) => {
+    if (!shownTopic(i)) return "";
+    const st = shownState(i), open = sel === i;
+    return `<tbody class="${stateClass(st)}${open ? " sel" : ""}"><tr data-i="${i}"><td><button class="tname" data-key="row:${i}" aria-expanded="${open}" data-tip="${esc(topicTip(i))}">${icon("chev", "disc")}${esc(name)}</button></td>
+      <td>${trackCell(i, st, tok)}</td><td>${pill(st)}</td></tr>${open ? `<tr class="expand"><td colspan="3"><div class="detail">${topicBody(i)}</div></td></tr>` : ""}</tbody>`;
+  }).join("");
+  return `<div class="tablewrap"><table class="topics"><thead class="solid"><tr><th>Topic</th><th>Progress</th><th>Status</th></tr></thead>${rows ||
+    `<tbody><tr><td colspan="3" class="empty">No topics match the filters. <button class="btn sm" data-key="clear" data-clear data-tip="Turn every filter back on">Show everything</button></td></tr></tbody>`}</table></div>`;
+}
+// The topic's content, shared by the floating pane (graph) and the expanded row (table). While it is being researched, its actions wait.
+function topicBody(i) {
+  const p = P[i], st = shownState(i), ready = STATUSES.includes(st), name = T[i][0], off = ready ? "" : " disabled";
+  const finder = TRACE.filter((x) => x.topics?.includes(i) || x.redo === i).at(-1), unlocks = T.map((t, j) => [t, j]).filter(([t]) => t[1].includes(i));
+  // A resource: a checkbox, a link whose last word keeps its arrow, the source details (they wrap without stray separators), and Hide.
+  const link = (title, domain, key) => { const words = esc(title).split(" "), last = words.pop();
+    return `<a class="link" href="#" data-domain="${domain}" data-key="link:${key}" data-tip="Opens ${domain} in a new tab">${words.join(" ")} <span class="keep">${last}${icon("chev", "sm")}</span></a>`; };
+  const item = (box, title, details, key, done) => `<div class="item">${box}<div class="t${done ? " doneit" : ""}">${link(title, details.at(-1), key)}
+    <span class="src">${details.map((d) => `<span class="meta">${esc(d)}</span>`).join("")}</span></div><button class="btn sm hide" data-h="${key}" data-key="hide:${key}" data-tip="${key[0] === "v" ? "Hide this video. It stops counting toward completion." : "Hide this reading"}"${off}>Hide</button></div>`;
+  const vids = shown("video", "YouTube") ? videos(i).map(({ k, done }) => item(`<input type="checkbox" data-video="${k}" data-key="video:${k}" aria-label="Watched" data-tip="Mark as watched"${done ? " checked" : ""}${off}>`,
+    `${VIDEOS[k][0]} ${name.toLowerCase()}`, [CHANNELS[(i + k) % CHANNELS.length], `${VIDEOS[k][1]} min`, "youtube.com"], "v" + k, done)).join("") : "";
+  const reads = READS.map((rd, k) => p.readHidden[k] || !shown("read", rd.src) ? "" : item(`<input type="checkbox" data-read="${k}" data-key="read:${k}" aria-label="Read" data-tip="Mark as read. Starts the topic; doesn't complete it."${p.read[k] ? " checked" : ""}${off}>`,
+    rd.title.replace("%s", k ? name.toLowerCase() : name), [rd.src, `${rd.min} min read`, rd.domain], "r" + k, p.read[k])).join("");
+  const hiddenN = [...p.hidden, ...p.readHidden].filter(Boolean).length;
+  const chips = (list) => list.map(([t, j]) => `<button class="btn sm" data-go="${j}" data-key="go:${j}" data-tip="Open ${esc(t[0])}">${esc(t[0])}</button>`).join("");
+  const left = !ready ? "Being researched now" : leftText(i) + (shown("video", "YouTube") ? "" : " (videos are filtered out)");
+  return `<div class="tstate wide">${pill(st)}<span>${left}</span></div>
+    <div class="steps wide">${videos(i).map(({ done }) => `<i class="${done || p.known ? "on" : ""}"></i>`).join("")}<b class="${p.quiz !== null || p.known ? "on" : ""}"></b></div>
+    <p class="about wide">${esc(ABOUT[i])}</p>
+    <div>${vids ? `<section><h4>Watch <span class="meta">each video counts toward completion</span></h4>${vids}</section>` : ""}
+      ${reads ? `<section><h4>Read <span class="meta">optional; starts the topic, doesn't complete it</span></h4>${reads}</section>` : ""}
+      ${hiddenN ? `<section><button class="btn sm" id="unhide" data-tip="Show what you hid in this topic"${off}>Show ${hiddenN} hidden</button></section>` : ""}</div>
+    <div><section><h4>Quiz <span class="meta">taking it counts, whatever the score</span></h4>
+        <div class="quizbox inset"><div><b>${p.quiz === null ? "Not taken yet" : "Best score " + Math.round(p.quiz * 100) + "%"}</b>${QUIZ.length} questions</div>
+        <button class="btn primary" id="quizBtn" data-tip="${p.quiz === null ? `${QUIZ.length} questions, one at a time. Any score counts.` : "Your best score is kept"}"${off}>${p.quiz === null ? "Take the quiz" : "Retake"}</button></div></section>
+      <section><h4>Prerequisites</h4><div class="prereq">${chips(T[i][1].map((q) => [T[q], q])) || '<span class="muted">Nothing. A good place to start.</span>'}</div></section>
+      <section><h4>Unlocks</h4><div class="prereq">${chips(unlocks) || '<span class="muted">Nothing after this topic.</span>'}</div></section>
+      <section class="known"><span>Already know this topic?<span class="meta">Marks it completed without the videos or quiz.</span></span>
+        <button class="btn" id="knownBtn" data-tip="${p.known ? "Count this topic's videos and quiz again" : "Mark completed without the videos or quiz"}"${off}>${p.known ? "Undo" : "I know this"}</button></section>
+      <section><h4>Notes</h4><textarea class="notes-box" id="notes-${i}" placeholder="Write your notes here" aria-label="Notes">${esc(p.notes)}</textarea>
+        ${finder ? `<p class="meta credit">Found by ${esc(finder.label.replace(/^\w+: /, ""))}${finder.redo === i ? " in a redo" : ""}, checked by the judge.</p>` : ""}</section></div>`;
+}
+function paneHtml(i) {
+  return `<div class="pane float" id="pane" data-i="${i}" role="dialog" aria-label="${esc(T[i][0])}"><button class="grab" data-key="grab" aria-label="Move the pane with the arrow keys; hold Shift to resize it" data-tip="Drag to move. Arrow keys move it; Shift and arrows resize it."></button>
+    <header class="handle"><h3>${esc(T[i][0])}</h3><button class="btn sq sm solid" id="closePane" aria-label="Close" data-tip="Close (Esc)">${icon("x")}</button></header>
+    <div class="body"><div class="detail">${topicBody(i)}</div></div>${["l", "r", "b", "bl", "br"].map((k) => `<span class="rz ${k}" data-rz="${k}" aria-hidden="true"></span>`).join("")}</div>`;
+}
+function openPane(i) { sel = i; refresh(); }
+// Close the topic and give focus back to its node (graph) or row (table).
+function closePane() { const i = sel; sel = null; refresh(); document.querySelector(`[data-key="node:${i}"], [data-key="row:${i}"]`)?.focus(); }
+
+function renderCenter() {
+  const c = $("center"), key = focusKey(c), tableTop = c.querySelector(".tablewrap")?.scrollTop, paneTop = c.querySelector(`#pane[data-i="${sel}"] .body`)?.scrollTop;
+  $("seg").hidden = $("overall").hidden = state === "start"; $("centerTitle").hidden = state !== "start";
+  if (state === "start") { c.innerHTML = startHtml(); refocus(c, key); return; }
+  c.innerHTML = view === "graph"
+    ? graphSvg() + `<div class="gtools"><button class="btn" id="reset" data-tip="Put the topics back and fit the map to the view">Reset layout</button><span class="meta">Drag topics, pan, or scroll to zoom</span></div>` + (sel === null ? "" : paneHtml(sel))
+    : tableHtml();
+  if (view === "graph") { place(); wireGraph(); $("reset").onclick = resetLayout; }
+  else {
+    if (tableTop) c.querySelector(".tablewrap").scrollTop = tableTop;
+    c.querySelectorAll("tr[data-i]").forEach((r) => (r.onclick = () => { const i = +r.dataset.i; sel = sel === i ? null : i; refresh(); c.querySelector(`[data-key="row:${i}"]`)?.focus(); }));
+  }
+  if (c.querySelector(".detail")) {
+    wirePane(c);
+    if (view === "graph") { wirePaneBox(c); drawPane(); if (paneTop) c.querySelector("#pane .body").scrollTop = paneTop; }
+  }
+  refocus(c, key, "#unhide", "#closePane", `[data-key="row:${sel}"]`);   // when the focused control is gone (e.g. after Hide), the nearest one that stays
+}
+// The pane box the user chose, kept inside the map (limits come from the CSS tokens).
+function clampBox(b) {
+  const c = $("center"), gap = css("--pane-gap"), cw = c.clientWidth, ch = c.clientHeight;
+  const w = Math.min(Math.max(b.w, css("--pane-min-w")), cw - 2 * gap), h = Math.min(Math.max(b.h, css("--pane-min-h")), ch - 2 * gap);
+  return { w, h, x: Math.max(gap, Math.min(b.x, cw - w - gap)), y: Math.max(gap, Math.min(b.y, ch - h - gap)) };
+}
+function drawPane() {
+  const pane = $("pane"); if (!pane || !paneBox) return;
+  const b = clampBox(paneBox);
+  Object.assign(pane.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px", right: "auto", maxWidth: "none", maxHeight: "none" });
+}
+const drawnBox = (pane) => ({ x: pane.offsetLeft, y: pane.offsetTop, w: pane.offsetWidth, h: pane.offsetHeight });
+// Move the pane by its header or grip; resize it from a side or bottom corner; or use the arrow keys on the grip (Shift resizes).
+function wirePaneBox(c) {
+  const pane = c.querySelector("#pane"), gap = css("--pane-gap"), minW = css("--pane-min-w");
+  const start = (h, kind) => h.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".btn")) return;
+    e.preventDefault();
+    const b0 = drawnBox(pane), right = b0.x + b0.w;
+    pane.classList.add(kind === "move" ? "dragging" : "sizing");
+    drag(h, e, (dx, dy) => {
+      const b = { ...b0 };
+      if (kind === "move") { b.x += dx; b.y += dy; }
+      if (kind.includes("l")) { b.x = Math.max(gap, Math.min(b0.x + dx, right - minW)); b.w = right - b.x; }
+      if (kind === "r" || kind === "br") b.w = b0.w + dx;
+      if (kind.includes("b")) b.h = b0.h + dy;
+      paneBox = clampBox(b); drawPane();
+    }, () => pane.classList.remove("dragging", "sizing"));
+  });
+  start(pane.querySelector(".handle"), "move"); start(pane.querySelector(".grab"), "move");
+  pane.querySelectorAll(".rz").forEach((h) => start(h, h.dataset.rz));
+  pane.querySelector(".grab").addEventListener("keydown", (e) => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+    e.preventDefault();
+    const b = drawnBox(pane), n = css("--s4");
+    if (e.shiftKey) { b.w += d[0] * n; b.h += d[1] * n; } else { b.x += d[0] * n; b.y += d[1] * n; }
+    paneBox = clampBox(b); drawPane();
+  });
+}
+function wirePane(c) {
+  const p = P[sel];
+  c.querySelector("#closePane")?.addEventListener("click", closePane);
+  c.querySelectorAll("input[data-video]").forEach((x) => (x.onchange = () => progress(() => (p.done[+x.dataset.video] = x.checked), x.checked ? 1 : 0)));
+  c.querySelectorAll("input[data-read]").forEach((x) => (x.onchange = () => progress(() => (p.read[+x.dataset.read] = x.checked), x.checked ? 1 : 0)));
+  c.querySelectorAll("button[data-h]").forEach((b) => (b.onclick = () => {
+    const [kind, k] = [b.dataset.h[0], +b.dataset.h.slice(1)];
+    progress(() => { (kind === "v" ? p.hidden : p.readHidden)[k] = true; }, 0);
+  }));
+  c.querySelector("#unhide")?.addEventListener("click", () => { p.hidden.fill(false); p.readHidden.fill(false); refresh(); });
+  c.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { const j = +b.dataset.go; openPane(j); (document.querySelector(`[data-key="row:${j}"]`) || $("closePane"))?.focus(); }));
+  c.querySelector("#knownBtn").onclick = () => progress(() => (p.known = !p.known), 0);
+  c.querySelector("#quizBtn").onclick = quiz;
+  c.querySelector(`#notes-${sel}`).oninput = (e) => (p.notes = e.target.value);
+}
+// The table's Show everything, wired once rather than per render.
+$("center").addEventListener("click", (e) => {
+  if (e.target.closest("[data-clear]")) { filtered.clear(); renderFilters(); refresh(); }
+});
+// Re-render the map and its progress. While something is being dragged, wait for the drag to end (drag() calls back).
+function refresh() {
+  if (dragging) { refreshWaiting = true; return; }
+  refreshWaiting = false; renderCenter(); keepVisible(); place(); renderProgress(); syncLoops();
+}
+// Looping animations (moving dashes, stripes, pulses) restart when their element is re-rendered. Pinning every loop to the page's
+// clock keeps them in step with each other and stops a re-render from making them jump.
+const syncLoops = () => document.getAnimations().forEach((a) => { if (a.effect?.getTiming().iterations === Infinity) a.startTime = 0; });
+// Apply a progress change, then celebrate at the biggest level it reached: the whole map, a topic, or the action itself.
+function progress(change, level) {
+  const was = T.map((_, i) => statusOf(i));
+  change(); refresh();
+  const now = T.map((_, i) => statusOf(i));
+  if (now.every((s) => s === "completed") && !was.every((s) => s === "completed")) level = 4;
+  else if (now.some((s, i) => s === "completed" && was[i] !== "completed")) level = 3;
+  if (level) dots.burst(level);
+}
+
+/* =========================================================================
+   Quiz: a native modal dialog (the page behind is inert; Escape closes it; focus returns to the quiz button)
+   ========================================================================= */
+let closeQuiz = null;   // set while the quiz is open
+function quiz() {
+  const picked = QUIZ.map(() => null), d = document.createElement("dialog");
+  let n = 0;
+  d.className = "modal float"; d.setAttribute("aria-label", `${T[sel][0]} quiz`);
+  closeQuiz = () => { d.close(); d.remove(); closeQuiz = null; $("quizBtn")?.focus(); };
+  d.addEventListener("cancel", (e) => { e.preventDefault(); closeQuiz(); });   // the browser's own Escape
+  const draw = () => {
+    d.innerHTML = `<header><b>${esc(T[sel][0])} quiz</b><span class="meta">Question ${n + 1} of ${QUIZ.length}</span></header>
+      <div class="steps">${QUIZ.map((_, k) => `<i class="${picked[k] !== null ? "on" : ""}"></i>`).join("")}</div>
+      <div class="qtext" tabindex="-1">${esc(QUIZ[n][0])}</div>${QUIZ[n][1].map((o, k) => `<button class="opt${picked[n] === k ? " sel" : ""}" data-k="${k}" aria-pressed="${picked[n] === k}">${esc(o)}</button>`).join("")}
+      <div class="foot"><button class="btn" id="qx" data-tip="Your answers are not saved">Close without saving</button><button class="btn" id="qp" data-tip="Previous question"${n ? "" : " disabled"}>Previous</button>
+      <button class="btn" id="qn" data-tip="Next question"${n < QUIZ.length - 1 ? "" : " disabled"}>Next</button><button class="btn primary" id="qf" data-tip="${picked.includes(null) ? "Answer every question first" : "Save your score"}"${picked.includes(null) ? " disabled" : ""}>Finish</button></div>`;
+    d.querySelectorAll(".opt").forEach((o) => (o.onclick = () => { picked[n] = +o.dataset.k; if (n < QUIZ.length - 1) n++; draw(); }));
+    d.querySelector("#qx").onclick = () => closeQuiz();
+    d.querySelector("#qf").onclick = () => {
+      const s = picked.filter((x, k) => x === QUIZ[k][2]).length / QUIZ.length, p = P[sel];
+      progress(() => (p.quiz = p.quiz === null ? s : Math.max(p.quiz, s)), 2); closeQuiz();
+    };
+    d.querySelector("#qp").onclick = () => { n--; draw(); };
+    d.querySelector("#qn").onclick = () => { n++; draw(); };
+    (d.querySelector(".opt.sel") || d.querySelector(".qtext")).focus();
+  };
+  document.body.append(d); d.showModal(); draw();
+}
+
+/* =========================================================================
+   Activity: three sections built once per state; their contents update in place
+   ========================================================================= */
+function agentGraph() {
+  const S = agentStates(), word = { n: "not run yet", r: "running", d: "done" }, gap = css("--ring-gap");
+  const box = (i) => { const a = AGENTS[i]; return { cx: a.x + a.w / 2, top: a.y, bottom: a.y + AG.box, mid: a.y + AG.box / 2, right: a.x + a.w }; };
+  const marker = (st, k) => `url(#am${st === "r" ? "-" + k : ""})`;
+  const wire = (d, st, k, key, both) => `<path class="wire edge-${st}${st === "r" ? " k-" + k : ""}" data-wire="${key}" d="${d}" marker-end="${marker(st, k)}"${both ? ` marker-start="${marker(st, k)}"` : ""}/>`;
+  const link = (a, b, st, k, key, both) => { const A = box(a), B = box(b); return wire(`M${A.cx} ${A.bottom + 1} L${B.cx} ${B.top - 1}`, st, k, key, both); };
+  const J = box(6), L = box(2), X = AG.w - 6;
+  // You and the mapper talk both ways; the mapper starts the lead once (a redo is the judge's loop); the lead starts each researcher; each reports to the judge.
+  let g = link(0, 1, S.you === "r" || S.mapper === "r" ? "r" : S.mapper, "mapper", "you-mapper", true) + link(1, 2, state === "start" ? "n" : "d", "lead", "mapper-lead");
+  ["r1", "r2", "r3"].forEach((id, k) => (g += link(2, 3 + k, S[id], "res", "lead-" + id) + link(3 + k, 6, S.toJudge[k], "judge", id + "-judge")));
+  g += wire(`M${J.right + 1} ${J.mid} L${X} ${J.mid} L${X} ${L.mid} L${L.right + 1} ${L.mid}`, S.loop, "lead", "loop");
+  AGENTS.forEach((a) => {
+    const st = S[a.id], tip = `${a.tip()} Now: ${a.id === "you" && st === "r" ? "your turn" : st === "w" ? "waiting for " + S.waitsOn[a.id] : word[st]}.`;
+    g += `<g class="ag ${st}${st !== "n" ? " k-" + a.k : ""}" data-agent="${esc(a.label)}" data-tip="${esc(tip)}" tabindex="0" role="img" aria-label="${esc(tip)}"><rect class="ring" x="${a.x - gap}" y="${a.y - gap}" width="${a.w + 2 * gap}" height="${AG.box + 2 * gap}"/><rect class="box" x="${a.x}" y="${a.y}" width="${a.w}" height="${AG.box}"/><text x="${a.x + a.w / 2}" y="${a.y + 16}">${esc(a.label)}</text></g>`;
+  });
+  const sample = (st) => `<svg width="26" height="8" aria-hidden="true"><path class="wire edge-${st}" d="M1 4 L25 4"/></svg>`;
+  return `<svg class="agraph" viewBox="0 0 ${AG.w} ${AG.h}" role="group" aria-label="Agents and what each is doing"><defs>${arrowMarker("am", 12)}${["mapper", "lead", "res", "judge"].map((k) => arrowMarker("am-" + k, 12, "k-" + k)).join("")}</defs>${g}</svg>
+    <div class="legend"><span>${sample("d")}Done</span><span>${sample("r")}Running, in the agent's color</span><span>${sample("n")}Not run yet</span></div>`;
+}
+// <details> that remember being opened or closed across re-renders (one delegated listener keeps openState current)
+const remembered = (key, byDefault) => `data-open="${key}"${openState[key] ?? byDefault ? " open" : ""}`;
+const secs = (s) => `${s.toFixed(1)} s`;
+// One timeline group (a Chat or Build run): a header with its agent time, an axis, and one row per agent, tool call or turn of yours.
+// Every lane runs to the panel's edge; the row's tooltip and details give the exact times.
+// The build and the latest chat start open; an earlier chat starts collapsed, so what is happening now is in view.
+function section(key, title, rows, { now = runEnd(rows), open = true } = {}) {
+  const span = Math.max(now, 1);
+  const axis = now <= 0 ? "" : `<div class="tl-axis"><div></div><div class="ticks">${[0, 0.5, 1].map((f) => `<span style="left:${f * 100}%">${Math.round(span * f)} s</span>`).join("")}</div></div>`;
+  const body = rows.map((r, idx) => [r, idx]).filter(([r]) => r.from <= now).map(([r, idx]) => {
+    const to = r.to === null || r.to > now ? null : r.to, user = r.kind === "user", id = `row:${key}:${idx}`, fresh = !seen.has(id); seen.add(id);
+    const at = user ? `--at:${(r.from / span).toFixed(3)}` : `left:${(r.from / span) * 100}%;width:${(((to ?? now) - r.from) / span) * 100}%`;
+    const time = user ? (to === null ? "Your turn" : `At ${secs(r.from)}`) : to === null ? `Running for ${secs(now - r.from)}, since ${secs(r.from)}` : `${secs(to - r.from)}, from ${secs(r.from)} to ${secs(to)}`;
+    return `<details class="tl-row${fresh ? " new" : ""}" ${remembered(id, false)} style="--d:${r.d}"><summary tabindex="${idx ? -1 : 0}" data-tip="${esc(r.label)}: ${time}"><span class="tl-name ${r.kind}">${icon("chev", "sm disc")}${esc(r.label)}</span>
+      <span class="meter lane"><i class="${r.kind} k-${user ? "you" : colorOf(r.id)}${to === null && !user ? " run" : ""}" style="${at}"></i></span></summary>
+      <div class="inset">${esc(r.detail)}<span class="meta">${time}</span></div></details>`;
+  }).join("");
+  return `<details class="tl-group" ${remembered("g:" + key, open)}><summary class="tl-sec">${icon("chev", "disc")}<b>${title}</b><span>${Math.round(now)} s</span></summary>${axis}${body}</details>`;
+}
+// Groups in the order things happened: Chat, then Build, then Chat again.
+function timeline() {
+  const legend = `<div class="legend">${[["you", "You"], ["mapper", "Mapper"], ["lead", "Lead"], ["res", "Researchers"], ["judge", "Judge"]].map(([k, n]) => `<span><i class="key k-${k}"></i>${n}</span>`).join("")}<span>Tool calls are lighter</span></div>`;
+  if (state === "start") return section("chat0", "Chat", CHAT0, { now: 0 }) + legend;
+  return section("chat1", "Chat", CHAT1, { open: false }) + section("build", "Build", TRACE, { now: state === "map" ? TOTAL : BUILD_NOW[step] }) + (state === "map" ? section("chat2", "Chat", chatRun()) : "") + legend;
+}
+function renderActivity() {
+  const a = $("activity"), block = (key, title, body) => `<details class="block" ${remembered("sec:" + key, true)}><summary><h4>${title}</h4>${icon("chev", "disc")}</summary>${body}</details>`;
+  if (a.dataset.state !== state) {
+    a.dataset.state = state; delete a.dataset.followed;
+    a.innerHTML = block("agents", "Agents", `<div id="agentsBody"></div>`) + block("timeline", "Run timeline", `<div id="timelineBody"></div>`) +
+      block("sources", "Sources and quotas", `<h5>Sources</h5><ul class="srcs" id="srcs"></ul><h5>Quotas</h5>` + ["Build time", ...QUOTAS[state].map(([n]) => n)].map((n, k) =>
+        `<div class="quota"><div><span>${n}</span><span class="muted" id="quotaText${k}"></span></div><div class="meter"><i id="quotaBar${k}"></i></div></div>`).join(""));
+  }
+  const key = focusKey(a), now = state === "build" ? BUILD_NOW[step] : state === "map" ? TOTAL : 0;
+  $("agentsBody").innerHTML = agentGraph(); $("timelineBody").innerHTML = timeline();
+  const ready = T.map((_, i) => i).filter((i) => research(i) === "ready"), vids = ready.reduce((n, i) => n + T[i][2], 0);
+  $("srcs").innerHTML = SOURCES.map((s) => { const st = state === "start" ? "off" : s.status;
+    return `<li class="${st}"><span class="dot ${st}"></span>${esc(s.name)}<span class="meta">${state === "start" ? "not used yet" : s.found(ready.length, vids)}</span></li>`; }).join("");
+  [[state === "start" ? "Not running" : `${now} of ${VAL.build_s} s`, (now / VAL.build_s) * 100], ...QUOTAS[state].map(([, t, p]) => [t, p])].forEach(([t, p], k) => {
+    $("quotaText" + k).textContent = t; $("quotaBar" + k).style.setProperty("--p", p + "%");
+  });
+  $("actInfo").textContent = { start: "Idle", build: "Building", map: `Done in ${TOTAL} s` }[state];
+  refocus(a, key); syncLoops(); followRun(a);
+}
+// While a build runs, the panel keeps the newest running row of the timeline in view, until you scroll it yourself.
+function followRun(a) {
+  if (state !== "build" || ("followed" in a.dataset && +a.dataset.followed !== a.scrollTop)) return;
+  const bars = a.querySelectorAll("#timelineBody .lane > i.run"), row = bars[bars.length - 1]?.closest("details");
+  const below = row ? row.getBoundingClientRect().bottom + css("--s3") - a.getBoundingClientRect().bottom : 0;
+  if (below > 0) a.scrollTop += below;
+  a.dataset.followed = a.scrollTop;
+}
+$("activity").addEventListener("toggle", (e) => { const k = e.target.dataset?.open; if (k) openState[k] = e.target.open; }, true);
+// Within a timeline group, Up and Down move between rows (each group is a single Tab stop).
+$("activity").addEventListener("keydown", (e) => {
+  if (!e.target.matches(".tl-row > summary") || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+  const rows = [...e.target.closest(".tl-group").querySelectorAll(".tl-row > summary")], i = rows.indexOf(e.target);
+  const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+  e.preventDefault(); e.target.tabIndex = -1; next.tabIndex = 0; next.focus();
+});
+
+/* =========================================================================
+   Chat and header
+   ========================================================================= */
+// Every message is the same block: a colored bar and no background. Mapper and its cards on the left, you on the right.
+// The chat is a list of messages in state; sending appends to it and to the page, so earlier messages never re-render.
+const msg = ({ who, body, cls = "" }) => `<div class="msg ${cls}"><div class="who">${who}</div><div class="body">${body}</div></div>`;
+// A card in the chat waits for you to press one of its buttons; the Chat rail shows it.
+let cardWaiting = false;
+function renderChat() {
+  $("chat").innerHTML = chat.map((m) => msg(m)).join("");
+  $("chat").scrollTop = $("chat").scrollHeight;
+  $("composer").placeholder = state === "build" ? "Paused" : "Ask the mapper";
+  $("composer").disabled = $("send").disabled = state === "build";
+  $("send").dataset.tip = state === "build" ? "The chat is paused while the map builds" : "Send to the mapper (Enter)";
+}
+function addMsg(m) { chat.push(m); $("chat").insertAdjacentHTML("beforeend", msg(m)); $("chat").scrollTop = $("chat").scrollHeight; return chat.length - 1; }
+function setMsg(k, body) { chat[k].body = body; $("chat").children[k].querySelector(".body").innerHTML = body; }
+// The map's progress in its header, updated in place so the meter animates (a topic still being researched doesn't count).
+function renderProgress() {
+  const done = T.filter((_, i) => shownState(i) === "completed").length;
+  $("overallText").textContent = `${done} of ${T.length} topics completed`; $("overallBar").style.setProperty("--p", (done / T.length) * 100 + "%");
+  $("overallMeter").setAttribute("aria-valuenow", done); $("overallMeter").setAttribute("aria-valuemax", T.length);
+}
+
+/* =========================================================================
+   The toolbar and the view switch
+   ========================================================================= */
+// What the toolbar allows: no Filters or Download before a map exists; no Upload or Download during a build.
+// Each button's tooltip says what it does, or why it is off right now.
+const TOOLBAR = {
+  filtersBtn: ["Show or hide topics, resources and sources", () => state === "start" && "Filters work once there is a map"],
+  uploadBtn: ["Open a map you downloaded, with its progress", () => state === "build" && "Available when the build finishes"],
+  downloadBtn: ["Save this map and your progress as a file", () => ({ start: "Available once there is a map", build: "Available when the build finishes" })[state]] };
+function renderToolbar() {
+  for (const [id, [what, why]] of Object.entries(TOOLBAR)) { const off = why() || ""; $(id).disabled = !!off; $(id).dataset.tip = off || what; }
+}
+$("seg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  view = b.dataset.view; $("seg").querySelectorAll("button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); renderCenter();
+});
+
+/* =========================================================================
+   Settings: built once from SETTINGS, then updated in place so focus is never lost
+   ========================================================================= */
+const num = (key, label, def, min, max, step, unit = "") => ({ kind: "num", key, label, def, min, max, step, unit });
+const range = (key, label, def, min, max, step, unit, help) => ({ kind: "range", key, label, def, min, max, step, unit, help });
+const seg = (key, label, options, def, { help = "", inline = false } = {}) => ({ kind: "seg", key, label, options, def, help, inline });   // inline: label and choices on one line
+const toggle = (key, label, help, def = false) => ({ kind: "toggle", key, label, help, def });
+const MODELS = [["Flash", "flash", "Stronger; costs more"], ["Flash-Lite", "flash-lite", "The default: cheaper and faster"]];   // [name, value, tooltip]
+// Scope is a preset: it sets the topic count and the per-build source budgets (1 search per topic, 2 Tavily credits per topic).
+const scopeValues = (n) => ({ topics: n, youtube_searches: n, mit_learn_calls: n, arxiv_calls: n, hugging_face_calls: n, tavily_credits: 2 * n });
+const scopeTip = (n) => { const v = scopeValues(n); return `${v.topics} topics, ${v.tavily_credits} Tavily credits, ${v.youtube_searches} YouTube searches`; };
+const SETTINGS = [
+  { group: "Appearance", note: "How Mapper looks.", rows: [
+    seg("theme", "Theme", [["Dark", "onyx", "Light text on black"], ["Light", "pearl", "Dark text on white"]], "onyx"),
+    range("glass", "Glass", Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--glass-user")) * 100), 0, 100, 10, "%", "How see-through panels and buttons are. 0 is solid."),   // its default is the CSS one
+    toggle("fx", "Celebrations", "Background dots ripple when you check a video, finish a quiz, a topic or the map", true)] },
+  { group: "Mode", note: "For trying the app without using quota.", rows: [
+    toggle("testing", "Testing mode", "4 topics, no Tavily or YouTube searches; locks those values")] },
+  { group: "Map", note: "Scope sets the topic count and the source budgets; change any of them for a custom size.", rows: [
+    seg("scope", "Scope", [["Focused", 12], ["Standard", 18], ["Overview", 24]].map(([n, v]) => [`${n} ${v}`, v, scopeTip(v)]), 12),
+    num("topics", "Topics", 12, 4, 24, 1), num("question_rounds", "Clarifying rounds", 3, 0, 3, 1),
+    num("resources", "Resources per topic", 6, 1, 6, 1), num("questions", "Quiz questions per topic", 5, 3, 5, 1)] },
+  { group: "Sources", note: "Calls per build (0 turns a source off), and a daily YouTube limit shared across builds.", rows: [
+    num("tavily_credits", "Tavily credits", 24, 0, 48, 2), num("youtube_searches", "YouTube searches", 12, 0, 24, 1), num("mit_learn_calls", "MIT Learn calls", 12, 0, 24, 1),
+    num("arxiv_calls", "arXiv calls", 12, 0, 24, 1), num("hugging_face_calls", "Hugging Face calls", 12, 0, 24, 1),
+    num("outline_searches", "Mapper outline searches", 4, 0, 4, 1),
+    num("youtube_daily_stop", "Stop YouTube searches at", 90, 0, 90, 5, "a day")] },
+  { group: "Agents", note: "How the build runs, and which model each agent uses (Flash-Lite by default; Flash is stronger and costs more).", rows: [
+    num("researchers", "Researchers", 3, 1, 3, 1), num("redo_rounds", "Redo rounds", 1, 0, 2, 1), num("retries", "Retries", 1, 0, 1, 1),
+    seg("mapper_model", "Mapper model", MODELS, "flash-lite", { inline: true }), seg("lead_model", "Lead model", MODELS, "flash-lite", { inline: true }),
+    seg("researcher_model", "Researcher model", MODELS, "flash-lite", { inline: true }), seg("judge_model", "Judge model", MODELS, "flash-lite", { inline: true })] },
+  { group: "Time limits", note: "Each step stops at its limit.", rows: [
+    num("build_s", "Whole build", 240, 60, 240, 10, "s"), num("mapper_s", "Mapper reply", 60, 10, 60, 5, "s"), num("mapper_search_s", "Mapper reply before a map", 90, 30, 120, 5, "s"),
+    num("lead_s", "Lead", 45, 10, 60, 5, "s"), num("researcher_s", "Each researcher", 90, 30, 90, 5, "s"), num("judge_s", "Judge", 60, 15, 60, 5, "s"), num("tool_s", "Each search", 30, 10, 30, 5, "s")] }];
+const ROWS = Object.fromEntries(SETTINGS.flatMap((g) => g.rows.map((r) => [r.key, { ...r, group: g.group }])));
+const defaults = () => Object.fromEntries(Object.values(ROWS).map((r) => [r.key, r.def]));
+const TESTING = { topics: 4, tavily_credits: 0, youtube_searches: 0, retries: 0, redo_rounds: 0 };
+let VAL = defaults(), beforeTesting = null;
+// Snap to the step and keep inside the range; the server applies the same rule.
+function clamp(k, v) { const r = ROWS[k]; return Math.min(r.max, Math.max(r.min, Math.round((Number(v) - r.min) / r.step) * r.step + r.min)); }
+const pct = (k) => ((VAL[k] - ROWS[k].min) / (ROWS[k].max - ROWS[k].min)) * 100 + "%";
+const rangeText = (r) => `${r.min} to ${r.max}${r.unit ? " " + r.unit : ""}`;
+const customScope = () => Object.entries(scopeValues(VAL.scope)).some(([k, v]) => VAL[k] !== v);
+// A running build uses the current values, so every group but Appearance is locked until it ends (said once, in each group's note).
+const buildLocked = (group) => state === "build" && group !== "Appearance";
+// A row's own reason it can't change: Testing mode owns it, or the system asks for less transparency (Glass).
+const rowLock = (r) => VAL.testing && (r.key in TESTING || r.key === "scope") ? "Set by Testing mode" : r.key === "glass" && lessGlass.matches ? "Solid, because your system asks for less transparency" : "";
+function settingRow(r) {
+  const k = r.key, label = esc(r.label), help = `<small id="h-${k}" aria-live="polite"></small>`;
+  if (r.kind === "toggle") return `<div class="srow" id="row-${k}"><span class="lab">${label}${help}</span><button class="switch" role="switch" data-k="${k}" aria-label="${label}" aria-describedby="h-${k}" data-tip="${esc(r.help)}"></button></div>`;
+  if (r.kind === "seg") return `<div class="srow${r.inline ? "" : " stack"}" id="row-${k}"><span class="lab">${label}${help}</span><span class="seg${r.inline ? "" : " full"}" role="group" aria-label="${label}">${r.options.map(([n, v, tip]) => `<button data-k="${k}" data-val="${v}" data-tip="${esc(tip)}">${esc(n)}</button>`).join("")}</span></div>`;
+  if (r.kind === "range") return `<div class="srow stack" id="row-${k}"><span class="lab">${label}${help}</span><span class="range"><input type="range" data-k="${k}" min="${r.min}" max="${r.max}" step="${r.step}" aria-label="${label}" aria-describedby="h-${k}" data-tip="${esc(r.help)}"><span class="v" id="v-${k}"></span></span></div>`;
+  return `<div class="srow" id="row-${k}"><span class="lab">${label}${help}</span><span class="num" id="n-${k}"><button data-k="${k}" data-d="-1" aria-label="Decrease ${label}" data-tip="Lower by ${r.step}">−</button><input data-k="${k}" inputmode="numeric" aria-label="${label}" aria-describedby="h-${k}"><span class="u">${r.unit}</span><button data-k="${k}" data-d="1" aria-label="Increase ${label}" data-tip="Raise by ${r.step}">+</button></span></div>`;
+}
+function buildSettings() {
+  $("settingsGrid").innerHTML = SETTINGS.map((g) => `<div class="sgroup inset" data-group="${g.group}"><h5>${g.group}</h5><p></p>${g.rows.map(settingRow).join("")}</div>`).join("");
+}
+// Write VAL into the controls in place, with each row's limit, lock or note.
+function syncSettings() {
+  const g = $("settingsGrid");
+  for (const grp of SETTINGS) { const box = g.querySelector(`[data-group="${grp.group}"]`); box.classList.toggle("locked", buildLocked(grp.group)); box.querySelector("p").textContent = buildLocked(grp.group) ? "Locked while a map builds." : grp.note; }
+  for (const r of Object.values(ROWS)) {
+    const k = r.key, v = VAL[k], reason = rowLock(r), lock = reason || buildLocked(r.group), h = $("h-" + k);
+    $("row-" + k).classList.toggle("locked", !!reason); h.classList.remove("cap");
+    $("row-" + k).querySelectorAll("button, input").forEach((c) => (c.disabled = lock));
+    const text = reason || (r.kind === "num" ? rangeText(r) : k === "scope" && customScope() ? "Custom: topics or sources changed" : r.help);
+    if (h.textContent !== text) h.textContent = text;   // only real changes, so screen readers hear only those
+    if (r.kind === "toggle") { const t = g.querySelector(`.switch[data-k="${k}"]`); t.classList.toggle("on", !!v); t.setAttribute("aria-checked", !!v); }
+    else if (r.kind === "seg") g.querySelectorAll(`button[data-k="${k}"]`).forEach((b) => { const on = b.dataset.val === String(v) && !(k === "scope" && customScope()); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    else if (r.kind === "range") { const x = g.querySelector(`input[data-k="${k}"]`); x.value = v; x.style.setProperty("--p", pct(k)); $("v-" + k).textContent = v + r.unit; }
+    else if (!lock) { const n = $("n-" + k); n.querySelector("input").value = v; n.querySelector('[data-d="-1"]').disabled = v <= r.min; n.querySelector('[data-d="1"]').disabled = v >= r.max; }
+    else $("n-" + k).querySelector("input").value = v;
+  }
+  $("settingsNote").textContent = state === "build" ? "A map is building, so only Appearance can change." : "Each value stays within its range; the app enforces the same limits.";
+  renderActivity();   // the agents' tooltips and the build's time limit show the settings
+}
+function toggleSetting(k) {
+  if (k !== "testing") { VAL[k] = !VAL[k]; return; }
+  // Testing mode swaps in its preset and locks it; turning it off puts back only those values, so other changes made meanwhile stay.
+  if (!VAL.testing) { beforeTesting = Object.fromEntries(Object.keys(TESTING).map((x) => [x, VAL[x]])); Object.assign(VAL, TESTING); }
+  else Object.assign(VAL, beforeTesting);
+  VAL.testing = !VAL.testing; $("testBadge").hidden = !VAL.testing; measureCols();
+}
+$("settingsGrid").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-k]"); if (!b || b.disabled) return;
+  const k = b.dataset.k, r = ROWS[k];
+  if (r.kind === "toggle") toggleSetting(k);
+  else if (r.kind === "seg") { VAL[k] = r.options.find(([, v]) => String(v) === b.dataset.val)[1]; if (k === "theme") setTheme(VAL.theme); if (k === "scope") Object.assign(VAL, scopeValues(VAL.scope)); }
+  else VAL[k] = clamp(k, VAL[k] + b.dataset.d * r.step);
+  syncSettings();
+});
+$("settingsGrid").addEventListener("change", (e) => {
+  if (!e.target.matches(".num input")) return;
+  const k = e.target.dataset.k, r = ROWS[k], text = e.target.value.trim(), typed = Number(text), n = $("n-" + k), h = $("h-" + k);
+  const valid = text !== "" && isFinite(typed);
+  if (valid) VAL[k] = clamp(k, typed);
+  syncSettings();
+  if (valid && VAL[k] === typed) return;
+  n.classList.remove("capped"); void n.offsetWidth; n.classList.add("capped"); h.classList.add("cap");
+  h.textContent = !valid ? "Enter a number" : typed > r.max ? `Capped at ${r.max}` : typed < r.min ? `At least ${r.min}` : `Rounded to ${VAL[k]}`;
+});
+$("settingsGrid").addEventListener("input", (e) => {   // the slider updates live while you drag
+  if (!e.target.matches(".range input")) return;
+  const k = e.target.dataset.k; VAL[k] = clamp(k, e.target.value); syncSettings(); if (k === "glass") applyGlass();
+});
+// Reset puts back the defaults of what can change right now (leaving Testing mode first, so its values unlock).
+$("resetSettings").onclick = () => {
+  if (VAL.testing && !buildLocked("Mode")) toggleSetting("testing");
+  const d = defaults();
+  for (const r of Object.values(ROWS)) if (!rowLock(r) && !buildLocked(r.group)) VAL[r.key] = d[r.key];
+  setTheme(VAL.theme); applyGlass(); syncSettings();
+};
+$("doneSettings").onclick = () => toggleDrop(null);   // changes apply as you make them
+lessGlass.addEventListener("change", syncSettings);
+// Dark (Onyx) by default; Settings > Appearance switches to Light (Pearl) and sets the glass.
+function setTheme(t) { VAL.theme = t === "pearl" ? "pearl" : "onyx"; document.documentElement.dataset.theme = VAL.theme; dots.theme(); }
+function applyGlass() { document.documentElement.style.setProperty("--glass-user", VAL.glass / 100); }
+
+/* =========================================================================
+   Filters and dropdowns
+   ========================================================================= */
+// Filters use the Settings layout: groups of chips with counts, then a footer with what is showing and a way back.
+function renderFilters() {
+  const drop = $("filtersDrop"), key = focusKey(drop), count = (st) => T.filter((_, i) => shownState(i) === st).length;
+  // Researching and Flagged exist only during a build (or while one is still switched off, so it can be switched back on).
+  const statuses = Object.entries(LABEL).filter(([st]) => STATUSES.includes(st) || state === "build" || filtered.has(st));
+  const groups = [
+    { group: "Topics", note: "Dimmed on the graph, hidden in the table.", chips: statuses.map(([st, label]) => [st, label, count(st)]), what: (l) => `topics that are ${l.toLowerCase()}` },
+    { group: "Resources", note: "What a topic's details list.", chips: [["video", "Videos"], ["read", "Reading"]], what: (l) => `${l.toLowerCase()} in a topic's details` },
+    { group: "Sources", note: "Where those resources come from.", chips: ["YouTube", ...READS.map((r) => r.src)].map((n) => [n, n]), what: (l) => `resources from ${l}` }];
+  drop.innerHTML = `<div class="sgrid">${groups.map((g) => `<div class="sgroup inset"><h5>${g.group}</h5><p>${g.note}</p><div class="chips">${g.chips.map(([v, label, n]) =>
+    `<button class="chip${filtered.has(v) ? " off" : ""}" data-f="${v}" data-key="f:${v}" aria-pressed="${!filtered.has(v)}" data-tip="${filtered.has(v) ? "Show" : "Hide"} ${g.what(label)}">${label}${n === undefined ? "" : `<span class="meta">${n}</span>`}</button>`).join("")}</div></div>`).join("")}</div>
+    <div class="dfoot solid"><span>Showing ${T.filter((_, i) => shownTopic(i)).length} of ${T.length} topics</span><button class="btn" id="clearFilters" data-tip="Turn every filter back on"${filtered.size ? "" : " disabled"}>Show everything</button></div>`;
+  $("filterCount").hidden = !filtered.size; $("filterCount").textContent = filtered.size; $("filterCount").setAttribute("aria-label", `${filtered.size} filters off`);
+  refocus(drop, key, "#clearFilters");
+}
+$("filtersDrop").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-f]");
+  if (c) filtered[filtered.has(c.dataset.f) ? "delete" : "add"](c.dataset.f);
+  else if (e.target.closest("#clearFilters")) filtered.clear();
+  else return;
+  renderFilters(); refresh();
+});
+const DROPS = [["filtersDrop", "filtersBtn", renderFilters], ["settingsDrop", "settingsBtn"], ["examplesDrop", "examplesBtn"]];
+// Open one dropdown (or none), filling it fresh, then place it under its button within the toolbar's edges.
+// Opened from the keyboard, focus moves into it; closing one returns focus to its button.
+function toggleDrop(id, fromKeys = false) {
+  const bar = document.querySelector(".toolbar"), cs = getComputedStyle(bar), lo = parseFloat(cs.paddingLeft), hi = bar.clientWidth - parseFloat(cs.paddingRight);
+  for (const [d, b, fill] of DROPS) {
+    const drop = $(d), btn = $(b), open = d === id && !drop.classList.contains("open");
+    if (!open && drop.contains(document.activeElement)) btn.focus();
+    if (open) fill?.();
+    drop.classList.toggle("open", open); btn.classList.toggle("open", open); btn.setAttribute("aria-expanded", open);
+    if (!open) continue;
+    drop.style.left = Math.max(lo, Math.min(btn.offsetLeft, hi - drop.offsetWidth)) + "px";
+    if (fromKeys) drop.querySelector("button:not(:disabled), input:not(:disabled)")?.focus();
+  }
+}
+DROPS.forEach(([d, b]) => ($(b).onclick = (e) => toggleDrop(d, e.detail === 0)));   // detail 0: pressed with Enter or Space
+
+/* =========================================================================
+   Columns: collapse to rails, resize with the gutters, fill the window
+   ========================================================================= */
+const cols = document.querySelector(".cols");
+const collapsed = (k) => cols.classList.contains("no-" + k);
+const auto = { act: false, chat: false };   // columns that autoFit collapsed; only those reopen by themselves
+function setPanel(k, show) { cols.classList.toggle("no-" + k, !show); renderRails(); if (show) clampCols(); }
+// What a collapsed rail tells you: a pending change in the chat; a running, finished or idle build (its meter shows research progress).
+function renderRails() {
+  $("chatInd").className = "dot" + (cardWaiting ? " new" : "");
+  const chatRail = $("chatCol").querySelector(".rail"); chatRail.dataset.tip = cardWaiting ? "Open chat. A change is waiting for Apply" : "Open chat"; chatRail.setAttribute("aria-label", chatRail.dataset.tip);
+  $("actInd").className = "dot" + (state === "build" ? " live" : state === "map" ? " ok" : "");
+  $("actMeter").className = "meter vert" + (state === "build" ? " live" : "");
+  $("actBar").style.setProperty("--p", (state === "start" ? 0 : (readyCount() / T.length) * 100) + "%");
+  document.querySelectorAll(".gutter").forEach((g) => (g.tabIndex = collapsed(g.dataset.panel) ? -1 : 0));
+}
+// The rail opens its column and the collapse button closes it; focus moves to the other one.
+document.querySelectorAll(".rail, .collapse").forEach((b) => (b.onclick = () => {
+  const k = b.dataset.panel, show = b.classList.contains("rail");
+  setPanel(k, show); auto[k] = false; $(k + "Col").querySelector(show ? ".collapse" : ".rail").focus();
+}));
+// Width limits live in CSS (--chat-min, --chat-max, ...); the map always keeps at least --map-min.
+const COLW = { chat: { v: "--chat-w", min: "--chat-min", max: "--chat-max", dir: 1 }, act: { v: "--act-w", min: "--act-min", max: "--act-max", dir: -1 } };
+function setColWidth(k, w) {
+  const c = COLW[k], room = $(k + "Col").offsetWidth + $("centerCol").offsetWidth - css("--map-min");
+  const v = Math.round(Math.max(css(c.min), Math.min(css(c.max), room, w)));
+  cols.style.setProperty(c.v, v + "px"); document.querySelector(`.gutter[data-panel="${k}"]`).setAttribute("aria-valuenow", v);
+}
+// Keep any width the user set within its limits (after the window shrinks or a column reopens).
+const clampCols = () => Object.entries(COLW).forEach(([k, c]) => { const v = parseFloat(cols.style.getPropertyValue(c.v)); if (v && !collapsed(k)) setColWidth(k, v); });
+document.querySelectorAll(".gutter").forEach((g) => {
+  const k = g.dataset.panel, c = COLW[k], col = $(k + "Col"), now = () => g.setAttribute("aria-valuenow", col.offsetWidth);
+  g.setAttribute("aria-valuemin", css(c.min)); g.setAttribute("aria-valuemax", css(c.max)); now();
+  g.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const w0 = col.offsetWidth; cols.classList.add("resizing"); g.classList.add("dragging");
+    drag(g, e, (dx) => setColWidth(k, w0 + c.dir * dx), () => { cols.classList.remove("resizing"); g.classList.remove("dragging"); });
+  });
+  g.addEventListener("dblclick", () => { cols.style.removeProperty(c.v); now(); });
+  g.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault(); setColWidth(k, col.offsetWidth + c.dir * (e.key === "ArrowRight" ? 1 : -1) * css("--s4"));
+  });
+});
+// Collapse a side column when the layout moves it off the map's row (the container queries decide where; JS just looks), and reopen it when it fits again.
+// On the Start view the chat stays open: that is where you type a subject.
+function autoFit() {
+  const top = $("centerCol").offsetTop;
+  for (const k of ["act", "chat"]) {
+    const fits = $(k + "Col").offsetTop === top;
+    if (!fits && !collapsed(k) && !(k === "chat" && state === "start")) { setPanel(k, false); auto[k] = true; }
+    else if (fits && auto[k]) { setPanel(k, true); auto[k] = false; }
+  }
+}
+// The columns fill the window below wherever the header ends (the dropdowns use the same line for their height).
+function measureCols() { document.documentElement.style.setProperty("--cols-top", cols.getBoundingClientRect().top + scrollY + "px"); }
+// The map keeps the pane the user placed inside it whenever it changes size (window, gutters, rails); the graph keeps its zoom.
+new ResizeObserver(drawPane).observe($("center"));
+const headerWatch = new ResizeObserver(() => measureCols()); [$("sub"), document.querySelector(".toolbar")].forEach((el) => headerWatch.observe(el));
+addEventListener("resize", () => { dots.size(); autoFit(); clampCols(); measureCols(); });
+
+/* =========================================================================
+   Tooltip (hover or keyboard focus; Escape dismisses), logo, Escape and outside clicks
+   ========================================================================= */
+const tip = $("tip"); let tipTimer = 0, tipFor = null, keyNav = false;
+// Focus shows a tooltip only when you moved it (Tab or an arrow key), not when the page moves it (opening a menu, closing a topic),
+// so one Escape still closes what you just opened.
+document.addEventListener("keydown", (e) => (keyNav = e.key === "Tab" || e.key.startsWith("Arrow")), true);
+function hideTip() { clearTimeout(tipTimer); tip.classList.remove("show"); tipFor = null; }
+function showTip(t, e) {
+  if (!t.isConnected) return;   // the target was re-rendered away
+  tip.textContent = t.dataset.tip; tipFor = t;
+  if (tip.matches(":popover-open")) tip.hidePopover();
+  tip.showPopover();   // (again) on top of the top layer, so above a modal dialog that opened since
+  const r = t.getBoundingClientRect(), edge = css("--s2"), tall = r.height > 3 * css("--ctl-h");   // tall targets (the gutters): next to the pointer
+  const x = tall && e.clientX ? e.clientX + 2 * edge : r.left, below = tall && e.clientY ? e.clientY + 2 * edge : r.bottom + edge;
+  const y = below + tip.offsetHeight + edge <= innerHeight ? below : (tall && e.clientY ? e.clientY : r.top) - tip.offsetHeight - edge;   // flip above when there is no room below
+  tip.style.left = Math.max(edge, Math.min(x, innerWidth - tip.offsetWidth - edge)) + "px"; tip.style.top = Math.max(edge, y) + "px"; tip.classList.add("show");
+}
+const onTip = (e) => {
+  const t = e.target.closest?.("[data-tip]");
+  if (t && t === tipFor) return;   // still on the same target (for example from a node's box to its label)
+  hideTip();
+  if (!t || dragging || (e.type === "focusin" && !(keyNav && t.matches(":focus-visible")))) return;
+  tipTimer = setTimeout(() => showTip(t, e), e.type === "focusin" ? 0 : ms("--tip-delay"));
+};
+document.addEventListener("mouseover", onTip); document.addEventListener("focusin", onTip); document.addEventListener("focusout", hideTip); document.addEventListener("pointerdown", hideTip);
+addEventListener("scroll", hideTip, true);
+// The logo: a small map, a topic at the top with branches below, and dots flowing down its links like progress through a map.
+// Still when reduced motion is on.
+const LOGO = {
+  nodes: [[20, 5, 3.6, "--accent"], [10, 17, 3.2, "--done"], [30, 17, 3.2, "--prog"], [5, 30, 2.8, "--res"], [16, 30, 2.8, "--done"], [30, 30, 2.8, "--muted"]],
+  links: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5]],
+  flows: [[0, 1, 3], [0, 1, 4], [0, 2, 5]], perFlow: 2, period: 2400 };
+const logoEl = $("logoGraph");
+logoEl.innerHTML = `<g stroke="var(--wire)" stroke-width="1.3" stroke-linecap="round">${LOGO.links.map(() => "<line/>").join("")}</g>` +
+  LOGO.flows.flatMap(() => Array(LOGO.perFlow).fill(`<circle class="flow" r="1.4" fill="var(--accent)"/>`)).join("") +
+  LOGO.nodes.map(([, , r, c]) => `<circle class="node-dot" r="${r}" fill="var(${c})"/>`).join("");
+function drawLogo(t = 0) {
+  const still = motion.matches, L = LOGO.nodes.map(([x, y], i) => still ? [x, y] : [x + Math.sin(t / 900 + i * 1.7), y + Math.cos(t / 1100 + i * 2.3) * 0.8]);
+  logoEl.querySelectorAll(".node-dot").forEach((c, i) => { c.setAttribute("cx", L[i][0]); c.setAttribute("cy", L[i][1]); });
+  logoEl.querySelectorAll("line").forEach((l, i) => { const [a, b] = LOGO.links[i]; l.setAttribute("x1", L[a][0]); l.setAttribute("y1", L[a][1]); l.setAttribute("x2", L[b][0]); l.setAttribute("y2", L[b][1]); });
+  // Each flow carries dots from the top topic down two links; they fade in and out at the ends.
+  logoEl.querySelectorAll(".flow").forEach((c, k) => {
+    const path = LOGO.flows[Math.floor(k / LOGO.perFlow)], f = (t / LOGO.period + (k % LOGO.perFlow) / LOGO.perFlow + Math.floor(k / LOGO.perFlow) * 0.17) % 1;
+    const s = f < 0.5 ? 0 : 1, u = (f - s * 0.5) * 2, [a, b] = [L[path[s]], L[path[s + 1]]];
+    c.setAttribute("cx", a[0] + (b[0] - a[0]) * u); c.setAttribute("cy", a[1] + (b[1] - a[1]) * u); c.setAttribute("opacity", still ? 0 : Math.sin(Math.PI * f));
+  });
+  if (!still) requestAnimationFrame(drawLogo);
+}
+motion.addEventListener("change", () => drawLogo(performance.now()));   // restarts when reduced motion is turned off
+document.addEventListener("keydown", (e) => {   // Escape closes the topmost layer: tooltip, quiz, dropdown, then the topic
+  if (e.key !== "Escape") return;
+  if (tip.classList.contains("show")) { e.preventDefault(); hideTip(); return; }   // (and keep the quiz open)
+  if (closeQuiz) { closeQuiz(); return; }
+  if (document.querySelector(".drop.open")) { toggleDrop(null); return; }
+  if (sel !== null) closePane();
+});
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".drop, .toggle") && document.querySelector(".drop.open")) toggleDrop(null); });

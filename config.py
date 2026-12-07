@@ -61,7 +61,7 @@ SETTINGS = {
     "question_rounds": Num(3, 0, 3),
     "resources": Num(6, 1, 6),
     "questions": Num(5, 3, 5),
-    # Sources: calls per build (0 turns a source off), then limits shared across builds
+    # Sources: calls per build (0 turns a source off), then a daily YouTube limit shared across builds
     "tavily_credits": Num(24, 0, 48, 2),
     "youtube_searches": Num(12, 0, 24),
     "mit_learn_calls": Num(12, 0, 24),
@@ -69,7 +69,6 @@ SETTINGS = {
     "hugging_face_calls": Num(12, 0, 24),
     "outline_searches": Num(4, 0, 4),
     "youtube_daily_stop": Num(90, 0, 90, 5),
-    "tavily_monthly_warn": Num(800, 0, 1000, 50),
     # Agents
     "researchers": Num(3, 1, 3),
     "redo_rounds": Num(1, 0, 2),

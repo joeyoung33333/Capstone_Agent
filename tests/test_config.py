@@ -1,8 +1,12 @@
 """Tests for config.py: the settings table, clamp() and model_for()."""
 
+import re
+from pathlib import Path
+
 import pytest
 
-from config import DEFAULT_MODELS, MODELS, ROLES, SETTINGS, TESTING, Choice, Flag, Num, clamp, model_for
+from config import (DEFAULT_MODELS, LIMITS, MODELS, ROLES, SCOPES, SETTINGS, TESTING, Choice, Flag, Num, clamp,
+                    model_for)
 
 
 # The agreed defaults and ranges (PLAN.md, Step 3 "Settings and their ranges"): default, min, max, step
@@ -10,8 +14,7 @@ SPEC = {
     "topics": (12, 4, 24, 1), "question_rounds": (3, 0, 3, 1), "resources": (6, 1, 6, 1), "questions": (5, 3, 5, 1),
     "tavily_credits": (24, 0, 48, 2), "youtube_searches": (12, 0, 24, 1), "mit_learn_calls": (12, 0, 24, 1),
     "arxiv_calls": (12, 0, 24, 1), "hugging_face_calls": (12, 0, 24, 1), "outline_searches": (4, 0, 4, 1),
-    "youtube_daily_stop": (90, 0, 90, 5),
-    "tavily_monthly_warn": (800, 0, 1000, 50), "researchers": (3, 1, 3, 1), "redo_rounds": (1, 0, 2, 1),
+    "youtube_daily_stop": (90, 0, 90, 5), "researchers": (3, 1, 3, 1), "redo_rounds": (1, 0, 2, 1),
     "retries": (1, 0, 1, 1), "build_s": (240, 60, 240, 10), "mapper_s": (60, 10, 60, 5),
     "mapper_search_s": (90, 30, 120, 5), "lead_s": (45, 10, 60, 5), "researcher_s": (90, 30, 90, 5),
     "judge_s": (60, 15, 60, 5), "tool_s": (30, 10, 30, 5),
@@ -27,6 +30,27 @@ def test_choices_and_flags_match_the_agreed_spec():
     assert SETTINGS["testing"] == Flag(False)
     for role in ROLES:
         assert SETTINGS[f"{role}_model"] == Choice("flash-lite", ("flash-lite", "flash"))
+
+
+def test_the_settings_menu_offers_the_same_settings_and_ranges():
+    """static/mapper.js builds the Settings menu with its own copy of each range; the server clamps with SETTINGS."""
+    js = (Path(__file__).parent.parent / "static" / "mapper.js").read_text()
+    numbers = {key: tuple(int(n) for n in rule) for key, *rule in
+               re.findall(r'num\("(\w+)", "[^"]*", (\d+), (\d+), (\d+), (\d+)', js)}
+    models = dict(re.findall(r'seg\("(\w+_model)", "[^"]*", MODELS, "([\w-]+)"', js))
+    testing = re.search(r"const TESTING = \{([^}]*)\}", js).group(1)
+    assert numbers == SPEC
+    assert models == {f"{role}_model": SETTINGS[f"{role}_model"].default for role in ROLES}
+    assert 'toggle("testing", ' in js
+    assert {key: int(n) for key, n in re.findall(r"(\w+): (\d+)", testing)} == TESTING
+    scopes = re.search(r'\[\["Focused", (\d+)\], \["Standard", (\d+)\], \["Overview", (\d+)\]\]', js).groups()
+    assert [int(n) for n in scopes] == list(SCOPES.values())
+    per_topic = re.search(r"const scopeValues = \(n\) => \(\{ ([^}]*) \}\)", js).group(1)
+    assert {key: int(times or 1) for key, times in re.findall(r"(\w+): (?:(\d+) \* )?n\b", per_topic)} == {
+        "topics": 1, "youtube_searches": LIMITS["youtube_searches_per_topic"],
+        "mit_learn_calls": LIMITS["mit_learn_calls_per_topic"], "arxiv_calls": LIMITS["arxiv_calls_per_topic"],
+        "hugging_face_calls": LIMITS["hugging_face_calls_per_topic"],
+        "tavily_credits": LIMITS["tavily_credits_per_topic"]}
 
 
 @pytest.mark.parametrize("junk", [None, [1, 2], "x", 7])
