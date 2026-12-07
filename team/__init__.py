@@ -1,5 +1,7 @@
 """The four agents, one file each. They share how a model is made and what they are told about Mapper and the map."""
 
+import asyncio
+import logging
 import os
 
 # LiteLLM's model list as installed, not one it would download from GitHub at import: the same answers in tests and on
@@ -9,7 +11,7 @@ os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
 from agents import ModelSettings, set_tracing_disabled
 from agents.extensions.models.litellm_model import LitellmModel
 
-from config import MODEL_ARGS, REASONING, model_for
+from config import MODEL_ARGS, MODELS, REASONING, TIMEOUTS, model_for
 from plan import Plan
 
 set_tracing_disabled(True)   # the SDK would send traces to OpenAI; the app runs on Vertex AI
@@ -40,6 +42,22 @@ def model_settings(role: str) -> ModelSettings:
     return ModelSettings(extra_args={**MODEL_ARGS, "reasoning_effort": REASONING[role]})
 
 
-def model(role: str, settings: dict) -> LitellmModel:
+class ResendingModel(LitellmModel):
+    """A model whose call, unanswered after TIMEOUTS["model_call_s"], is sent once more, to the other model (Flash-Lite
+    or Flash): a stall hits one model's requests for a while (12/7). The agent's own time limit bounds the second.
+    """
+
+    async def get_response(self, *args, **kwargs):
+        try:   # asyncio.timeout, not wait_for: on Python 3.11, wait_for can swallow the agent's own limit
+            async with asyncio.timeout(TIMEOUTS["model_call_s"]):
+                return await super().get_response(*args, **kwargs)
+        except TimeoutError:
+            other = next(m for m in MODELS.values() if m != self.model)
+            logging.warning("%s didn't answer in %s s: sending the call to %s",
+                            self.model, TIMEOUTS["model_call_s"], other)
+            return await LitellmModel(model=other, api_key="unused").get_response(*args, **kwargs)
+
+
+def model(role: str, settings: dict) -> ResendingModel:
     """The Gemini model the settings pick for this agent, on Vertex AI (which signs in with the gcloud credentials)."""
-    return LitellmModel(model=model_for(role, settings), api_key="unused")
+    return ResendingModel(model=model_for(role, settings), api_key="unused")

@@ -158,6 +158,9 @@ LIMITS = {
 
 TIMEOUTS = {
     "request_s": 10,           # each request to an outside service
+    "model_call_s": 30,        # one model call; unanswered by then, it is sent once more, to the other model: Vertex
+                               # sometimes takes 30 to 140 s to answer one while the other model answers in seconds
+                               # (12/7: calls that answered took up to 23 s)
     "search_syllabi_s": 15,    # per call
     "research_topics_s": 100,  # all researchers together
     "mapper_total_s": 120,     # one message, retry included

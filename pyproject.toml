@@ -2,7 +2,7 @@
 name = "mapper"
 version = "0.1.0"
 description = "A learning-map agent: maps a subject's topics with you, then researches resources and quizzes for each"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.109.0",
     "google-cloud-aiplatform>=1.40.0",

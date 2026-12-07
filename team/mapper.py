@@ -28,9 +28,8 @@ There is no map yet. To make one:
 - Ask short clarifying questions, one per reply and only while the message says some are left, about what shapes
   the map: what the learner wants to be able to do, what they already know, and what to include or leave out. When
   they say to go ahead, or no questions are left, propose.
-- Suggest a scope: focused ({focused} topics), standard ({standard}) or overview ({overview}). The settings allow at
-  most {topics} topics. Only if the learner wants more, propose raising the topics setting with propose_settings
-  instead of a syllabus, and propose the syllabus after they apply it.
+- {scopes} The settings allow at most {topics} topics. Only if the learner asks for more, propose raising the topics
+  setting with propose_settings instead of a syllabus, and propose the syllabus after they apply it.
 - Propose with propose_syllabus. The lead, researchers and judge see only what you write there: write the learner
   field as one sentence on who the map is for (their goal and level), and give each topic a one-sentence
   description at that level and its direct prerequisites (other topics' names), in an order the learner can follow.
@@ -67,7 +66,11 @@ def instructions(ctx: RunContextWrapper[Context], agent: Agent[Context]) -> str:
     """The mapper's instructions for this message: how to make a map, or how to change the one the learner has."""
     c = ctx.context
     if c.plan is None:
-        steps = NO_MAP_YET.format(topics=c.settings["topics"], **SCOPES)
+        topics = c.settings["topics"]
+        # only the scopes the setting allows: offered larger ones, it asked to raise the setting instead (12/7)
+        fits = [f"{scope} ({n} topics)" for scope, n in SCOPES.items() if n <= topics]
+        scopes = f"Suggest a scope: {' or '.join(fits)}." if len(fits) > 1 else "Make it a focused map."
+        steps = NO_MAP_YET.format(topics=topics, scopes=scopes)
     else:
         steps = HAS_A_MAP.format(map=about_map(c.plan))
     return INSTRUCTIONS.format(about=ABOUT_MAPPER, steps=steps)

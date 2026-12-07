@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from agents import RunContextWrapper
+from agents.extensions.models.litellm_model import LitellmModel
 
 import config
 from config import MODEL_ARGS, ROLES, clamp
@@ -45,6 +46,25 @@ def test_each_agent_runs_on_the_model_its_own_setting_picks(role):
     assert MAKERS[role](clamp(others)).model.model == "vertex_ai/gemini-3.5-flash-lite"
 
 
+@pytest.mark.parametrize("own, other", [("flash-lite", "flash"), ("flash", "flash-lite")])
+def test_a_model_call_unanswered_in_time_is_sent_once_more_to_the_other_model(monkeypatch, own, other):
+    calls = []
+
+    async def answer(self, system_instructions, input):   # by keyword, as the SDK calls it
+        calls.append((self.model, input))
+        if len(calls) <= 2:   # the first call hangs, the second is slower than the cut, others answer at once
+            await asyncio.sleep(10 if len(calls) == 1 else 0.1)
+        return "the answer"
+
+    monkeypatch.setattr(LitellmModel, "get_response", answer)
+    monkeypatch.setitem(config.TIMEOUTS, "model_call_s", 0.05)
+    model = judge(clamp({"judge_model": own})).model
+    ask = lambda topics: asyncio.run(model.get_response(system_instructions="instructions", input=topics))
+    assert ask("the topics") == "the answer"
+    assert calls == [(config.MODELS[own], "the topics"), (config.MODELS[other], "the topics")]
+    assert ask("more topics") == "the answer" and calls[2] == (config.MODELS[own], "more topics")   # own model again
+
+
 def test_the_lead_must_call_research_topics_and_stops_there():
     agent = lead(clamp({}))
     assert agent.model_settings.tool_choice == "required"
@@ -74,7 +94,11 @@ def test_instructions_carry_the_settings():
     settings = {"topics": 18, "resources": 4, "questions": 3}
     no_map = prompt("mapper", settings, plan=None)
     assert "There is no map yet." in no_map and "only while the message says some are left" in no_map
-    assert "at most 18 topics" in no_map and "standard (18)" in no_map and "read_plan first" not in no_map
+    assert "at most 18 topics" in no_map and "read_plan first" not in no_map
+    assert "Suggest a scope: focused (12 topics) or standard (18 topics)." in no_map   # not overview (24)
+    for topics in (4, 12):   # below standard there is no choice to offer
+        small = prompt("mapper", {"topics": topics}, plan=None)
+        assert f"Make it a focused map. The settings allow at most {topics} topics." in small and "Suggest" not in small
     has_map = prompt("mapper", settings)
     assert "The learner has this map:" in has_map and "read_plan first" in has_map and "clarifying" not in has_map
     assert "Keep up to 4 results" in prompt("researcher", settings)
