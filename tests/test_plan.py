@@ -228,15 +228,6 @@ def test_next_number_is_the_first_number_not_yet_used():
     assert found == ["n06-q25: its number should be below next_number (25)."]
 
 
-def test_a_two_topic_loop_and_a_missing_prerequisite_are_both_found():
-    def change(d):
-        node(d, "n01").update(parent_ids=["n05"])                      # n05 already needs n01
-        node(d, "n08").update(parent_ids=["n05", "n99"])
-    found = problems_of(example(change))
-    assert "Prerequisites go in a loop: n01 → n05 → n01." in found
-    assert "Topic n08 has the prerequisite n99, which isn't in the plan." in found
-
-
 def test_a_topic_listing_itself_is_not_also_called_a_loop():
     found = problems_of(example(lambda d: node(d, "n05").update(parent_ids=["n05"])))
     assert found == ["Topic n05 lists itself as a prerequisite."]
@@ -250,10 +241,14 @@ def test_a_changed_plan_is_checked_again_field_by_field():
     assert any("nodes[4].best_score" in p for p in found) and any("nodes[0].node_id" in p for p in found)
 
 
-def test_a_loop_is_reported_as_a_path():
+def test_a_loop_is_reported_as_a_path_alongside_other_problems():
     # n01 now needs n15, and n15 already depends on n01 (n15 → n10 → n08 → n05 → n01)
-    data = example(lambda d: node(d, "n01").update(parent_ids=["n15"]))
-    assert "Prerequisites go in a loop: n01 → n15 → n10 → n08 → n05 → n01." in problems_of(data)
+    def change(d):
+        node(d, "n01").update(parent_ids=["n15"])
+        node(d, "n08").update(parent_ids=["n05", "n99"])
+    found = problems_of(example(change))
+    assert "Prerequisites go in a loop: n01 → n15 → n10 → n08 → n05 → n01." in found
+    assert "Topic n08 has the prerequisite n99, which isn't in the plan." in found
 
 
 def test_researched_topics_must_have_kept_something():

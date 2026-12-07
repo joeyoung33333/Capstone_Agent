@@ -50,15 +50,10 @@ class SearchError(Exception):
         super().__init__(f"{service}: {reason}")
 
 
-def client() -> httpx.AsyncClient:
-    """The HTTP client every call uses (tests replace it with one that answers from saved replies)."""
-    return httpx.AsyncClient(timeout=TIMEOUTS["request_s"])
-
-
 async def call(service: str, method: str, url: str, **kwargs) -> httpx.Response:
     """One request, with every way it can fail turned into a SearchError."""
     try:
-        async with client() as http:
+        async with httpx.AsyncClient(timeout=TIMEOUTS["request_s"]) as http:
             response = await http.request(method, url, **kwargs)
     except httpx.TimeoutException:
         raise SearchError(service, "timed out") from None

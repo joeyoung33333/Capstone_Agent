@@ -19,13 +19,12 @@ from tools.search import Result, SearchError, clean, seconds
 SAVED = Path(__file__).parent / "responses"
 YOUTUBE = json.loads((SAVED / "youtube.json").read_text())
 HF_PAPERS = json.loads((SAVED / "hf_papers.json").read_text())
+CLIENT = httpx.AsyncClient   # the real class, kept before a test replaces httpx.AsyncClient
 
 
 def saved_reply(request: httpx.Request) -> httpx.Response:
     """The saved reply for whichever service the request went to."""
     url = str(request.url)
-    if "tavily.com/usage" in url:
-        return httpx.Response(200, text=(SAVED / "tavily_usage.json").read_text())
     if "tavily.com" in url:
         return httpx.Response(200, text=(SAVED / "tavily.json").read_text())
     if "youtube" in url:
@@ -45,7 +44,7 @@ def answer_with(monkeypatch, handler) -> list[httpx.Request]:
         made.append(request)
         return handler(request)
 
-    monkeypatch.setattr(search, "client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(recording)))
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: CLIENT(transport=httpx.MockTransport(recording)))
     monkeypatch.setattr(search, "TAVILY_API_KEY", "test-key")
     monkeypatch.setattr(search, "YOUTUBE_API_KEY", "test-key")
     return made
@@ -138,22 +137,16 @@ def test_youtube_check_asks_about_50_videos_per_call(calls):
     assert [len(c.url.params["id"].split(",")) for c in calls] == [50, 10]
 
 
-@pytest.mark.parametrize("change", [{"privacyStatus": "private"}, {"embeddable": False}, {"duration": "PT1M"}])
-def test_a_private_unembeddable_or_short_video_is_not_usable(monkeypatch, change):
+@pytest.mark.parametrize("change, usable", [({"privacyStatus": "private"}, False), ({"embeddable": False}, False),
+                                            ({"duration": "PT1M"}, False), ({"duration": "PT1M1S"}, True)])
+def test_only_a_public_embeddable_video_over_a_minute_is_usable(monkeypatch, change, usable):
     item = copy.deepcopy(YOUTUBE["videos"]["items"][0])
     if "duration" in change:
         item["contentDetails"].update(change)
     else:
         item["status"].update(change)
     answer_with(monkeypatch, lambda request: httpx.Response(200, json={"items": [item]}))
-    assert not asyncio.run(search.youtube_check([item["id"]]))[item["id"]].usable
-
-
-def test_a_video_just_over_a_minute_is_usable(monkeypatch):
-    item = copy.deepcopy(YOUTUBE["videos"]["items"][0])
-    item["contentDetails"]["duration"] = "PT1M1S"
-    answer_with(monkeypatch, lambda request: httpx.Response(200, json={"items": [item]}))
-    assert asyncio.run(search.youtube_check([item["id"]]))[item["id"]].usable
+    assert asyncio.run(search.youtube_check([item["id"]]))[item["id"]].usable is usable
 
 
 @pytest.mark.parametrize("duration, expected", [("PT20M33S", 1233), ("PT1H2M3S", 3723), ("PT45S", 45),

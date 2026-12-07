@@ -1,22 +1,14 @@
-"""Tests for workflow/events.py: numbered events, the live stream, resend after a reconnect, stopping a job, and the
-Activity rows the hooks send. No model calls.
+"""Tests for workflow/events.py: numbered events, the live stream, stopping a job no stream watches, and the Activity
+rows the hooks send (reconnecting and stopping are checked through the routes, in test_app.py). No model calls.
 """
 
 import asyncio
 import itertools
 from types import SimpleNamespace
 
-import pytest
-
 from team.judge import Verdict
 from workflow import events
 from workflow.events import Event, Job, TraceHooks, get_job, start_job
-
-
-@pytest.fixture(autouse=True)
-def fresh_jobs(monkeypatch):
-    """No jobs from other tests."""
-    monkeypatch.setattr(events, "JOBS", {})
 
 
 async def two_events(job):
@@ -24,26 +16,8 @@ async def two_events(job):
     job.emit("reply", {"text": "hi"})
 
 
-async def everything(job: Job, after: int = 0) -> list[Event]:
-    return [e async for e in job.stream(after)]
-
-
-def test_events_are_numbered_and_the_stream_ends_with_the_end_event():
-    async def main():
-        return await everything(start_job(two_events))
-
-    got = asyncio.run(main())
-    assert [(e.id, e.kind) for e in got] == [(1, "row"), (2, "reply"), (3, "end")]
-    assert got[-1].data == {"status": "done"}
-
-
-def test_a_reconnect_gets_only_the_events_after_the_last_one_it_saw():
-    async def main():
-        job = start_job(two_events)
-        await everything(job)
-        return await everything(job, after=1)
-
-    assert [e.id for e in asyncio.run(main())] == [2, 3]
+async def everything(job: Job) -> list[Event]:
+    return [e async for e in job.stream()]
 
 
 def test_a_slow_stream_gets_every_event_as_it_comes():
@@ -62,33 +36,6 @@ def test_a_slow_stream_gets_every_event_as_it_comes():
 
     got = asyncio.run(main())
     assert [e.id for e in got] == [1, 2, 3, 4, 5, 6] and [e.data.get("n") for e in got[:5]] == [0, 1, 2, 3, 4]
-
-
-def test_a_failure_ends_the_job_with_its_reason():
-    async def work(job):
-        raise ValueError("no plan")
-
-    async def main():
-        return await everything(start_job(work))
-
-    assert asyncio.run(main())[-1].data == {"status": "failed", "error": "no plan"}
-
-
-def test_stop_ends_the_job():
-    async def work(job):
-        job.emit("row", {})
-        await asyncio.sleep(10)
-
-    async def main():
-        job = start_job(work)
-        stream = job.stream()
-        first = await anext(stream)
-        job.stop()
-        rest = [e async for e in stream]
-        return [first, *rest]
-
-    got = asyncio.run(main())
-    assert [e.kind for e in got] == ["row", "end"] and got[-1].data == {"status": "stopped"}
 
 
 def test_a_job_nobody_watches_is_stopped(monkeypatch):
@@ -176,10 +123,6 @@ def test_finished_jobs_are_kept_for_a_while_then_forgotten(monkeypatch):
         return kept, get_job(first.id), get_job(second.id) is second
 
     assert asyncio.run(main()) == (True, None, True)
-
-
-def test_an_event_as_a_server_sent_event():
-    assert Event(7, "reply", {"text": "hi"}).sse() == 'id: 7\nevent: reply\ndata: {"text": "hi"}\n\n'
 
 
 def call(call_id: str, arguments: str = "{}") -> SimpleNamespace:

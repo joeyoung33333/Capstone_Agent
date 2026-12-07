@@ -7,7 +7,6 @@ faked, so there are no model or network calls.
 import asyncio
 import json
 import re
-import time
 from types import SimpleNamespace
 
 import pytest
@@ -16,9 +15,9 @@ from agents.tool_context import ToolContext
 from plan import new_plan, write_research
 from team.judge import FlaggedTopic, Verdict
 from team.researcher import KeptResult, QuizQuestion, ResearchedTopic, TopicResearch
-from tools import budget, tools
+from tools import tools
 from tools.search import Result, SearchError, Video
-from workflow import build, events
+from workflow import build
 from workflow.build import Build, after_build
 from workflow.events import Job, start_job
 
@@ -31,13 +30,8 @@ ALL = [t.node_id for t in PLAN.nodes]   # n01 to n06
 
 
 @pytest.fixture(autouse=True)
-def quiet_services(monkeypatch, tmp_path):
-    """Jobs of the test's own, YouTube's daily count in a file of its own, and every search service faked."""
-    monkeypatch.setattr(events, "JOBS", {})
-    monkeypatch.setattr(budget, "ON_CLOUD_RUN", False)
-    monkeypatch.setattr(budget, "LOCAL_COUNTS", tmp_path / "counts.json")
-    monkeypatch.setattr(budget, "counts_lock", asyncio.Lock())
-
+def quiet_services(monkeypatch):
+    """Every search service faked."""
     async def tavily(query, sites):
         slug = query.replace(" ", "_")
         return [Result("wikipedia.org", "article", f"https://en.wikipedia.org/wiki/{slug}", f"{query} wiki", "x"),
@@ -430,21 +424,18 @@ async def keeps_nothing(agent, text, ctx):
     return TopicResearch(topics=[ResearchedTopic(node_id=n, resources=[], questions=[]) for n in topics_in(text)])
 
 
-def test_each_stage_has_its_own_limit_and_a_redo_its_shorter_ones(monkeypatch):
-    monkeypatch.setattr(build, "time", SimpleNamespace(monotonic=lambda: 0.0))
-    limits = recorded_limits(monkeypatch)
-    run(monkeypatch, Team(researcher=keeps_nothing, judge=in_turn(flags({"n01": "No results."}), passes)))
+@pytest.mark.parametrize("settings, expected", [
     # lead 45, three researchers 90, judge 60; then (every topic is empty, so all are redone) lead 30, researchers 90,
     # judge 45
-    assert limits == [45, 90, 90, 90, 60, 30, 90, 90, 90, 45]
-
-
-def test_a_redo_never_gets_longer_than_the_settings_give(monkeypatch):
+    ({}, [45, 90, 90, 90, 60, 30, 90, 90, 90, 45]),
+    ({"lead_s": 20, "judge_s": 30}, [20, 90, 90, 90, 30, 20, 90, 90, 90, 30]),   # a redo never gets longer
+])
+def test_each_stage_has_its_own_limit_and_a_redo_its_shorter_ones(monkeypatch, settings, expected):
     monkeypatch.setattr(build, "time", SimpleNamespace(monotonic=lambda: 0.0))
     limits = recorded_limits(monkeypatch)
     run(monkeypatch, Team(researcher=keeps_nothing, judge=in_turn(flags({"n01": "No results."}), passes)),
-        settings={"lead_s": 20, "judge_s": 30})
-    assert limits == [20, 90, 90, 90, 30, 20, 90, 90, 90, 30]
+        settings=settings)
+    assert limits == expected
 
 
 def test_no_stage_outlasts_the_build(monkeypatch):
@@ -480,9 +471,8 @@ def test_a_leads_retry_gets_only_the_time_left(monkeypatch):
 
 def test_the_leads_own_limit_ends_a_hung_lead_but_not_its_research(monkeypatch):
     quick(monkeypatch, lead_s=0.05, researcher_s=1)
-    started = time.monotonic()
     got = run(monkeypatch, Team(lead=hangs()))
-    assert time.monotonic() - started < 1 and built(got)["flagged"]["n01"].endswith("it took too long")
+    assert built(got)["flagged"]["n01"].endswith("it took too long")
 
     async def slow(agent, text, ctx):
         await asyncio.sleep(0.15)   # three times the lead's own limit

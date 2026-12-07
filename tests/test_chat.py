@@ -15,7 +15,7 @@ from plan import parse_plan
 from team.mapper import NO_CARD, NO_CARD_LAST, MapperOutput, mapper
 from tools.budget import Keeper
 from tools.tools import Context
-from workflow import chat, events
+from workflow import chat
 from workflow.chat import ChatMessage, count_question_rounds, describe_cards, near_limit_card, turn_input
 from workflow.events import start_job
 
@@ -37,11 +37,6 @@ def syllabus_card(*names):
 
 
 TWELVE = syllabus_card(*(f"Topic {n}" for n in range(1, 13)))
-
-
-@pytest.fixture(autouse=True)
-def fresh_jobs(monkeypatch):
-    monkeypatch.setattr(events, "JOBS", {})
 
 
 def reply(text="Are you a beginner?", asks_question=True):
@@ -249,21 +244,6 @@ def test_with_no_questions_left_the_second_go_only_asks_for_the_syllabus(monkeyp
     assert calls[1]["items"][-1] == {"role": "user", "content": NO_CARD_LAST}
 
 
-def test_the_second_go_fits_in_the_total_time_and_leaves_no_row_running(monkeypatch):
-    monkeypatch.setitem(chat.TIMEOUTS, "mapper_total_s", 50)
-    clock = iter([0, 0, 30])   # the turn starts, the first go starts, the second go starts 30 s later
-
-    def monotonic():
-        return next(clock)
-
-    monkeypatch.setattr(chat, "time", SimpleNamespace(monotonic=monotonic))
-    limits = recorded_limits(monkeypatch)
-    claims = reply("Here is your map.", asks_question=False)
-    got, _ = run_chat(monkeypatch, claims, fails(asyncio.TimeoutError()))
-    rows = [data for kind, data in got if kind == "row"]
-    assert limits == [50, 20] and rows[-1]["to"] is not None and got[-1][1] == {"status": "done"}
-
-
 def test_if_the_second_go_fails_the_first_reply_stands(monkeypatch):
     got, calls = run_chat(monkeypatch, reply("Here is your map.", asks_question=False), fails(asyncio.TimeoutError()))
     assert len(calls) == 2 and got[-2][1]["text"] == "Here is your map." and got[-1][1] == {"status": "done"}
@@ -362,14 +342,14 @@ def test_the_time_limit_is_longer_before_there_is_a_map(monkeypatch, plan, limit
     assert limits == [limit]
 
 
-def test_both_tries_fit_in_the_total_time(monkeypatch):
+@pytest.mark.parametrize("first, second", [
+    (fails(RuntimeError("Vertex 503")), reply()),                                      # a retry
+    (reply("Here is your map.", asks_question=False), fails(asyncio.TimeoutError())),  # a second go
+], ids=["retry", "second go"])
+def test_both_tries_fit_in_the_total_time(monkeypatch, first, second):
     monkeypatch.setitem(chat.TIMEOUTS, "mapper_total_s", 50)
-    clock = iter([0, 0, 30])   # the turn starts, the first try starts, the retry starts 30 s later
-
-    def monotonic():
-        return next(clock)
-
-    monkeypatch.setattr(chat, "time", SimpleNamespace(monotonic=monotonic))
+    clock = iter([0, 0, 30])   # the turn starts, the first try starts, the second starts 30 s later
+    monkeypatch.setattr(chat, "time", SimpleNamespace(monotonic=lambda: next(clock)))
     limits = recorded_limits(monkeypatch)
-    run_chat(monkeypatch, fails(RuntimeError("Vertex 503")), reply())
+    run_chat(monkeypatch, first, second)
     assert limits == [50, 20]

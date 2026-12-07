@@ -19,15 +19,11 @@ from tools.search import SearchError
 
 
 @pytest.fixture(autouse=True)
-def counts_file(monkeypatch, tmp_path):
-    """Counts in a file of the test's own, a fresh lock, and Tavily's usage not read yet; returns the file."""
-    path = tmp_path / "counts.json"
-    monkeypatch.setattr(budget, "ON_CLOUD_RUN", False)
-    monkeypatch.setattr(budget, "LOCAL_COUNTS", path)
-    monkeypatch.setattr(budget, "counts_lock", asyncio.Lock())
+def counts_file(monkeypatch):
+    """Tavily's usage not read yet; returns the test's counts file."""
     monkeypatch.setattr(budget, "tavily_read_at", -math.inf)
     monkeypatch.setattr(budget, "tavily_unsaved", 0)
-    return path
+    return budget.LOCAL_COUNTS
 
 
 def saved(counts_file) -> dict:

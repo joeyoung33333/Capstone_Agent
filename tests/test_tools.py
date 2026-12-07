@@ -22,14 +22,6 @@ BUILT_WITH = {"model": "gemini-3.5-flash-lite", "temperature": 0, "seed": 7}
 TWO_TOPICS = [{"node_id": "n04", "query": "plant nutrition"}, {"node_id": "n05", "query": "growing media"}]
 
 
-@pytest.fixture(autouse=True)
-def counts_in_a_test_file(monkeypatch, tmp_path):
-    """YouTube's daily count goes to a file of the test's own."""
-    monkeypatch.setattr(budget, "ON_CLOUD_RUN", False)
-    monkeypatch.setattr(budget, "LOCAL_COUNTS", tmp_path / "counts.json")
-    monkeypatch.setattr(budget, "counts_lock", asyncio.Lock())
-
-
 def context(plan=EXAMPLE, **settings) -> Context:
     clamped = clamp(settings)
     return Context(settings=clamped, keeper=Keeper(clamped), plan=plan, built_with=BUILT_WITH)

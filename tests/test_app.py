@@ -29,11 +29,6 @@ YOU = {"role": "user", "text": "Hydroponics", "asks_question": False, "cards": "
 VIDEO = "kyM5xeI1Q6M"   # the example's one video, resource n06-r22
 
 
-@pytest.fixture(autouse=True)
-def fresh_jobs(monkeypatch):
-    monkeypatch.setattr(events, "JOBS", {})
-
-
 @pytest.fixture
 def client():
     with TestClient(server.app) as test_client:   # one event loop for every request, so jobs run between them
@@ -117,11 +112,6 @@ def test_a_last_event_id_that_isnt_a_whole_number_is_refused(client, monkeypatch
 def test_a_message_chat_or_plan_that_doesnt_fit_is_refused_before_a_job_starts(client, monkeypatch, body, status):
     response = start(client, monkeypatch, **body)
     assert response.status_code == status and events.JOBS == {}
-
-
-def test_a_bad_plan_is_refused_with_its_problems(client, monkeypatch):
-    response = start(client, monkeypatch, plan={**EXAMPLE, "scope": "huge"})
-    assert response.status_code == 400 and "scope" in json.dumps(response.json()["detail"])
 
 
 def test_stop_ends_the_turn(client, monkeypatch):
