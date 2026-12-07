@@ -295,8 +295,7 @@ details[open] > summary .disc, .sel .tname .disc { --rot:90deg; }
 #centerCol .colhead { padding-left:var(--s2); }
 #centerTitle { padding-left:var(--s2); }
 .colhead > .meta { flex:1; }
-.collapse { margin-left:auto; }
-.newchat { margin-left:auto; } .newchat + .collapse { margin-left:0; }   /* New chat sits at the right, beside collapse */
+.newchat { margin-left:auto; }   /* New chat sits at the right, beside collapse */
 .overall { margin-left:auto; min-width:0; display:flex; align-items:center; gap:var(--s2); padding-right:var(--s2); white-space:nowrap; }
 .overall .meter { width:var(--overall-w); min-width:var(--s8); }   /* the bar gives way before the count does */
 .scroll { flex:1; min-height:0; overflow:auto; padding:var(--s3) var(--s4); }
@@ -343,7 +342,7 @@ details[open] > summary .disc, .sel .tname .disc { --rot:90deg; }
 /* =========================================================================
    8. Chat: one message pattern, a colored bar and no background
    ========================================================================= */
-.msg { --who:var(--mapper); max-width:90%; margin:0 0 var(--s4); padding-left:var(--s3); border-left:var(--bar) solid var(--who); background:none; animation:rise var(--slow) var(--ease) backwards; }
+.msg { --who:var(--mapper); max-width:90%; margin:0 0 var(--s4); padding-left:var(--s3); border-left:var(--bar) solid var(--who); animation:rise var(--slow) var(--ease) backwards; }
 .msg.you { --who:var(--you); margin-left:auto; text-align:right; padding:0 var(--s3) 0 0; border-left:0; border-right:var(--bar) solid var(--who); }
 .msg.note { --who:var(--prog); }
 .msg .who { margin-bottom:var(--s0); font-size:var(--fs-meta); font-weight:var(--w-strong); letter-spacing:.02em; color:var(--who); }

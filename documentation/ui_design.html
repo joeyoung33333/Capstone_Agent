@@ -165,6 +165,7 @@ function setState(s) {
   if (s === "start") plan = null;
   else if (s === "build") buildTo(BUILD_NOW[0]);
   else plan = structuredClone(RECORDED.plan);
+  $("chat").innerHTML = chat.map(msg).join("");
   show(true);
   $("notes").innerHTML = NOTES[s].map((n) => `<li>${n}</li>`).join("");
   document.querySelectorAll(".wf button[data-s]").forEach((b) => b.classList.toggle("on", b.dataset.s === s));
@@ -176,7 +177,6 @@ function setState(s) {
       buildTo(now);
       refresh();
       renderActivity();
-      renderRails();
     };
     const finish = () => {
       if (state !== "build") return;

@@ -510,17 +510,17 @@ function keepVisible() {
 // A source's name, by its id (a card can outlive the plan that listed it)
 const sourceName = (id) => plan?.sources.find((s) => s.source_id === id)?.name ?? id;
 const pathButton = (s, sub, attr) => `<button class="btn wide" ${attr}>${icon("chev")}<span>${esc(s)}</span><span class="meta sub-line">${sub}</span></button>`;
-// The Start view's suggested subjects (the four examples'), each with its scope's topic count (config.SCOPES; tests/test_config.py checks).
-const PATHS = [{ title: "Hobbies", topics: 12, subjects: ["Espresso", "Hydroponics"] },
-               { title: "Academic subjects", topics: 18, subjects: ["Astrophysics", "Machine learning"] }];
+// The Start view's suggested subjects (the four examples'), each with its scope (tests/test_config.py checks).
+const PATHS = [{ title: "Hobbies", scope: "focused", subjects: ["Espresso", "Hydroponics"] },
+               { title: "Academic subjects", scope: "standard", subjects: ["Astrophysics", "Machine learning"] }];
 function startHtml() {
   return `<div class="start"><h2>What do you want to learn?</h2><p>Choose a path below, ask the mapper in the chat for a custom one, pick one from Examples, or Upload a map you saved.</p>
     <div class="card"><h4>Try it in three steps</h4><ol>
       <li>Build a map<span class="meta">Pick a path, answer the mapper, press Approve, and watch the agents fill in the map.</span></li>
       <li>Learn a topic<span class="meta">Open a topic, check off a video, take its quiz, and see the topic turn green.</span></li>
       <li>Change and save<span class="meta">Ask the mapper for a change, press Apply, then Download your map and Upload it again.</span></li></ol></div>
-    <div class="paths">${PATHS.map((p) => `<div class="card"><h4>${p.title}</h4>${p.subjects.map((s) => pathButton(s, `${p.topics} topics`,
-      `data-start="${esc(s)}" data-key="start:${esc(s)}" data-tip="Build this map: ${scopeTip(p.topics)}"`)).join("")}</div>`).join("")}</div></div>`;
+    <div class="paths">${PATHS.map((p) => `<div class="card"><h4>${p.title}</h4>${p.subjects.map((s) => pathButton(s, `${SCOPES[p.scope]} topics`,
+      `data-start="${esc(s)}" data-scope="${p.scope}" data-key="start:${esc(s)}" data-tip="Build this map: ${scopeTip(SCOPES[p.scope])}"`)).join("")}</div>`).join("")}</div></div>`;
 }
 // The table lists the topics the filters show; the open one expands in place. When nothing matches, it says so.
 // Each topic is its own row group, classed like its node, so the open topic (its row and its details) is outlined as one, like a selected node.
@@ -682,7 +682,7 @@ function wirePane(c) {
 $("center").addEventListener("click", (e) => {
   if (e.target.closest("[data-clear]")) { filtered.clear(); renderFilters(); refresh(); }
 });
-// Re-render the map and its progress. While something is being dragged, wait for the drag to end (drag() calls back).
+// Re-render the map, its progress and the rails. While something is being dragged, wait for the drag to end (drag() calls back).
 function refresh() {
   if (dragging) { refreshWaiting = true; return; }
   refreshWaiting = false;
@@ -690,6 +690,7 @@ function refresh() {
   keepVisible();
   place();
   renderProgress();
+  renderRails();
   syncLoops();
 }
 // Looping animations (moving dashes, stripes, pulses) restart when their element is re-rendered. Pinning every loop to the page's
@@ -888,8 +889,7 @@ function followRun(a) {
   a.dataset.followed = a.scrollTop;
 }
 $("activity").addEventListener("toggle", (e) => {
-  const k = e.target.dataset?.open;
-  if (!k) return;
+  const k = e.target.dataset.open;
   openState[k] = e.target.open;
   if (e.target.open && k.startsWith("row:") && !e.target.querySelector(".io")) {   // a row's details are drawn once it opens
     const [, run, idx] = k.split(":");
@@ -915,8 +915,7 @@ const msg = ({ who, body, cls = "" }) => `<div class="msg ${cls}"><div class="wh
 let cards = [];
 let replying = false;   // the mapper is answering (the page sets it): the composer waits, and Send becomes Stop
 const busy = () => replying || state === "build";   // nothing else starts while the mapper replies or a map builds
-function renderChat() {
-  $("chat").innerHTML = chat.map((m) => msg(m)).join("");
+function renderChat() {   // the messages are drawn once, where the chat is replaced; addMsg and setMsg draw changes
   $("chat").scrollTop = $("chat").scrollHeight;
   const paused = state === "build";
   $("composer").placeholder = paused ? "Paused while the map builds" : replying ? "The mapper is replying" : "Ask the mapper";
@@ -990,7 +989,7 @@ $("seg").addEventListener("click", (e) => {
     x.classList.toggle("on", x === b);
     x.setAttribute("aria-pressed", x === b);
   }
-  renderCenter();
+  refresh();
 });
 
 /* =========================================================================
@@ -1088,10 +1087,11 @@ function settingRow(r) {
 function buildSettings() {
   $("settingsGrid").innerHTML = SETTINGS.map((g) => `<div class="sgroup inset" data-group="${g.group}"><h5>${g.group}</h5><p></p>${g.rows.map(settingRow).join("")}</div>`).join("");
 }
-// Write VAL into the controls in place, with each row's limit, lock or note, and keep it for the next visit (one set of
-// settings per browser; app.js's start() reads it back).
+// Write VAL into the controls in place, with each row's limit, lock or note, and into the Testing mode badge, and keep it
+// for the next visit (one set of settings per browser; app.js's start() reads it back).
 function syncSettings() {
   localStorage.setItem(STORE + "settings", JSON.stringify({ VAL, beforeTesting }));
+  $("testBadge").hidden = !VAL.testing;
   const g = $("settingsGrid");
   for (const grp of SETTINGS) {
     const box = g.querySelector(`[data-group="${grp.group}"]`);
@@ -1145,8 +1145,6 @@ function toggleSetting(k) {
     Object.assign(VAL, TESTING);
   }
   VAL.testing = !VAL.testing;
-  $("testBadge").hidden = !VAL.testing;
-  measureCols();
 }
 // A setting changes, from the menu or an applied card, with what it drives: the theme and glass show at once, and a scope
 // sets its topic count and source budgets.
@@ -1158,7 +1156,7 @@ function setSetting(k, v) {
 }
 $("settingsGrid").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-k]");
-  if (!b || b.disabled) return;
+  if (!b) return;
   const k = b.dataset.k, r = ROWS[k];
   if (r.kind === "toggle") toggleSetting(k);
   else if (r.kind === "seg") setSetting(k, r.options.find(([, v]) => String(v) === b.dataset.val)[1]);
@@ -1353,7 +1351,7 @@ function showTip(t, e) {
   tooltip.classList.add("show");
 }
 const onTip = (e) => {
-  const t = e.target.closest?.("[data-tip]");
+  const t = e.target.closest("[data-tip]");
   if (t && t === tipFor) return;   // still on the same target (for example from a node's box to its label)
   hideTip();
   if (!t || dragging || (e.type === "focusin" && !(keyNav && t.matches(":focus-visible")))) return;

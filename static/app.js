@@ -13,7 +13,7 @@ let said = [];     // the chat as POST /chat takes it: { role, text, asks_questi
 let turn = null;   // the turn running now, once POST /chat has answered: { job, source, clock, reply (its message's index) }
 let build = null;  // the build running now, once POST /build has answered: { job, source, clock }
 // False after a saved map failed to reopen: it stays saved, for the next visit to try again, so nothing is saved while
-// no map is open (another map opening saves as usual) until New chat.
+// no map is open, until another map opens or New chat.
 let canSave = true;
 let back = 0;      // how many of your sent messages back the composer shows, by Up and Down (0: your draft)
 let draft = "";    // what you had typed before going back
@@ -62,8 +62,6 @@ function show(newTopics = false) {
   if (newTopics) fitGraph();
   renderChat();
   refresh();
-  renderActivity();
-  renderRails();
   renderToolbar();
   syncSettings();
 }
@@ -74,7 +72,6 @@ async function start() {
   if (kept) {
     VAL = { ...defaults(), ...kept.VAL };   // a setting added since starts at its default
     beforeTesting = kept.beforeTesting;
-    $("testBadge").hidden = !VAL.testing;
   }
   applyTheme();
   applyGlass();
@@ -86,6 +83,7 @@ async function start() {
     cards = saved.cards;
   }
   if (!chat.length) chat = [GREETING];
+  $("chat").innerHTML = chat.map(msg).join("");
   document.body.inert = true;   // nothing can be used until the saved map has reopened (or failed to)
   plan = saved?.plan ? await checkPlan(JSON.stringify(saved.plan)) : null;
   document.body.inert = false;
@@ -235,8 +233,7 @@ $("center").addEventListener("click", (e) => {
   const path = e.target.closest("[data-start]");
   if (!path || busy()) return;
   if (!VAL.testing) {
-    const n = PATHS.find((p) => p.subjects.includes(path.dataset.start)).topics;
-    setSetting("scope", Object.keys(SCOPES).find((s) => SCOPES[s] === n));
+    setSetting("scope", path.dataset.scope);
     syncSettings();
   }
   send(`I want to learn ${path.dataset.start}.`);
@@ -506,16 +503,28 @@ async function openMap(text, openedText) {
     toast(`${replying ? "The mapper is replying" : "A map is building"}: open the map again once it has finished.`);
     return;
   }
-  save();   // the map that was open keeps its chat
-  closeQuiz?.();   // a quiz left open belongs to that map, so its score can't land in this one
-  const kept = JSON.parse(localStorage.getItem(STORE + opening.graph_id));
+  switchTo(opening);
+}
+// The page moves to another map, or to none (New chat): the one that was open keeps its chat, and the next comes with the
+// chat this browser kept for it, or a new one.
+function switchTo(next) {
+  save();
+  canSave = true;
+  closeQuiz?.();   // a quiz left open belongs to the map that was open, so its score can't land in the next
+  const kept = next && JSON.parse(localStorage.getItem(STORE + next.graph_id));
   said = kept ? kept.said : [];
   chat = kept ? kept.chat : [GREETING];
+  $("chat").innerHTML = chat.map(msg).join("");
   cards = kept ? kept.cards : [];
-  plan = opening;
-  state = "map";
+  plan = next;
+  state = next ? "map" : "start";
   sel = null;
   runs = [];
+  seen.clear();
+  for (const k of Object.keys(openState)) {
+    if (!k.startsWith("sec:")) delete openState[k];   // the three sections keep their state; runs start afresh
+  }
+  back = 0;
   show(true);
   save();
 }
@@ -585,17 +594,6 @@ $("newChat").onclick = () => {
   };
   d.querySelector("#ncGo").onclick = () => {
     close();
-    save();   // the map keeps its progress under its graph_id
-    canSave = true;
-    plan = null;
-    state = "start";
-    sel = null;
-    said = [];
-    cards = [];
-    runs = [];
-    chat = [GREETING];
-    back = 0;
-    show();
-    save();
+    switchTo(null);
   };
 };

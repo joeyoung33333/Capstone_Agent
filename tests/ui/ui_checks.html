@@ -1088,7 +1088,7 @@ function catchDownload(w) {
       { kind: "row", data: { row: 1, d: 0, kind: "agent", id: "lead", label: "Lead", from: 0, to: null, detail: "" } },
       { kind: "flagged", data: { topics: { n15: "Off topic." } } },
       { kind: "plan", data: { plan: plan, written: ["n15"] } },
-      { kind: "built", data: { researched: ["n15"], flagged: { n06: "Question 2 is wrong." }, unchecked: [], out_of_time: ["lead"],
+      { kind: "built", data: { researched: ["n15"], flagged: { n06: "Question 2 is wrong." }, unchecked: [], out_of_time: ["lead_s"],
         message: "These topics still need work: Nutrient Solution Management (Question 2 is wrong).", card: ${JSON.stringify(card)}, cards: "A settings card: {}." } },
       { kind: "end", data: { status: "done" } }] }; 1`);
     w.eval("cards.forEach((c) => { c.used ||= 'Dismissed.'; }); state = 'build'; show(); followBuild('jx'); 1");
@@ -1297,6 +1297,25 @@ function catchDownload(w) {
     last().querySelector('[data-act="use"]').click(); await wait(30);
     log(w.eval("VAL.mapper_search_s") === 120 && d().querySelector("#chat [data-retry]") && /Applied\./.test(last().textContent), "Apply gives the mapper more time, and Try again is still there");
     log(w.__errs.length === 0, "step 16 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("phase 2a: the rail follows a build; a new map or chat starts its Activity and history afresh", async () => {
+    const w = await load("s=map"); await wait(300); const d = () => w.document, bar = () => d().getElementById("actBar").style.getPropertyValue("--p");
+    w.eval("startBuild(RECORDED.build.topic_ids); 1"); await wait(30); const before = bar();
+    for (let k = 0; k < 300 && w.eval("pending.size") === 6; k++) await wait(20);
+    log(bar() !== before, "the Activity rail's bar moves as a build writes topics (" + before + " to " + bar() + ")");
+    await builtOut(w);
+    w.eval("back = 2; openState['g:run0'] = true; seen.add('row:run0:1'); 1");
+    const other = JSON.parse(w.eval("JSON.stringify(plan)")); other.graph_id = "fresh-map";
+    await put(w, JSON.stringify(other), "fresh.json");
+    log(w.eval("back") === 0 && !("g:run0" in w.eval("openState")) && w.eval("seen.size") === 0,
+      "opening another map resets Up/Down to your draft and starts Activity's runs afresh");
+    const first = d().querySelector("#chat .msg"); w.eval("show(); renderChat(); 1");
+    log(d().querySelector("#chat .msg") === first, "a redraw keeps the chat's messages as they are, so none replays its entry");
+    w.eval("back = 1; openState['g:run0'] = true; 1"); d().getElementById("newChat").click(); await wait(30);
+    d().querySelector("dialog.modal #ncGo").click(); await wait(30);
+    log(w.eval("back") === 0 && !("g:run0" in w.eval("openState")) && w.eval("state") === "start" && w.eval("plan") === null, "New chat does the same");
+    log(d().querySelectorAll("#chat .msg").length === 1 && /Pick a path/.test(d().querySelector("#chat .msg").textContent), "New chat shows only the greeting");
+    log(w.__errs.length === 0, "phase 2a checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("the map keeps where you put it until its topics change (static/app.js)", async () => {
     const w = await load("s=map"); await wait(300); const d = () => w.document;
