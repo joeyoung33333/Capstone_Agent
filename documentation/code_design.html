@@ -116,7 +116,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <li><code>send(message)</code> POST /chat; <code>followTurn(job, message)</code> its EventSource, which reconnects on its own</li>
 <li><code>useCard(k)</code> Approve, Apply (POST /apply) or settings (through <code>setSetting(k, v)</code>, as the menu); <code>cardHtml(k)</code> a card in words; the settings kept in local storage too</li>
 <li><code>start()</code>, <code>save()</code> local storage by graph_id (progress at once: <code>progress()</code> in mapper.js saves); <code>checkPlan(text)</code> through POST /check</li>
-<li><code>openMap(text)</code> Upload and Examples (GET /examples); <code>download()</code>, New chat</li>
+<li><code>openMap(text)</code> Upload and Examples (GET /examples); <code>download()</code>, New chat; <code>switchTo(next)</code> moves the page to another map, or to none</li>
 <li><code>startBuild(ids)</code> POST /build (Approve, Apply, Research again); <code>followBuild(job)</code> its rows, plan writes (<code>mergeContent</code> keeps your progress), redos; <code>afterBuild</code> a toast, or a message with a settings card</li></ul></div>
 <div><div class="grp">static/mapper.js (shared with ui_design.html)</div><ul>
 <li><code>layout()</code>, <code>graphSvg()</code>, <code>wireGraph()</code> the map</li><li><code>tableHtml()</code> the table</li>
@@ -226,7 +226,7 @@ unchanged, so nothing changes until the caller keeps the result.</div>
 
 <div class="card" style="--b:#6b7280;--t:#374151"><h2>config.py<span class="layer">Shared</span></h2>
 <div class="role">Every number and list in one place.</div>
-<ul><li><code>MODELS</code> the models you can pick; <code>DEFAULT_MODELS</code> per agent (Flash-Lite); <code>REASONING</code> per agent (mapper and judge medium)</li>
+<ul><li><code>MODELS</code> the models you can pick (each agent's <code>*_model</code> setting defaults to Flash-Lite); <code>REASONING</code> per agent (mapper and judge medium)</li>
 <li><code>model_for(role, settings)</code> the model an agent runs on</li>
 <li><code>SOURCES</code> where research looks: the go-to sites, YouTube, MIT Learn, arXiv, Hugging Face, the open web</li>
 <li><code>FILTERS</code> what the Filters menu can switch off</li>

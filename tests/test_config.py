@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from config import LIMITS, ROLES, SCOPES, SETTINGS, TESTING, Choice, Flag, Num, clamp
+from config import LIMITS, REASONING, SCOPES, SETTINGS, TESTING, Choice, Flag, Num, clamp
+
+ROLES = tuple(REASONING)   # the four agents
 
 
 # The agreed defaults and ranges (PLAN.md, Step 3 "Settings and their ranges"): default, min, max, step
@@ -54,7 +56,7 @@ def test_the_settings_menu_offers_the_same_settings_and_ranges():
     scopes = re.search(r"const SCOPES = \{ ([^}]*) \}", js).group(1)
     assert {name: int(n) for name, n in re.findall(r"(\w+): (\d+)", scopes)} == SCOPES
     paths = re.search(r"const PATHS = \[(.*?)\];", js, re.S).group(1)   # the Start view's suggestions
-    assert {int(n) for n in re.findall(r"topics: (\d+)", paths)} <= set(SCOPES.values())
+    assert re.findall(r'scope: "(\w+)"', paths) == ["focused", "standard"]   # hobbies, then academic subjects
     per_topic = re.search(r"const scopeValues = \(n\) => \(\{ ([^}]*) \}\)", js).group(1)
     assert {key: int(times or 1) for key, times in re.findall(r"(\w+): (?:(\d+) \* )?n\b", per_topic)} == {
         "topics": 1, "youtube_searches": LIMITS["youtube_searches_per_topic"],

@@ -324,5 +324,6 @@ def test_clean_drops_results_without_a_title_or_link_and_repeats_and_trims_text(
 def test_clean_drops_a_link_a_plan_cant_hold():
     results = [Result("web", "article", "https://example.com/My File.pdf", "Spaced", ""),
                Result("web", "article", "ftp://example.com/notes", "Not the web", ""),
+               Result("web", "article", "https://a.example/x\n", "Newline at its end", ""),
                Result("wikipedia.org", "article", "https://en.wikipedia.org/wiki/Crema", "Crema", "")]
     assert [r.title for r in clean(results)] == ["Crema"]

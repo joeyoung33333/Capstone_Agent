@@ -37,7 +37,6 @@ SEARCHED_BY = {
     "huggingface.co": ("papers", "hugging_face_calls"),
 }
 INSIDE_ANOTHER = {"web", "huggingface.co"}
-TIME_LIMITS = {"lead": "lead_s", "researcher": "researcher_s", "judge": "judge_s"}   # each agent's setting
 
 
 def after_build(plan: Plan, settings: dict, flagged: dict[str, str], unchecked: list[str], out_of_time: set[str],
@@ -61,8 +60,7 @@ def after_build(plan: Plan, settings: dict, flagged: dict[str, str], unchecked: 
         parts.append("Searches failed: " + "; ".join(failed) + ".")
     if not parts:
         return {}
-    ran_out = [TIME_LIMITS[what] for what in sorted(out_of_time)]
-    card = more_time_card(settings, ran_out, "More time for what ran out of it.")
+    card = more_time_card(settings, sorted(out_of_time), "More time for what ran out of it.")
     return {"message": " ".join(parts), "card": card, "cards": describe_cards([card]) if card else ""}
 
 
@@ -118,7 +116,7 @@ class Build:
         self.focus = {}            # node_id → the lead's focus, for the judge
         self.failed = {}           # node_id → why this round didn't research it
         self.researched = []       # every topic written into the plan, in order
-        self.out_of_time = set()   # the agents that ran out of time: lead, researcher, judge
+        self.out_of_time = set()   # the time limits that ran out: lead_s, researcher_s, judge_s
         self.failed_searches = {}  # source name → why, for each source whose searches all failed during this build
         self.lead_timer = None     # the lead's time limit, for its own call: off once its research starts
 
@@ -184,7 +182,7 @@ class Build:
                 failure = why(e)
                 self.hooks.end_open_rows(error=failure)
                 if isinstance(e, TimeoutError):
-                    self.out_of_time.add("lead")
+                    self.out_of_time.add("lead_s")
             finally:
                 self.hooks.end_open_rows()
             if self.ctx.research_started:   # no retry once research ran: it would repeat it
@@ -218,7 +216,7 @@ class Build:
         except Exception as e:   # out of time or turns, a Vertex error, or an answer that doesn't fit
             self.hooks.end_open_rows(f"r{k}", why(e))
             if isinstance(e, TimeoutError):
-                self.out_of_time.add("researcher")
+                self.out_of_time.add("researcher_s")
             self.failed.update({brief.node_id: f"Researcher {k} failed: {why(e)}" for brief in group})
             return []
         answers = {t.node_id: t for t in result.final_output.topics}
@@ -259,7 +257,7 @@ class Build:
             except Exception as e:   # a timeout, a Vertex error or an answer that doesn't fit
                 self.hooks.end_open_rows(error=why(e))
                 if isinstance(e, TimeoutError):
-                    self.out_of_time.add("judge")
+                    self.out_of_time.add("judge_s")
             finally:
                 self.hooks.end_open_rows()
         return None

@@ -38,10 +38,8 @@ class Flag:
     default: bool = False
 
 
-# The models an agent can run on (Gemini on Vertex AI, through LiteLLM), and each agent's default
+# The models an agent can run on (Gemini on Vertex AI, through LiteLLM)
 MODELS = {"flash-lite": "vertex_ai/gemini-3.5-flash-lite", "flash": "vertex_ai/gemini-3.5-flash"}
-ROLES = ("mapper", "lead", "researcher", "judge")
-DEFAULT_MODELS = {role: "flash-lite" for role in ROLES}
 MODEL_ARGS = {"vertex_location": "global", "num_retries": 0, "seed": 7}   # every model call
 # Each agent's reasoning effort (low, medium or high). At low (12/6), the mapper claimed changes it never proposed
 # and the judge passed a planted wrong answer without reading.
@@ -80,10 +78,10 @@ SETTINGS = {
     "researchers": Num(3, 1, 3),
     "redo_rounds": Num(1, 0, 2),
     "retries": Num(1, 0, 1),
-    "mapper_model": Choice(DEFAULT_MODELS["mapper"], tuple(MODELS)),
-    "lead_model": Choice(DEFAULT_MODELS["lead"], tuple(MODELS)),
-    "researcher_model": Choice(DEFAULT_MODELS["researcher"], tuple(MODELS)),
-    "judge_model": Choice(DEFAULT_MODELS["judge"], tuple(MODELS)),
+    "mapper_model": Choice("flash-lite", tuple(MODELS)),
+    "lead_model": Choice("flash-lite", tuple(MODELS)),
+    "researcher_model": Choice("flash-lite", tuple(MODELS)),
+    "judge_model": Choice("flash-lite", tuple(MODELS)),
     # Time limits, in seconds
     "build_s": Num(240, 60, 240, 10),
     "mapper_s": Num(60, 10, 60, 5),

@@ -89,7 +89,7 @@ def topics_to_research(plan, cards: list[dict]) -> int:
     count = 0
     for card in cards:
         if card["kind"] == "syllabus":
-            count += len(card["plan"]["nodes"])
+            count += sum(1 for t in card["plan"]["nodes"] if not t["known"])   # Approve builds only these
         elif card["kind"] == "changes":
             count += len(apply_changes(plan, card["changes"])[1])
     return count

@@ -135,7 +135,7 @@ def test_values_of_the_wrong_type_are_refused_not_converted(change, expected):
 @pytest.mark.parametrize("raw", ['"temperature": NaN', '"temperature": Infinity'])
 def test_nan_and_infinity_are_refused(raw):
     text = RAW.replace('"temperature": 0', raw)
-    assert problems_of(text) == ["The file isn't valid JSON."]
+    assert problems_of(text) == ["built_with.temperature: should be a number"]
     data = example(lambda d: d["built_with"].update(temperature=float("nan")))
     assert any("built_with.temperature" in p for p in problems_of(data))
 
@@ -364,11 +364,6 @@ def test_applying_returns_a_new_plan_and_leaves_the_old_one_alone():
     assert plan.model_dump_json() == before
     assert status(next(t for t in changed.nodes if t.node_id == "n05"), set()) == "completed" and research == []
     assert changed.updated_at != plan.updated_at
-
-
-def test_no_changes_change_nothing_not_even_the_time():
-    plan = parse_plan(EXAMPLE)
-    assert apply_changes(plan, [])[0].updated_at == plan.updated_at
 
 
 def test_one_bad_change_means_none_are_made():

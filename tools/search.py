@@ -48,8 +48,6 @@ class SearchError(Exception):
 
     def __init__(self, service: str, reason: str):
         super().__init__(f"{service}: {reason}")
-        self.service = service
-        self.reason = reason
 
 
 def client() -> httpx.AsyncClient:
@@ -248,7 +246,7 @@ def clean(results: list[Result]) -> list[Result]:
     articles = set()
     for r in results:
         title = " ".join(r.title.split())
-        if not title or not re.match(LINK, r.url) or r.url in urls:   # a link a plan can't hold would sink its topic
+        if not title or not re.fullmatch(LINK, r.url) or r.url in urls:   # a link a plan can't hold would sink its topic
             continue
         if r.source_id == "wikipedia.org":
             name = title.removesuffix(" - Wikipedia").casefold()   # redirects reach one article by other links

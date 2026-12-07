@@ -102,7 +102,7 @@ async def guarded(ctx: Context, budget: str | None, search, *args):
     try:
         return await asyncio.wait_for(take_then_search(), ctx.settings["tool_s"])
     except SearchError as e:
-        return f"{e.service}: {e.reason}"
+        return str(e)
     except asyncio.TimeoutError:
         return "timed out"
     except Exception:   # a reply in a shape the service doesn't document, or the stored counts unreachable

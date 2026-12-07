@@ -10,7 +10,7 @@ from agents import RunContextWrapper
 from agents.extensions.models.litellm_model import LitellmModel
 
 import config
-from config import MODEL_ARGS, ROLES, clamp
+from config import MODEL_ARGS, clamp
 from plan import parse_plan
 from team.judge import Verdict, judge
 from team.lead import lead
@@ -21,6 +21,7 @@ from tools.tools import Context
 
 EXAMPLE = parse_plan((Path(__file__).parent.parent / "documentation" / "plan_example.json").read_text())
 MAKERS = {"mapper": mapper, "lead": lead, "researcher": researcher, "judge": judge}
+ROLES = tuple(MAKERS)
 
 
 @pytest.mark.parametrize("role, tools, output", [

@@ -157,7 +157,7 @@ def parse_plan(data: dict | str | bytes) -> Plan:
     """
     if isinstance(data, (str, bytes)):
         try:
-            data = json.loads(data, parse_constant=no_constant)
+            data = json.loads(data)
         except (ValueError, RecursionError):
             raise PlanError(["The file isn't valid JSON."]) from None
     if not isinstance(data, dict):
@@ -167,11 +167,6 @@ def parse_plan(data: dict | str | bytes) -> Plan:
     if problems:
         raise PlanError(problems)
     return plan
-
-
-def no_constant(name: str):
-    """Refuse NaN and Infinity, which Python's JSON reader accepts but JSON itself doesn't."""
-    raise ValueError(f"{name} isn't allowed in JSON")
 
 
 ITEM = {"changes": "Change", "resources": "Resource", "questions": "Question"}   # what one entry of a list is called
@@ -632,8 +627,7 @@ def apply_changes(plan: Plan, changes: list) -> tuple[Plan, list[str]]:
     problems = check_plan(work)
     if problems:
         raise PlanError(problems)
-    if changes:
-        work.updated_at = now()
+    work.updated_at = now()
     remaining = {t.node_id for t in work.nodes}
     return work, [n for n in dict.fromkeys(research) if n in remaining]
 

@@ -336,7 +336,7 @@ def test_failed_research_is_redone_with_why(monkeypatch):
     assert of(got, "flagged") == [{"topics": {"n05": "Researcher 3 failed: it took too long",
                                               "n06": "Researcher 3 failed: it took too long"}}]
     assert "Redo because: Researcher 3 failed: it took too long" in team.calls[5][1]
-    assert built(got) == {"researched": ALL, "flagged": {}, "unchecked": [], "out_of_time": ["researcher"]}
+    assert built(got) == {"researched": ALL, "flagged": {}, "unchecked": [], "out_of_time": ["researcher_s"]}
 
 
 def test_a_topic_its_researcher_leaves_out_or_cant_write_is_flagged(monkeypatch):
@@ -496,7 +496,7 @@ def test_the_builds_limit_flags_the_topics_it_cut_short(monkeypatch):
     quick(monkeypatch, build_s=0.2, researcher_s=1)
     got = run(monkeypatch, Team(researcher=hangs()))
     assert built(got)["flagged"] == {n: f"Researcher {1 + ALL.index(n) // 2} failed: it took too long" for n in ALL}
-    assert built(got)["out_of_time"] == ["researcher"] and got[-1] == ("end", {"status": "done"}) and ended_rows(got)
+    assert built(got)["out_of_time"] == ["researcher_s"] and got[-1] == ("end", {"status": "done"}) and ended_rows(got)
 
 
 # ---- failures
@@ -519,7 +519,7 @@ def test_a_lead_out_of_time_twice_is_offered_more_time(monkeypatch):
 def test_a_lead_that_fails_once_is_retried(monkeypatch):
     team = Team(lead=in_turn(fails(TimeoutError()), calls_research))
     got = run(monkeypatch, team)
-    assert names(team)[:2] == ["Lead", "Lead"] and built(got)["out_of_time"] == ["lead"]
+    assert names(team)[:2] == ["Lead", "Lead"] and built(got)["out_of_time"] == ["lead_s"]
 
 
 def test_retries_follow_the_setting(monkeypatch):
@@ -561,7 +561,7 @@ def test_if_the_judge_fails_the_plan_is_kept_unchecked_with_no_row_running(monke
     got = run(monkeypatch, team)
     assert names(team).count("Judge") == 2 and ended_rows(got)
     assert {k: built(got)[k] for k in ("researched", "flagged", "unchecked", "out_of_time")} == {
-        "researched": ALL, "flagged": {}, "unchecked": ALL, "out_of_time": ["judge"]}
+        "researched": ALL, "flagged": {}, "unchecked": ALL, "out_of_time": ["judge_s"]}
     assert built(got)["message"] == "The judge couldn't check Topic 1, Topic 2, Topic 3, Topic 4, Topic 5, Topic 6."
     assert built(got)["card"] is None and built(got)["cards"] == ""   # the judge's limit is already at its most
 
@@ -696,7 +696,7 @@ def test_a_clean_build_says_nothing_in_the_chat():
 
 def test_a_build_with_problems_says_what_and_offers_more_time_where_the_settings_allow():
     said = after_build(PLAN, build.clamp({"researcher_s": 60}), {"n02": "it wasn't researched"}, ["n03"],
-                       {"researcher", "judge"}, {"YouTube": "YouTube: quota exceeded"})
+                       {"researcher_s", "judge_s"}, {"YouTube": "YouTube: quota exceeded"})
     assert said["message"] == ("These topics still need work: Topic 2 (it wasn't researched). The judge couldn't check "
                                "Topic 3. Searches failed: YouTube (YouTube: quota exceeded).")
     assert said["card"] == {"kind": "settings", "settings": [{"setting": "researcher_s", "value": 90}], "filters": [],

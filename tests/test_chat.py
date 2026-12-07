@@ -158,6 +158,13 @@ def test_the_mapper_remembers_the_cards_it_showed_before_approve():
 
 # ---- the near-limit card
 
+def test_topics_marked_known_arent_counted_as_research():
+    card = syllabus_card("Water", "Roots", "Light")
+    card["plan"]["nodes"][0]["known"] = True
+    assert chat.topics_to_research(None, [card]) == 2
+
+
+
 def test_a_build_that_wont_fit_gets_a_card_lowering_youtube_and_tavily():
     card = near_limit_card(clamp({}), BUSY, topics=12)
     assert card["settings"] == [{"setting": "youtube_searches", "value": 4}, {"setting": "tavily_credits", "value": 8}]
