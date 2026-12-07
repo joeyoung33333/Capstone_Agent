@@ -2,7 +2,7 @@
    (ui_design_data.js), so the real page flow runs here without a server or any credits. POST /chat replays a recorded turn
    (the opening question, then the syllabus, then, once there is a map, the changes card), event by event, as the server's
    stream sends them; POST /build replays the recorded build of the example plan's topics not marked known (any other
-   build replays only its rows and what it did, writing no research); Stop ends a replay. To try the page's error paths,
+   build replays only its rows and what it did, writing and flagging nothing); Stop ends a replay. To try the page's error paths,
    a message with "fail" in it fails, one with "refuse" is refused (400), and one with "offline" can't reach the server. */
 const REPLAY_MS = 120;   // between replayed events
 const jobs = {};         // job id → { events, stopped }
@@ -37,7 +37,7 @@ window.fetch = async (url, options = {}) => {
   if (url === "/build") {
     const job = "job" + (Object.keys(jobs).length + 1);
     const recorded = body.plan.graph_id === RECORDED.build.plan.graph_id && body.topic_ids.join() === RECORDED.build.topic_ids.join();
-    jobs[job] = { events: RECORDED.build.events.filter((e) => recorded || e.kind !== "plan"), stopped: false };
+    jobs[job] = { events: RECORDED.build.events.filter((e) => recorded || !["plan", "flagged"].includes(e.kind)), stopped: false };
     return answer({ job });
   }
   if (url === "/quota") return answer(RECORDED.quota);

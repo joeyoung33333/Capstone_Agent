@@ -127,20 +127,21 @@ function catchDownload(w) {
       log(!d().getElementById("centerInfo") && !/researched|Click a topic/.test(d().querySelector("#centerCol .colhead").textContent), theme + ": nothing but the view switch and progress above the map"); }
     log(w.__errs.length === 0, theme + ": no script errors (" + w.__errs.join(" | ") + ")");
   });
-  // The Building demo: BUILD_NOW = 12, 32, 47, 70, 90, 108, 114 s of the build's rows, one every STEP_MS (2.6 s), then the map.
+  // The Building demo: the recorded build at BUILD_NOW = 18, 23.5, 28, 33, 43, 48 and 50.4 s, one every STEP_MS (2.6 s), then the map.
+  // The judge flags n15 (topic 7) at 39 s; the lead rewrites its focus, researcher 1 redoes it (40 to 46.3 s), the judge rechecks it.
   await part("build demo", async () => {
     const w = await load("s=start"); await wait(300); const d = w.document;
     log(d.getElementById("seg").hidden, "start: Graph/Table toggle hidden before a map exists");
     d.querySelector('.wf button[data-s="build"]').click(); await wait(9000);
     const A = () => d.getElementById("activity"), ag = (k) => letter(agentBox(A(), k)), ed = (k) => [...wireOf(A(), k).classList].find((c) => c.startsWith("edge-"));
-    const now = () => w.eval("latest('build').now"), node4 = () => d.querySelector('.node[data-i="4"]').getAttribute("class");
-    log(now() === 70 && ag("Judge") === "r" && ["Lead", "Researcher 1", "Researcher 2", "Researcher 3"].every((k) => ag(k) === "d") && ["r1", "r2", "r3"].every((id) => ed(id + "-judge") === "edge-r") && ed("loop") === "edge-n" && !d.querySelector(".node.researching, .node.flagged"),
-      "70 s: the judge checks all three researchers' work; every topic is researched; no redo yet");
+    const now = () => w.eval("latest('build').now"), node7 = () => d.querySelector('.node[data-i="7"]').getAttribute("class");
+    log(now() === 33 && ag("Judge") === "r" && ["Lead", "Researcher 1", "Researcher 2", "Researcher 3"].every((k) => ag(k) === "d") && ["r1", "r2", "r3"].every((id) => ed(id + "-judge") === "edge-r") && ed("loop") === "edge-n" && !d.querySelector(".node.researching, .node.flagged"),
+      "33 s: the judge checks all three researchers' work; every topic is researched; no redo yet");
     await wait(2600);
-    log(now() === 90 && ag("Researcher 1") === "r" && ed("lead-r1") === "edge-r" && ed("lead-r2") === "edge-d" && ed("lead-r3") === "edge-d" && /researching/.test(node4()), "redo 2 (90 s): researcher 1 redoes the flagged topic and its line moves; the topic shows Researching");
-    log(ag("Lead") === "w" && ed("loop") === "edge-d" && ed("mapper-lead") === "edge-d", `redo 2 (90 s): only researcher 1's line moves; the loop and mapper lines are solid while the lead waits on research_topics (lead ${ag("Lead")}, loop ${ed("loop")}, mapper line ${ed("mapper-lead")})`);
+    log(now() === 43 && ag("Researcher 1") === "r" && ed("lead-r1") === "edge-r" && ed("lead-r2") === "edge-d" && ed("lead-r3") === "edge-d" && /flagged/.test(node7()), "redo (43 s): researcher 1 redoes the flagged topic and its line moves; the topic shows as flagged until the redo writes it");
+    log(ag("Lead") === "w" && ed("loop") === "edge-d" && ed("mapper-lead") === "edge-d", `redo (43 s): only researcher 1's line moves; the loop and mapper lines are solid while the lead waits on research_topics (lead ${ag("Lead")}, loop ${ed("loop")}, mapper line ${ed("mapper-lead")})`);
     await wait(2600);
-    log(now() === 108 && ag("Judge") === "r" && ed("r1-judge") === "edge-r" && ed("r2-judge") === "edge-d" && ed("r3-judge") === "edge-d" && ed("loop") === "edge-d" && !/researching|flagged/.test(node4()), "redo 3 (108 s): the judge rechecks researcher 1's redo only; the topic is ready");
+    log(now() === 48 && ag("Judge") === "r" && ed("r1-judge") === "edge-r" && ed("r2-judge") === "edge-d" && ed("r3-judge") === "edge-d" && ed("loop") === "edge-d" && !/researching|flagged/.test(node7()), "recheck (48 s): the judge rechecks researcher 1's redo only; the topic is ready");
     log(!d.getElementById("send").disabled && d.getElementById("send").textContent === "Stop" && d.getElementById("composer").disabled, "build: the composer waits and Send is Stop during the build");
     log(d.documentElement.dataset.theme === "onyx", "default theme is Dark (Onyx)");
     d.getElementById("settingsBtn").click(); await wait(30);
@@ -448,7 +449,7 @@ function catchDownload(w) {
   });
   await part("build 2", async () => { let w = await load("s=build"); await wait(300); const d = w.document;
     const ag = (k) => letter(agentBox(d.getElementById("activity"), k));
-    log([ag("Lead"), ag("Researcher 1"), ag("Researcher 2"), ag("Researcher 3"), ag("Judge")].join("") === "wrrrn" && /12 s/.test(d.querySelector('[data-open="g:run2"] .tl-sec').textContent), "at 12 s: the lead waits on research_topics, the three researchers run, the judge not yet (matches the timeline)");
+    log([ag("Lead"), ag("Researcher 1"), ag("Researcher 2"), ag("Researcher 3"), ag("Judge")].join("") === "wrrrn" && /18 s/.test(d.querySelector('[data-open="g:run2"] .tl-sec').textContent), "at 18 s: the lead waits on research_topics, the three researchers run, the judge not yet (matches the timeline)");
     d.getElementById("settingsBtn").click(); await wait(20);
     log(d.querySelector('#n-tavily_credits [data-d="1"]').disabled && !d.querySelector('#settingsGrid button[data-k="theme"]').disabled && /Locked while a map builds/.test(d.querySelector('[data-group="Sources"] p').textContent), "while building, every group but Appearance is locked");
     key(w, "Escape"); await wait(20);
@@ -580,11 +581,11 @@ function catchDownload(w) {
     d.querySelector('#seg button[data-view="table"]').click(); await wait(30);
     const line = d.querySelector('tbody.researching line.box');
     log(line && w.getComputedStyle(line).animationName === "dash" && w.getComputedStyle(line).stroke === w.getComputedStyle(d.querySelector(".pill.researching")).color, "Table: a topic being researched shows moving dashes in the research color");
-    w.eval("buildTo(82); refresh(); renderActivity()"); await wait(30);
-    log(agc("Lead") === "r" && ed("loop") === "edge-r" && ed("mapper-lead") === "edge-d" && d.querySelector('tbody.flagged tr[data-i="4"]'), "redo 1 (82 s): the lead rewrites the focus, the loop moves, the mapper line is solid, the topic is flagged");
+    w.eval("buildTo(39.5); refresh(); renderActivity()"); await wait(30);
+    log(agc("Lead") === "r" && ed("loop") === "edge-r" && ed("mapper-lead") === "edge-d" && d.querySelector('tbody.flagged tr[data-i="7"]'), "redo (39.5 s): the lead rewrites the focus, the loop moves, the mapper line is solid, the topic is flagged");
     log(d.querySelector('tbody.flagged line.box') && w.getComputedStyle(d.querySelector('tbody.flagged line.box')).animationName === "none", "a redo: the lead runs again; the flagged topic's line is still dashes");
     log(inView(), "the timeline follows the build to the redo");
-    A.scrollTop = 0; w.eval("buildTo(90); refresh(); renderActivity()"); await wait(30);
+    A.scrollTop = 0; w.eval("buildTo(43); refresh(); renderActivity()"); await wait(30);
     log(A.scrollTop === 0 && agc("Lead") === "w", "after you scroll the Activity panel yourself it stops following; the lead waits on the redo's research_topics");
 
     w = await load("s=map&view=table&open=0"); await wait(300); d = w.document;
@@ -752,7 +753,7 @@ function catchDownload(w) {
     w.eval('plan.sources[1].status = "failed"; plan.sources[1].detail = ""; renderActivity()');
     log(lis()[1].textContent === "Wikipediafailed" && lis()[1].className === "warn", "a source with no detail says its status in words (failed)");
     const qt = (k) => d.getElementById("quotaText" + k).textContent, qp = (k) => parseFloat(d.getElementById("quotaBar" + k).style.getPropertyValue("--p"));
-    log(qt(0) === "114 of 240 s" && qt(1) === "22 of 1,000 this month" && qt(2) === "0 of 90 today" && Math.abs(qp(1) - 2.2) < 1e-9 && qp(2) === 0 && d.getElementById("actInfo").textContent === "Done in 114 s", "the quotas read usage (GET /quota) and the build's time (" + [qt(0), qt(1), qt(2)].join(" | ") + ")");
+    log(qt(0) === "50 of 240 s" && qt(1) === "22 of 1,000 this month" && qt(2) === "0 of 90 today" && Math.abs(qp(1) - 2.2) < 1e-9 && qp(2) === 0 && d.getElementById("actInfo").textContent === "Done in 50 s", "the quotas read usage (GET /quota) and the build's time (" + [qt(0), qt(1), qt(2)].join(" | ") + ")");
     w.eval("usage = { tavily_month: 300, tavily_monthly_credits: 1000, youtube_today: 45 }; renderActivity()");
     log(qt(1) === "300 of 1,000 this month" && qt(2) === "45 of 90 today" && qp(2) === 50, "the quotas follow a new usage reading (" + [qt(1), qt(2)].join(" | ") + ")");
     w.eval("usage = null; renderActivity()");
@@ -825,8 +826,8 @@ function catchDownload(w) {
       "markup in a plan shows as text in the header, map, pane, quiz, filters and sources, and never runs");
     w = await load("s=map&theme=pearl&open=4"); await wait(300);
     log([...d().querySelectorAll("#pane .src .meta")].map((e) => e.textContent).includes("YouTube"), "a resource names its source from the plan (YouTube)");
-    log(d().getElementById("actInfo").textContent === "Done in 114 s" && wireOf(d(), "mapper-lead").classList.contains("edge-d"),
-      "after a build, Activity says Done in 114 s and the mapper's line to the lead is done");
+    log(d().getElementById("actInfo").textContent === "Done in 50 s" && wireOf(d(), "mapper-lead").classList.contains("edge-d"),
+      "after a build, Activity says Done in 50 s and the mapper's line to the lead is done");
     w = await load("s=build"); await wait(200);
     log(d().getElementById("actInfo").textContent === "Building", "during a build, Activity says Building");
     w = await load("s=start"); await wait(200);
@@ -1036,6 +1037,10 @@ function catchDownload(w) {
     await builtOut(w);
     log(w.eval("state") === "map" && w.eval("runs.at(-1).kind === 'build' && runs.at(-1).ended") && d().getElementById("send").textContent === "Send" && researching() === 0,
       "when the build ends the map is usable again, Send is back, and Activity keeps the build's run");
+    const redone = "RECORDED.build.events.filter((e) => e.kind === 'plan' && e.data.written.includes('n15')).at(-1).data.plan.nodes[7].resources[0].url";
+    log(d().getElementById("toast").textContent === "The map is built: 6 topics researched." && w.eval(`plan.nodes[7].resources[0].url === ${redone}`),
+      "the recorded build ends clean, with a toast, and the topic the judge flagged (n15) has its redo's research");
+    w.eval("afterBuild({ message: 'These topics still need work: Commercial System Design (Off topic).', flagged: { n15: 'Off topic.' }, researched: [] }); 1");
     log(/These topics still need work: Commercial System Design/.test(last()) && d().querySelector('#chat .msg:last-child [data-build="n15"]') && w.eval("said.at(-1).role === 'mapper' && said.at(-1).text.startsWith('These topics')"),
       "a build with problems leaves a Mapper message saying what, with Research again, in the history the mapper reads");
     d().querySelector('#chat [data-build="n15"]').click(); await wait(30);

@@ -79,19 +79,17 @@
 /* =========================================================================
    The UI design's demo: the app's own page flow (static/app.js) against a fake server (fake_server.js), on the app's own
    data (ui_design_data.js): the example plan, three chat turns recorded from the real mapper, a GET /quota reading, a
-   POST /apply answer, and build rows in the server's format. The strip shows three states; nothing calls a real server.
+   POST /apply answer, and a build recorded from the real app. The strip shows three states; nothing calls a real server.
    ========================================================================= */
-// The Building demo moves through these moments of the build (seconds since it started), one every STEP_MS; then it becomes the map.
-const BUILD_NOW = [12, 32, 47, 70, 90, 108, runEnd(RECORDED.build.rows)];
+const BUILD = RECORDED.build, BUILD_END = BUILD.events.at(-1).at;
+// The Building demo moves through these moments of the recorded build (seconds since it started), one every STEP_MS, then
+// becomes the map: three researchers running, the first and second done, the judge checking, the flagged topic being
+// redone, the recheck, the end.
+const BUILD_NOW = [18, 23.5, 28, 33, 43, 48, BUILD_END];
 const STEP_MS = 2600;
-// What the demo build writes into the plan, and when: each researcher's topics as it finishes, the judge's flag, then the redo.
-// The strip's Building demo: hand-made rows, kept for the states a redo shows (the recorded build had none). Approve and
-// Apply on this page replay the real recorded build (RECORDED.build.events) through app.js instead.
-const BUILD_WRITES = [{ at: 30, write: ["n04", "n05"] }, { at: 45, write: ["n06", "n08"] }, { at: 56, write: ["n10", "n15"] },
-                      { at: 80, flag: "n06" }, { at: 83.6, redo: "n06" }, { at: 104.5, write: ["n06"] }];
 const NOTES = {
   start: ["Before a map exists, the center shows the two paths and the three guided steps. A path, or anything you type, goes to the mapper: here a fake server replays the turns recorded from the real one.", "Filters, Settings and Examples open as dropdowns; Upload reads a map you downloaded; Download saves this one. Chat and Activity collapse to slim rails with indicators."],
-  build: ["The map fills in as each researcher finishes: its topics turn from Researching to ready as the build writes their research into the plan.", "The Agents graph and the Run timeline read the build's rows in the server's format; this demo's are made by hand to show a redo, while Approve or Apply in the chat replay a real recorded build. Settings that shape a build are locked until it finishes."],
+  build: ["The map fills in as each researcher finishes: its topics turn from Researching to ready as the build writes their research into the plan.", "The Agents graph and the Run timeline read the build's rows in the server's format, from a real build recorded with the app: the judge flags one topic and its redo passes. Approve or Apply in the chat replays the same build's rows through app.js. Settings that shape a build are locked until it finishes."],
   map: ["Each topic's track has one bar per video and a diamond for the quiz. A topic is completed when every video is checked and the quiz has been taken, or when it is marked as known.",
         "The map is documentation/plan_example.json; the chat is three turns recorded from the real mapper, and its changes card applies the recorded POST /apply answer. Celebrations: the background dots ripple from the middle of the map, a little for a checked video, more for a finished quiz, across the map for a completed topic, and over the whole screen when the map is complete. Try the strip buttons, or Settings > Appearance to turn them off."],
 };
@@ -107,29 +105,24 @@ function chatRun(k) {
   run.now = runEnd(run.rows);
   return run;
 }
-const buildRun = (now) => ({ kind: "build", rows: RECORDED.build.rows, now, ended: now >= runEnd(RECORDED.build.rows) });
-// The demo build at a moment: the example plan before its build (no research, progress or searches on topics not marked known), with the
-// build's writes up to then: fresh research (nothing checked yet) lands in the plan, a flagged topic waits for its redo, and a
-// redo researches it again (shown here by emptying its research; the real page keeps it, shown as flagged, until the redo writes it).
+// The recorded build's Activity run at a moment: its rows as the server had sent them by then.
+function buildRun(now) {
+  const run = { kind: "build", rows: [], now, ended: now >= BUILD_END };
+  for (const e of BUILD.events) if (e.kind === "row" && e.at <= now) addRow(run, e.data);
+  return run;
+}
+// The recorded build at a moment, as app.js would show it: the plan its last write before then sent (or the plan before
+// the build), the topics not written yet, and a flagged topic being redone, until the redo writes it.
 function buildTo(now) {
-  plan = structuredClone(RECORDED.plan); flagged.clear();
-  plan.nodes.filter((t) => !t.known).forEach((t) => Object.assign(t, { resources: null, questions: [], best_score: null }));
-  plan.sources.forEach((s) => Object.assign(s, { status: "pending", detail: "" }));   // the demo build doesn't report its searches
-  const node = (id) => plan.nodes.find((t) => t.node_id === id);
-  const researched = (id) => RECORDED.plan.nodes.find((t) => t.node_id === id);
-  for (const w of BUILD_WRITES.filter((x) => x.at <= now)) {
-    if (w.flag) flagged.add(w.flag);
-    if (w.redo) {
-      flagged.delete(w.redo);
-      Object.assign(node(w.redo), { resources: null, questions: [] });
-    }
-    for (const id of w.write || []) {
-      const resources = (structuredClone(researched(id).resources) ?? []).map((r) => ({ ...r, done: false }));
-      Object.assign(node(id), { resources, questions: structuredClone(researched(id).questions) });
-    }
-  }
+  const seen = BUILD.events.filter((e) => e.at <= now);
+  plan = structuredClone(seen.filter((e) => e.kind === "plan").at(-1)?.data.plan ?? BUILD.plan);
+  flagged.clear();
   pending.clear();
-  plan.nodes.filter((t) => !t.known && t.resources === null).forEach((t) => pending.add(t.node_id));
+  for (const id of BUILD.topic_ids) pending.add(id);
+  for (const e of seen) {
+    if (e.kind === "plan") for (const id of e.data.written) { pending.delete(id); flagged.delete(id); }
+    if (e.kind === "flagged") for (const id of Object.keys(e.data.topics)) { flagged.add(id); pending.add(id); }
+  }
   runs[runs.length - 1] = buildRun(now);
 }
 // The page after the first n recorded turns, as app.js keeps it: the chat's messages, what POST /chat carries, and the cards
@@ -145,7 +138,7 @@ function recordedChat(n) {
   chat.forEach((m) => { if (m.cards) m.body = replyBody(m); });
 }
 const RUNS = { start: () => [], build: () => [chatRun(0), chatRun(1), buildRun(BUILD_NOW[0])],
-               map: () => [chatRun(0), chatRun(1), buildRun(runEnd(RECORDED.build.rows)), chatRun(2)] };
+               map: () => [chatRun(0), chatRun(1), buildRun(BUILD_END), chatRun(2)] };
 // Switch the demo to a state; the map is the example plan.
 function setState(s) {
   timers.forEach(clearTimeout); timers = [];
@@ -195,7 +188,7 @@ function setState(s) {
   }
 }
 const wf = $("wf");
-wf.insertAdjacentHTML("beforeend", [["start", "Start", "Before any map"], ["build", "Building", "A build in progress; it ends as the finished map"], ["map", "Map", "The finished map, with its progress"]].map(([s, l, t]) => `<button data-s="${s}" data-tip="${t}">${l}</button>`).join("") +
+wf.insertAdjacentHTML("beforeend", [["start", "Start", "Before any map"], ["build", "Building", "A recorded build, then the example map"], ["map", "Map", "The finished map, with its progress"]].map(([s, l, t]) => `<button data-s="${s}" data-tip="${t}">${l}</button>`).join("") +
   `<span class="gap">Celebrations</span>` + [["Check", "a checked video"], ["Quiz", "a finished quiz"], ["Topic", "a completed topic"], ["Map", "a completed map"]].map(([n, t], k) => `<button data-fx="${k + 1}" data-tip="Play the celebration for ${t}">${n}</button>`).join(""));
 wf.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;

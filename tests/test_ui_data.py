@@ -79,13 +79,6 @@ def test_the_quota_is_what_get_quota_answers():
     assert all(value is None or type(value) is int for value in DATA["quota"].values())
 
 
-def test_the_build_rows_are_in_the_servers_format():
-    rows = DATA["build"]["rows"]
-    for row in rows:
-        check_row(row)
-    assert [r["row"] for r in rows] == list(range(1, len(rows) + 1))
-
-
 def test_the_recorded_build_is_what_the_server_streamed_for_the_example_plan():
     recorded = DATA["build"]
     before = parse_plan(recorded["plan"])
