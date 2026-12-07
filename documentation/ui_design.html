@@ -70,146 +70,99 @@
 <div id="tip" class="float" role="tooltip" popover="manual"></div>
 <div id="toast" class="float toast" role="status" aria-live="polite"></div>
 
+<script src="ui_design_data.js"></script>
 <script src="../static/mapper.js"></script>
 <script>
 /* =========================================================================
-   Data (illustrative). static/mapper.js renders everything from these tables.
+   The UI design's demo, on the app's own data (ui_design_data.js): the example plan, three chat turns recorded from the
+   real mapper, a GET /quota reading, and build rows in the server's format. Nothing here calls a server.
    ========================================================================= */
-// Espresso map: [name, prerequisites, number of videos]. Any order works; layout() works out the levels.
-const T = [
-  ["Coffee beans and roast", [], 3], ["Espresso equipment", [], 2], ["Grind size and grinders", [0, 1], 3], ["Water quality", [1], 2],
-  ["Dosing and distribution", [2], 2], ["Tamping", [2], 2], ["Extraction basics", [3, 4, 5], 3], ["Dialing in", [6], 3],
-  ["Milk steaming", [6], 3], ["Shot troubleshooting", [7], 2], ["Latte art", [8], 3], ["Drink recipes", [7, 8], 2]];
-const VIDEO_COUNT = T.reduce((n, t) => n + t[2], 0);   // totals the copy quotes are counted from the map, so they can't drift
-const ABOUT = [
-  "How origin, roast level and freshness shape flavor, and how to choose beans for espresso.",
-  "The machine, grinder, basket, tamper and scale, and what each one changes in the cup.",
-  "Why grind size controls how fast water flows, and how burr grinders and their settings differ.",
-  "How minerals and temperature affect extraction, and how water care protects the machine.",
-  "Weighing the dose and leveling the coffee bed so water flows through it evenly.",
-  "Pressing the bed flat and level, and why pressure matters less than consistency.",
-  "Ratio, time and taste: what under- and over-extracted shots look and taste like.",
-  "Changing grind, dose and yield one step at a time until a coffee tastes right.",
-  "Stretching and texturing milk into silky microfoam at the right temperature.",
-  "Reading sour, bitter or fast shots, finding the cause and fixing it.",
-  "Pouring hearts, tulips and rosettas from well-textured milk.",
-  "Ratios for cappuccinos, flat whites, lattes and other milk drinks."];
-const DESCRIPTION = { Espresso: "Home espresso with milk drinks. Focused scope, 12 topics in %d levels." };
-const VIDEOS = [["A beginner's guide to", 11], ["Step by step:", 8], ["Common mistakes in", 14]];   // [title start, minutes]
-const CHANNELS = ["Clive Coffee", "James Hoffmann", "European Coffee Trip", "Whole Latte Love", "Barista in Pajamas"];
-// Links are placeholders: the real app shows only links that came back from a search and were checked.
-const READS = [{ title: "%s", src: "Wikipedia", domain: "wikipedia.org", min: 6 }, { title: "How to get started with %s", src: "Instructables", domain: "instructables.com", min: 8 }];
-// What each source found, counted from the topics researched so far (n topics, v videos).
-const SOURCES = [
-  { name: "Wikipedia", status: "ok", found: (n) => `${n} articles` }, { name: "Instructables", status: "ok", found: (n) => `${n} guides` },
-  { name: "YouTube", status: "ok", found: (n, v) => `${v} videos` }, { name: "MIT Learn", status: "ok", found: () => "no courses" },
-  { name: "Open web", status: "warn", found: () => "1 fallback search" }, { name: "Khan Academy", status: "off", found: () => "not needed" },
-  { name: "OpenStax", status: "off", found: () => "not needed" }, { name: "arXiv", status: "off", found: () => "skipped, no papers fit" }];
-const PATHS = [{ title: "Hobbies", topics: 12, min: 3, subjects: ["Espresso", "Hydroponics"] },
-               { title: "Academic subjects", topics: 18, min: 4, subjects: ["Astrophysics", "Machine learning"] }];
-const QUIZ = [["Your shot ran in 15 seconds and tastes sour. What should you change first?", ["Use a coarser grind", "Use a finer grind", "Tamp more lightly"], 1],
-              ["Which ratio is a common starting point for espresso?", ["1 to 2, such as 18 g in and 36 g out", "1 to 10", "1 to 16"], 0],
-              ["What does a channel through the coffee bed usually cause?", ["Even extraction", "Uneven, sour and bitter shots", "More crema"], 1],
-              ["What matters most when tamping?", ["Pressing as hard as you can", "A level, consistent bed", "Tamping twice"], 1],
-              ["About how hot should steamed milk get for most drinks?", ["55 to 65 °C", "80 °C", "Boiling"], 0]];
-const groupSummary = (topics) => `${topics.reduce((n, i) => n + T[i][2] + READS.length, 0)} resources and ${topics.length * QUIZ.length} questions`;
-
-// The Building demo's run, in the shape row() makes (static/mapper.js).
-const TRACE = [
-  row(0, "agent", "lead", "Lead", 0, 6, "Wrote a focus for each of 12 topics, then called research_topics."),
-  row(1, "tool", "lead", "research_topics", 5.5, 58, "12 topics split into 3 groups. Each group is written to the map when its researcher finishes."),
-  row(2, "agent", "r1", "Researcher 1", 5.6, 37, `Topics 1 to 4. ${groupSummary([0, 1, 2, 3])} saved to the map at 37 s.`, { topics: [0, 1, 2, 3] }),
-  row(3, "tool", "r1", "search_articles", 6.5, 9.6, "4 queries; 31 results, 9 kept after removing repeats."),
-  row(3, "tool", "r1", "search_videos", 6.5, 8.3, "4 searches and 1 check; 12 videos, 2 short clips dropped."),
-  row(3, "tool", "r1", "search_courses", 6.5, 7.4, "4 queries; no MIT Learn courses."),
-  row(2, "agent", "r2", "Researcher 2", 5.6, 50, `Topics 5 to 8. ${groupSummary([4, 5, 6, 7])} saved to the map at 50 s.`, { topics: [4, 5, 6, 7] }),
-  row(3, "tool", "r2", "search_articles", 6.6, 9.9, "4 queries; 28 results, 8 kept."),
-  row(3, "tool", "r2", "search_videos", 6.6, 8.4, "4 searches and 1 check; 10 videos."),
-  row(2, "agent", "r3", "Researcher 3", 5.6, 58, `Topics 9 to 12. ${groupSummary([8, 9, 10, 11])} saved to the map at 58 s.`, { topics: [8, 9, 10, 11] }),
-  row(3, "tool", "r3", "search_articles", 6.7, 12.1, "4 queries plus 1 open web search (1 credit)."),
-  row(3, "tool", "r3", "search_videos", 6.7, 8.6, "4 searches and 1 check; 9 videos."),
-  row(0, "agent", "judge", "Judge", 58.5, 83, "Flagged Dialing in: question 3 had the wrong answer.", { flags: 7 }),
-  row(0, "agent", "lead", "Redo: Lead", 83.5, 87, "Rewrote the focus for Dialing in from the judge's note."),
-  row(1, "tool", "lead", "research_topics", 86.5, 112, "1 group, 1 topic."),
-  row(2, "agent", "r1", "Redo: Researcher 1", 86.6, 111.5, "Redid Dialing in.", { redo: 7 }),
-  row(0, "agent", "judge", "Recheck: Judge", 112.5, 121, "Passed.")];
-const CHAT1 = [
-  row(0, "user", "you", "You", 0, 0, "Typed: I want to learn espresso."),
-  row(0, "agent", "mapper", "Mapper", 0, 12, "Searched outline sources, then asked: home espresso or barista skills?"),
-  row(1, "tool", "mapper", "search_syllabi", 1, 4.5, "One search: the outline sites (OCW, OpenStax, LibreTexts, Khan Academy, Wikipedia) through Tavily, plus MIT Learn courses."),
-  row(0, "user", "you", "You", 12, 12, "Answered: home espresso with milk drinks; I already know tamping."),
-  row(0, "agent", "mapper", "Mapper", 12, 25, "Drafted the syllabus."),
-  row(1, "tool", "mapper", "propose_syllabus", 23, 23.4, "12 topics; ids, loops and topic count checked; showed the Approve card."),
-  row(0, "user", "you", "You", 25, 25, "Pressed Approve.")];
-const CHAT2 = [
-  row(0, "user", "you", "You", 0, 0, "Wrote: I already know water quality. Add grinder maintenance after grind size."),
-  row(0, "agent", "mapper", "Mapper", 0, 9, "Read the plan and proposed two changes."),
-  row(1, "tool", "mapper", "read_plan", 1, 1.2, "Topics, order and statuses."),
-  row(1, "tool", "mapper", "propose_changes", 7, 7.4, "Mark Water quality known; add Grinder maintenance (needs research). Showed the Apply card."),
-  row(0, "user", "you", "You", 9, null, "Your turn: Apply or Dismiss the change card.")];
-const CHAT0 = [row(0, "user", "you", "You", 0, null, "Your turn: pick a path or type a subject.")];
-// The chat run that belongs to each state (it decides You and Mapper in the agents graph). In the map, your turn ends when you Apply or Dismiss.
-const answered = () => [...CHAT2.slice(0, -1), row(0, "user", "you", "You", runEnd(CHAT2), runEnd(CHAT2), `Pressed ${change === "applied" ? "Apply" : "Dismiss"}.`)];
-const chatRun = () => ({ start: CHAT0, build: CHAT1, map: change === "waiting" ? CHAT2 : answered() })[state];
-const TOTAL = runEnd(TRACE);
-// The Building demo moves through these moments (seconds since Approve), one every STEP_MS.
-const BUILD_NOW = [40, 52, 62, 86, 100, 116, TOTAL], STEP_MS = 2600;   // after the last step the demo becomes the finished map
-// Quota meters per state: [label, text, share]; the build time comes from the run and the Whole build setting.
-const QUOTAS = { start: [["Tavily credits", "236 of 1,000 this month", 24], ["YouTube searches", "18 of 90 today", 20]],
-                 build: [["Tavily credits", "250 of 1,000 this month, 14 this build", 25], ["YouTube searches", "30 of 90 today, 12 this build", 33]],
-                 map: [["Tavily credits", "255 of 1,000 this month, 19 this build", 26], ["YouTube searches", "31 of 90 today, 13 this build", 34]] };
+// The Building demo moves through these moments of the build (seconds since it started), one every STEP_MS; then it becomes the map.
+const BUILD_NOW = [12, 32, 47, 70, 90, 108, runEnd(RECORDED.build.rows)];
+const STEP_MS = 2600;
 const REPLY_MS = 700;   // the demo mapper's test reply comes this long after a message
-
-const CHAT = {
-  start: () => [{ who: "Mapper", body: "Hi. Pick a path or tell me a subject, and any topics you want included." }],
-  build: () => [{ who: "You", body: `I want to learn ${esc(subject.toLowerCase())}`, cls: "you" }, { who: "Mapper", body: "Home espresso or café barista skills?" },
-    { who: "You", body: "Home, with milk drinks. I already know tamping.", cls: "you" },
-    { who: "Mapper", body: `<h5>Syllabus: ${esc(subject)}, focused</h5><ol><li>Coffee beans and roast</li><li>Espresso equipment</li><li class="muted">and ${T.length - 2} more, shown on the map</li></ol><div class="acts"><button class="btn" disabled data-tip="You approved this syllabus">Approved</button></div>` },
-    { who: "Building", body: `<span class="cursor">Topics fill in as each researcher finishes. The chat is paused until the build is done</span>`, cls: "note" }],
-  map: () => [{ who: "Mapper", body: `Your map is ready: ${T.length} topics, ${VIDEO_COUNT} videos and ${T.length * QUIZ.length} quiz questions, built in 2 minutes. One quiz answer was flagged and fixed.` },
-    { who: "You", body: "I already know water quality. Add grinder maintenance after grind size.", cls: "you" }, { who: "Mapper", card: true, body: changeCard() }] };
+// What the demo build writes into the plan, and when: each researcher's topics as it finishes, the judge's flag, then the redo.
+// A real build's plan updates come with step 13; until step 14 records one, the demo builds the example plan.
+const BUILD_WRITES = [{ at: 30, write: ["n04", "n05"] }, { at: 45, write: ["n06", "n08"] }, { at: 56, write: ["n10", "n15"] },
+                      { at: 80, flag: "n06" }, { at: 83.6, redo: "n06" }, { at: 104.5, write: ["n06"] }];
 const NOTES = {
   start: ["Before a map exists, the center shows the two paths (each starts the Building demo) and the three guided steps.", "Filters, Settings and Examples open as dropdowns; Upload reads a map you downloaded; Download saves this one. Chat and Activity collapse to slim rails with indicators."],
-  build: ["The map fills in as each researcher finishes: its topics turn from Researching to ready, because the plan file is updated right then.", "The Agents graph, each topic's state and the Run timeline all read the same trace, so they always agree. Settings that shape a build are locked until it finishes."],
+  build: ["The map fills in as each researcher finishes: its topics turn from Researching to ready as the build writes their research into the plan.", "The Agents graph and the Run timeline read the build's rows in the server's format, made by hand until step 14 records a real build. Settings that shape a build are locked until it finishes."],
   map: ["Each topic's track has one bar per video and a diamond for the quiz. A topic is completed when every video is checked and the quiz has been taken, or when it is marked as known.",
-        "Celebrations: the background dots ripple from the middle of the map, a little for a checked video, more for a finished quiz, across the map for a completed topic, and over the whole screen when the map is complete. Try the strip buttons, or Settings > Appearance to turn them off. Links are placeholders."],
+        "The map is documentation/plan_example.json; the chat and its Activity rows are three turns recorded from the real mapper. Celebrations: the background dots ripple from the middle of the map, a little for a checked video, more for a finished quiz, across the map for a completed topic, and over the whole screen when the map is complete. Try the strip buttons, or Settings > Appearance to turn them off."],
 };
 
 /* =========================================================================
    The demo flow: states, the change card, test replies, Examples, Upload and Download
    ========================================================================= */
-let step = 0;            // the Building demo's moment in BUILD_NOW
-let timers = [];         // pending demo timeouts (build steps, test replies), dropped when the state changes
-let subject = "Espresso";
+let timers = [];          // pending demo timeouts (build steps, test replies), dropped when the state changes
 let change = "waiting";   // the change card: waiting, applied or dismissed (the card and the Chat rail both read it)
-const changeCard = () => `<h5>Proposed changes</h5><ol><li>Mark Water quality as known</li><li>Add Grinder maintenance after Grind size and grinders (needs research, about 45 s)</li></ol>` +
-  (change === "waiting" ? `<div class="acts"><button class="btn primary" data-act="applied" data-tip="Make these changes to the map">Apply</button><button class="btn" data-act="dismissed" data-tip="Keep the map as it is">Dismiss</button></div>`
-    : `<p class="meta">${change === "applied" ? "Applied. Grinder maintenance is being researched." : "Dismissed."}</p>`);
-// Fresh progress for a state, or the (already checked) progress read from an uploaded map.
-function freshProgress(saved) {
-  if (saved) { P = saved; return; }
-  P = T.map(([, , v]) => ({ done: Array(v).fill(false), hidden: Array(v).fill(false), read: READS.map(() => false), readHidden: READS.map(() => false), quiz: null, known: false, notes: "" }));
-  P[5].known = true;
-  if (state === "map") {
-    P[0].done = [true, true, true]; P[0].quiz = 0.6;
-    P[1].done = [true, false];
-    P[6].done = [true, true, true];
-    P[7].done = [true, false, false]; P[7].quiz = 0.8;
-  }
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const turn = (k) => RECORDED.chats[k];
+const eventOf = (k, kind) => turn(k).events.find((e) => e.kind === kind)?.data;
+const nameOf = (id) => RECORDED.plan.nodes.find((t) => t.node_id === id).name;
+// A recorded chat turn as an Activity run: its rows as the server sent them (each twice: started, then ended).
+function chatRun(k) {
+  const run = { kind: "chat", rows: [], now: 0, ended: true };
+  turn(k).events.filter((e) => e.kind === "row").forEach((e) => addRow(run, e.data));
+  run.now = runEnd(run.rows);
+  return run;
 }
-function setState(s, saved) {
+const buildRun = (now) => ({ kind: "build", rows: RECORDED.build.rows, now, ended: now >= runEnd(RECORDED.build.rows) });
+// The demo build at a moment: the example plan before its build (no research, progress or searches on topics not marked known), with the
+// build's writes up to then: fresh research (nothing checked yet) lands in the plan, a flagged topic waits for its redo, and a
+// redo researches it again (shown here by emptying its research; step 13 decides how a real redo shows).
+function buildTo(now) {
+  plan = copy(RECORDED.plan); flagged.clear();
+  plan.nodes.filter((t) => !t.known).forEach((t) => Object.assign(t, { resources: null, questions: [], best_score: null }));
+  plan.sources.forEach((s) => Object.assign(s, { status: "pending", detail: "" }));   // the demo build doesn't report its searches
+  const node = (id) => plan.nodes.find((t) => t.node_id === id), researched = (id) => RECORDED.plan.nodes.find((t) => t.node_id === id);
+  for (const w of BUILD_WRITES.filter((x) => x.at <= now)) {
+    if (w.flag) flagged.add(w.flag);
+    if (w.redo) { flagged.delete(w.redo); Object.assign(node(w.redo), { resources: null, questions: [] }); }
+    (w.write || []).forEach((id) => Object.assign(node(id), { resources: (copy(researched(id).resources) ?? []).map((r) => ({ ...r, done: false })), questions: copy(researched(id).questions) }));
+  }
+  runs[runs.length - 1] = buildRun(now);
+}
+// The cards in words: a syllabus (already approved in this demo), and the changes card with Apply and Dismiss (they only confirm here).
+const syllabusCard = (c) => `<h5>Syllabus: ${esc(c.plan.name)}, ${c.plan.scope}</h5><ol>${c.plan.nodes.map((t) => `<li>${esc(t.name)}</li>`).join("")}</ol>` +
+  `<div class="acts"><button class="btn" disabled data-tip="You approved this syllabus">Approved</button></div>`;
+// The recorded card's two changes in words: a topic marked known, and a topic added.
+const changeText = (c) => (c.op === "mark_known" ? `Mark ${nameOf(c.node_id)} as known` : `Add ${c.name} after ${c.parent_ids.map(nameOf).join(" and ")} (needs research)`);
+const changeCard = () => `${esc(eventOf(2, "reply").text)}<h5>Proposed changes</h5><ol>${eventOf(2, "card").changes.map((c) => `<li>${esc(changeText(c))}</li>`).join("")}</ol>` +
+  (change === "waiting" ? `<div class="acts"><button class="btn primary" data-act="applied" data-tip="Make these changes to the map">Apply</button><button class="btn" data-act="dismissed" data-tip="Keep the map as it is">Dismiss</button></div>`
+    : `<p class="meta">${change === "applied" ? "Applied." : "Dismissed."}</p>`);
+// A recorded turn in the chat: what you sent, then the mapper's reply with its card.
+function chatOf(k) {
+  const card = eventOf(k, "card"), you = { who: "You", body: esc(turn(k).message), cls: "you" };
+  if (card?.kind === "changes") return [you, { who: "Mapper", card: true, body: changeCard() }];
+  return [you, { who: "Mapper", body: esc(eventOf(k, "reply").text) + (card ? syllabusCard(card) : "") }];
+}
+const CHAT = {
+  start: () => [{ who: "Mapper", body: "Hi. Pick a path or tell me a subject, and any topics you want included." }],
+  build: () => [...chatOf(0), ...chatOf(1), { who: "Building", body: `<span class="cursor">Topics fill in as each researcher finishes. The chat is paused until the build is done</span>`, cls: "note" }],
+  map: () => [...chatOf(0), ...chatOf(1), ...chatOf(2)] };
+const RUNS = { start: () => [], build: () => [chatRun(0), chatRun(1), buildRun(BUILD_NOW[0])],
+               map: () => [chatRun(0), chatRun(1), buildRun(runEnd(RECORDED.build.rows)), chatRun(2)] };
+// Switch the demo to a state; the map is the example plan, or an uploaded one.
+function setState(s, uploaded) {
   timers.forEach(clearTimeout); timers = [];
-  state = s; sel = null; step = 0; seen.clear(); change = "waiting"; cardWaiting = s === "map"; chat = CHAT[s]();
-  freshProgress(saved); layout(); renderSub(); measureCols(); fit(); renderChat(); refresh(); renderActivity(); renderRails(); renderToolbar(); syncSettings();
+  state = s; sel = null; seen.clear(); change = "waiting"; cardWaiting = s === "map"; usage = RECORDED.quota; flagged.clear();
+  chat = CHAT[s](); runs = RUNS[s]();
+  if (s === "start") plan = null;
+  else if (s === "build") buildTo(BUILD_NOW[0]);
+  else plan = uploaded || copy(RECORDED.plan);
+  if (plan) layout();
+  renderSub(); measureCols(); fit(); renderChat(); refresh(); renderActivity(); renderRails(); renderToolbar(); syncSettings();
   $("notes").innerHTML = NOTES[s].map((n) => `<li>${n}</li>`).join("");
   document.querySelectorAll(".wf button[data-s]").forEach((b) => b.classList.toggle("on", b.dataset.s === s));
   // The Building demo steps through BUILD_NOW, then becomes the finished map.
   if (s === "build") {
-    BUILD_NOW.slice(1).forEach((_, k) => timers.push(setTimeout(() => { step = k + 1; refresh(); renderActivity(); renderRails(); }, (k + 1) * STEP_MS)));
-    timers.push(setTimeout(() => { setState("map"); toast(`Your ${subject} map is ready.`); }, BUILD_NOW.length * STEP_MS));
+    BUILD_NOW.slice(1).forEach((now, k) => timers.push(setTimeout(() => { buildTo(now); refresh(); renderActivity(); renderRails(); }, (k + 1) * STEP_MS)));
+    timers.push(setTimeout(() => { setState("map"); toast(`Your ${plan.name} map is ready.`); }, BUILD_NOW.length * STEP_MS));
   }
 }
-// Send a message; the wireframe answers each one with a test reply after a short pause (dropped if the state changes meanwhile).
+// Send a message; the UI design answers each one with a test reply after a short pause (dropped if the state changes meanwhile).
 $("composerForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const text = $("composer").value.trim(); if (!text) return;
@@ -217,63 +170,44 @@ $("composerForm").addEventListener("submit", (e) => {
   const k = addMsg({ who: "Mapper", body: '<span class="cursor">Thinking</span>' });
   timers.push(setTimeout(() => setMsg(k, `Test reply: I got “${esc(text)}”. In the app, the mapper answers here.`), REPLY_MS));
 });
-$("chat").addEventListener("click", (e) => {   // the change card's buttons (in the wireframe they only confirm)
+$("chat").addEventListener("click", (e) => {   // the change card's buttons (in the UI design they only confirm)
   const b = e.target.closest("[data-act]"); if (!b) return;
-  change = b.dataset.act; cardWaiting = false; setMsg(chat.findIndex((m) => m.card), changeCard()); renderRails(); renderActivity();   // your turn ends
+  change = b.dataset.act; cardWaiting = false; setMsg(chat.findIndex((m) => m.card), changeCard()); renderRails(); renderActivity();
 });
-// The subject and its description: built once per state and subject.
-function renderSub() {
-  const sub = $("sub"), key = state + subject;
-  if (sub.dataset.key === key) return;
-  sub.dataset.key = key;
-  sub.innerHTML = state === "start" ? `<h2>Start a learning map</h2><p>No map yet. Pick a path, or open an example.</p>`
-    : `<h2>${esc(subject)}</h2><p>${(Object.hasOwn(DESCRIPTION, subject) ? DESCRIPTION[subject] : "A saved example. The wireframe shows the espresso topics for every subject.").replace("%d", levels)}${state === "build" ? " Building now." : ""}</p>`;
-}
-// Placeholder links, and the Start view's paths (they start the Building demo).
+// The Start view's paths start the Building demo.
 $("center").addEventListener("click", (e) => {
-  const link = e.target.closest(".link"), path = e.target.closest("[data-start]");
-  if (link) { e.preventDefault(); toast(`Opens ${link.dataset.domain} in a new tab. The wireframe uses placeholder links.`); }
-  if (path) { subject = path.dataset.start; setState("build"); toast(`Building a map for ${subject}.`); }
+  const path = e.target.closest("[data-start]"); if (!path) return;
+  setState("build"); toast(`Building a map for ${path.dataset.start}. The UI design builds the example plan for every subject.`);
 });
 function renderExamples() {
   $("examplesDrop").innerHTML = PATHS.map((p) => `<h4>${p.title}</h4>${p.subjects.map((s) => pathButton(s, `${p.topics} topics, saved example`, `data-example="${esc(s)}" data-key="example:${esc(s)}" data-tip="Open this saved example. No searches are used."`)).join("")}`).join("");
 }
 $("examplesDrop").addEventListener("click", (e) => {
   const b = e.target.closest("[data-example]"); if (!b) return;
-  subject = b.dataset.example; toggleDrop(null); setState("map");
-  toast(subject === "Espresso" ? "Opened the Espresso example." : `Opened the ${subject} example. The wireframe shows the espresso topics for every subject.`);
+  toggleDrop(null); setState("map");
+  toast(`Opened the ${b.dataset.example} example. The UI design shows the example plan for every subject.`);
 });
-// Download saves the map and your progress as JSON; Upload reads one back.
-const MAP_FORMAT = { app: "Mapper", version: 1 };
+// Download saves the plan file, with your progress on it; Upload opens one. The app checks an upload with POST /check; the UI design only
+// looks for a plan's shape.
 $("downloadBtn").onclick = () => {
-  const data = { ...MAP_FORMAT, title: subject, topics: T.map(([name, prerequisites], i) => ({ name, prerequisites, progress: P[i] })) };
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })), download: `mapper-${slug(subject)}.json` });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" })), download: `mapper-${slug(plan.name)}.json` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), TOAST_MS); toast(`Downloaded ${a.download}`);
 };
 $("uploadBtn").onclick = () => $("uploadInput").click();
-// Read an uploaded map. Every field is checked and normalised, so a hand-edited file can't break the page; anything else is refused.
-const flags = (a, n) => Array.from({ length: n }, (_, k) => Array.isArray(a) && a[k] === true);
-function readMap(data) {
-  if (data?.app !== MAP_FORMAT.app || !Array.isArray(data.topics) || data.topics.length !== T.length || !data.topics.every((t, i) => t?.name === T[i][0])) return null;
-  return data.topics.map(({ progress: p = {} }, i) => ({ done: flags(p.done, T[i][2]), hidden: flags(p.hidden, T[i][2]), read: flags(p.read, READS.length), readHidden: flags(p.readHidden, READS.length),
-    quiz: typeof p.quiz === "number" && p.quiz >= 0 && p.quiz <= 1 ? p.quiz : null, known: p.known === true, notes: typeof p.notes === "string" ? p.notes : "" }));
-}
 $("uploadInput").onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = ""; if (!file) return;
   let data = null;
   try { data = JSON.parse(await file.text()); } catch { /* not JSON: refused below */ }
-  const saved = readMap(data);
-  if (!saved) { toast(`${file.name} isn't a Mapper map. Choose a .json file downloaded from Mapper.`); return; }
-  if (typeof data.title === "string" && data.title.trim()) subject = data.title.trim();
-  setState("map", saved); toast(`Uploaded ${file.name}: ${saved.length} topics.`);
+  if (data?.format_version !== 1 || !Array.isArray(data.nodes) || !data.nodes.length) { toast(`${file.name} isn't a Mapper map. Choose a .json file downloaded from Mapper.`); return; }
+  setState("map", data); toast(`Uploaded ${file.name}: ${data.nodes.length} topics.`);
 };
 
 const wf = $("wf");
-wf.insertAdjacentHTML("beforeend", [["start", "Start", "Before any map"], ["build", "Building", "A build in progress; it ends as the finished map"], ["map", "Map", "The finished map, with some progress"]].map(([s, l, t]) => `<button data-s="${s}" data-tip="${t}">${l}</button>`).join("") +
+wf.insertAdjacentHTML("beforeend", [["start", "Start", "Before any map"], ["build", "Building", "A build in progress; it ends as the finished map"], ["map", "Map", "The finished map, with its progress"]].map(([s, l, t]) => `<button data-s="${s}" data-tip="${t}">${l}</button>`).join("") +
   `<span class="gap">Celebrations</span>` + [["Check", "a checked video"], ["Quiz", "a finished quiz"], ["Topic", "a completed topic"], ["Map", "a completed map"]].map(([n, t], k) => `<button data-fx="${k + 1}" data-tip="Play the celebration for ${t}">${n}</button>`).join(""));
 wf.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.s) { subject = "Espresso"; setState(b.dataset.s); } else dots.burst(+b.dataset.fx);
+  if (b.dataset.s) setState(b.dataset.s); else dots.burst(+b.dataset.fx);
 });
 
 /* =========================================================================

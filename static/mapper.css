@@ -26,7 +26,7 @@
   --chat-w:clamp(var(--chat-min), 22cqi, 300px); --act-w:clamp(var(--act-min), 25cqi, 340px);
   --pane-w:45%; --pane-h:75%; --pane-min-w:260px; --pane-min-h:200px; --pane-max-w:440px; --pane-gap:var(--s3); --grip:6px;
   --drop-w:700px; --drop-w-wide:900px; --menu-w:320px; --sgroup-w:200px; --sgroup-w-wide:260px; --path-w:220px; --modal-w:540px; --agraph-w:340px;
-  --tip-w:280px; --toast-w:440px; --notes-h:64px; --tl-name-w:minmax(96px, 48%); --tl-indent:var(--s1); --you-w:10px; --axis-h:14px;
+  --tip-w:280px; --toast-w:440px; --notes-h:64px; --tl-name-w:minmax(96px, 48%); --tl-indent:var(--s1); --axis-h:14px;
   /* layers */
   --z-glow:-2; --z-dots:-1; --z-sticky:1; --z-grip:2; --z-pane:7; --z-drop:20; --z-tip:50;
   /* motion */
@@ -455,7 +455,6 @@ table.topics tr.expand td { padding:0 var(--s3) var(--s3) calc(var(--s3) + var(-
 .detail section.known { display:flex; align-items:center; justify-content:space-between; gap:var(--s2); }
 .notes-box { display:block; width:100%; min-height:var(--notes-h); resize:vertical; padding:var(--s2) var(--s3); border:0; border-radius:var(--r-md); background:var(--tint); color:var(--ink); font:inherit; }
 .notes-box::placeholder { color:var(--faint); }
-.credit { padding-top:var(--s2); }
 @container tbl (min-width:600px) { .detail { grid-template-columns:1fr 1fr; } .detail > .wide { grid-column:1 / -1; } }
 
 /* Start view */
@@ -523,12 +522,11 @@ details.tl-row > div { margin:var(--s0) 0 var(--s2) calc(var(--d) * var(--tl-ind
 details.tl-row > div .meta { display:block; margin-top:var(--s1); }
 .tl-name { padding-left:calc(var(--d) * var(--tl-indent)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tl-name .icon { margin-right:var(--s1); vertical-align:-1px; color:var(--faint); }
-.tl-name.agent, .tl-name.user { font-weight:var(--w-strong); }
+.tl-name.agent { font-weight:var(--w-strong); }
 .tl-name.tool { color:var(--muted); }
 /* Lanes are meters; tool calls use a lighter fill of their agent's color, running bars are striped, your turns are a fixed block */
 .lane > i.tool { background:color-mix(in srgb, var(--k) 55%, transparent); }
 .lane > i.run { background-image:repeating-linear-gradient(-45deg, var(--stripe) 0 var(--bar), transparent var(--bar) calc(2 * var(--bar))); background-size:var(--stripe-size) var(--stripe-size); animation:slide var(--loop-t) linear infinite; }
-.lane > i.user { width:var(--you-w); left:calc(var(--at) * (100% - var(--you-w))); }
 
 /* Sources and quotas */
 .srcs { display:grid; gap:var(--s1); margin:0; padding:0; list-style:none; font-size:var(--fs-meta); }

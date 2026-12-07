@@ -320,11 +320,12 @@ def find_loop(plan: Plan) -> list[str]:
     return []
 
 
-def status(topic: Topic) -> str:
+def status(topic: Topic, hidden_sources: set[str]) -> str:
     """not_started, in_progress or completed. Completed: marked known, or every visible video checked and the quiz
     taken. In progress: any visible resource checked, or the quiz taken. An article starts a topic, never completes it.
+    A resource is visible unless it is hidden or its source is (the ids in hidden_sources).
     """
-    shown = [r for r in topic.resources or [] if not r.hidden]
+    shown = [r for r in topic.resources or [] if not r.hidden and r.source_id not in hidden_sources]
     videos = [r for r in shown if r.type == "video"]
     quiz_taken = topic.best_score is not None
     if topic.known or (quiz_taken and all(v.done for v in videos)):

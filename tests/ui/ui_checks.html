@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>UI checks</title></head>
+<!-- Click-checks for documentation/ui_design.html, the UI design on the app's own data (ui_design_data.js) and shared code
+     (static/mapper.js). The page loads it in a frame, drives it, and writes one PASS or FAIL line per check into #out;
+     the last line is DONE <n> checks. tests/test_ui.py runs it in headless Chrome, whose virtual time runs the timers fast. -->
+<body style="margin:0"><iframe id="f" style="width:1360px;height:900px;border:0"></iframe><pre id="out">running</pre>
+<script>
+const out = [], f = document.getElementById("f"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (ok, what) => { out.push((ok ? "PASS " : "FAIL ") + what); document.getElementById("out").textContent = out.join("\n") + "\n...running"; };
+// Load the design in the frame; resolve once its fonts have settled (the map redraws then, to measure names in the font).
+function load(qs) { return new Promise((res) => { f.onload = () => { const w = f.contentWindow; w.Element.prototype.setPointerCapture = () => {}; w.__errs = []; w.addEventListener("error", (e) => w.__errs.push(e.message)); const ce = w.console.error; w.console.error = (...a) => { w.__errs.push(a.join(" ")); ce.apply(w.console, a); }; w.document.fonts.ready.then(() => res(w)); }; f.src = "../../documentation/ui_design.html?" + qs; }); }
+const key = (w, k) => w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true }));
+// A group of checks; an error stops only its own group, and shows as a FAIL.
+async function part(name, body) { try { await body(); } catch (e) { log(false, `${name}: stopped by ${e}`); } }
+const letter = (el) => [...el.classList].find((c) => c.length === 1);   // an agent's state: n, r, w or d
+const alpha = (c) => { const m = c.match(/rgba?\(([^)]+)\)/) || c.match(/color\(srgb ([^)]+)\)/); if (!m) return NaN; const p = m[1].split(/[ ,\/]+/).filter(Boolean); return p.length > 3 ? +p[3] : 1; };
+// config.FILTERS: what the Filters menu may switch off
+const FILTERS = ["not_started", "in_progress", "completed", "video", "article", "course", "paper", "ocw.mit.edu", "wikipedia.org", "khanacademy.org",
+  "openstax.org", "libretexts.org", "instructables.com", "youtube.com", "learn.mit.edu", "arxiv.org", "huggingface.co", "web"];
+// Hover over el until its tooltip shows. Any scroll hides a tooltip, and a scroll from an earlier render can arrive late: browsers
+// send scroll events on their own clock, while the checks run in virtual time.
+async function hover(w, el) {
+  const tip = w.document.getElementById("tip");
+  for (let k = 0; k < 5 && !(tip.classList.contains("show") && tip.textContent === el.dataset.tip); k++) {
+    el.dispatchEvent(new w.MouseEvent("mouseover", { bubbles: true })); await wait(w.eval('ms("--tip-delay")') + 50);
+  }
+}
+// Take the open topic's quiz, choosing pick(k) for question k, then Finish.
+async function takeQuiz(w, pick) {
+  const d = w.document; d.getElementById("quizBtn").click(); await wait(30);
+  for (let k = 0; k < w.eval("plan.nodes[sel].questions.length"); k++) { d.querySelector(`.modal .opt[data-k="${pick(k)}"]`).click(); await wait(20); }
+  d.getElementById("qf").click(); await wait(30);
+}
+// Upload a file through the hidden input's handler. The file's text is ready at once: reading a real File takes real time,
+// which the checks' virtual time would race past under load.
+async function put(w, fileText, fname) {
+  const d = w.document; d.getElementById("toast").textContent = "";
+  await d.getElementById("uploadInput").onchange({ target: { files: [{ name: fname, text: async () => fileText }], value: "" } });
+}
+// Catch Download's file and name instead of saving it.
+function catchDownload(w) {
+  const got = { blob: null, name: null };
+  w.URL.createObjectURL = (b) => { got.blob = b; return "blob:test"; }; w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = function () { got.name = this.download; };
+  return got;
+}
+(async () => {
+  // In the example plan (documentation/plan_example.json), topic i is plan.nodes[i]: 0 n01 and 1 n03 are known; 2 n04 has one read
+  // article; 4 n06 has 2 articles, 1 video, 3 questions and best_score 0.67; 3, 5, 6 and 7 are not researched.
+  for (const theme of ["pearl", "onyx"]) await part(theme, async () => {
+    const w = await load("s=map&theme=" + theme); await wait(400); const d = () => w.document;
+    w.openPane(4); await wait(50);
+    log(d().querySelector("#pane"), theme + ": topic pane opens");
+    const left = () => d().querySelector("#pane .tstate").textContent, was = left();
+    d().querySelector('#pane input[data-res="2"]').click(); await wait(50);
+    log(/Left: 1 video/.test(was) && /All done/.test(left()), theme + ": checking a video updates 'Left' (" + was + " -> " + left() + ")");
+    d().querySelector('#pane input[data-res="2"]').click(); await wait(50);
+    d().querySelector("#knownBtn").click(); await wait(50);
+    log(/Completed/.test(d().querySelector("#pane .pill").textContent), theme + ": I know this completes the topic");
+    d().querySelector("#knownBtn").click(); await wait(50);
+    d().querySelector("#quizBtn").click(); await wait(50);
+    for (let i = 0; i < w.eval("plan.nodes[4].questions.length"); i++) { d().querySelector(".modal .opt").click(); await wait(30); }
+    const fin = d().querySelector("#qf"); log(fin && !fin.disabled, theme + ": Finish enabled after all answers"); fin.click(); await wait(50);
+    log(!d().querySelector("dialog[open]"), theme + ": quiz closes on Finish");
+    key(w, "Escape"); await wait(50); log(!d().querySelector("#pane"), theme + ": Escape closes the topic pane");
+    d().getElementById("settingsBtn").click(); await wait(50);
+    log(d().getElementById("settingsDrop").classList.contains("open"), theme + ": Settings opens");
+    for (let i = 0; i < 30; i++) { const plus = d().querySelector('#n-tavily_credits button[data-d="1"]'); if (plus.disabled) break; plus.click(); }
+    log(d().querySelector('#n-tavily_credits input').value === "48" && d().querySelector('#n-tavily_credits button[data-d="1"]').disabled, theme + ": Tavily stops at 48 with + disabled");
+    const inp = d().querySelector('#n-youtube_searches input'); inp.value = "999"; inp.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(30);
+    log(d().querySelector('#n-youtube_searches input').value === "24" && /Capped at 24/.test(d().getElementById("h-youtube_searches").textContent), theme + ": typing 999 caps YouTube at 24");
+    const inp2 = d().querySelector('#n-build_s input'); inp2.value = "123"; inp2.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(30);
+    log(d().querySelector('#n-build_s input').value === "120", theme + ": build time snaps to its 10 s step (123 -> 120)");
+    d().querySelector('.switch[data-k="testing"]').click(); await wait(30);
+    log(d().querySelector('#n-tavily_credits input').value === "0" && !d().getElementById("testBadge").hidden, theme + ": Testing mode applies its preset and badge");
+    d().querySelector('.switch[data-k="testing"]').click(); await wait(30);
+    log(d().querySelector('#n-tavily_credits input').value === "48" && d().getElementById("testBadge").hidden, theme + ": turning Testing off restores values");
+    d().getElementById("resetSettings").click(); await wait(30);
+    log(d().querySelector('#n-tavily_credits input').value === "24", theme + ": Reset to defaults");
+    const r = d().getElementById("settingsDrop").getBoundingClientRect();
+    log(r.right <= w.innerWidth && r.left >= 0, theme + ": Settings dropdown stays inside the window");
+    key(w, "Escape"); await wait(30); log(!d().getElementById("settingsDrop").classList.contains("open"), theme + ": Escape closes Settings");
+    d().getElementById("filtersBtn").click(); await wait(30);
+    d().querySelector(".sub").dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true })); await wait(30);
+    log(!d().getElementById("filtersDrop").classList.contains("open"), theme + ": clicking outside closes Filters");
+    d().querySelector('.collapse[data-panel="chat"]').click(); await wait(320);
+    log(d().querySelector(".cols").classList.contains("no-chat"), theme + ": Chat collapses to a rail");
+    d().querySelector('.rail[data-panel="chat"]').click(); await wait(320);
+    log(!d().querySelector(".cols").classList.contains("no-chat"), theme + ": the rail reopens Chat");
+    d().querySelector('#seg button[data-view="table"]').click(); await wait(50);
+    log(d().querySelectorAll("table.topics tr[data-i]").length === 8, theme + ": Table lists the plan's 8 topics");
+    d().querySelector("table.topics tr[data-i]").click(); await wait(50); log(d().querySelector("table.topics tr.expand .detail") && !d().querySelector("table.topics tr.expand .pane, table.topics tr.expand #closePane"), theme + ": a table row expands into the row itself, with no inner card or close button"); d().querySelector("table.topics tr[data-i]").click(); await wait(50); log(!d().querySelector("table.topics tr.expand"), theme + ": clicking the row again collapses it");
+    d().querySelector('#seg button[data-view="graph"]').click(); await wait(50);
+    w.eval('pos[3] = [pos[3][0] + 80, pos[3][1]]'); const moved = w.eval('pos[3][0]');
+    w.dispatchEvent(new w.Event("resize")); await wait(400);
+    log(Math.abs(w.eval('pos[3][0]') - moved) < 0.01, theme + ": resizing keeps a dragged topic in place");
+    d().getElementById("reset").click(); await wait(30); log(Math.abs(w.eval('pos[3][0] - home[3][0]')) < 0.01, theme + ": Reset layout restores positions");
+    w.openPane(2); await wait(50); { const pane = d().getElementById("pane"), h = pane.querySelector(".handle"), r0 = pane.getBoundingClientRect();
+      h.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, clientX: r0.left + 40, clientY: r0.top + 30, pointerId: 1 }));
+      h.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: r0.left - 200, clientY: r0.top + 130, pointerId: 1 }));
+      h.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+      const r1 = d().getElementById("pane").getBoundingClientRect(), c = d().getElementById("center").getBoundingClientRect();
+      log(r1.left < r0.left - 150 && r1.left >= c.left && r1.bottom <= c.bottom + 1, theme + ": the floating pane drags and stays inside the map");
+      d().getElementById("closePane").click(); await wait(30); w.openPane(5); await wait(50);
+      log(Math.abs(d().getElementById("pane").getBoundingClientRect().left - r1.left) < 2, theme + ": the pane keeps its dragged spot for the next topic"); }
+    { const A = d().getElementById("activity");
+      log(d().querySelectorAll(".wf [data-theme]").length === 0 && d().querySelectorAll('#settingsGrid .seg button[data-k="theme"]').length === 2, theme + ": theme lives in Settings with Dark and Light only");
+      log(A.querySelectorAll("g.ag[data-tip]").length === 7 && !/✓/.test(A.textContent), theme + ": 7 agent nodes with tooltips, no check marks");
+      log(A.querySelector('g.ag[data-agent="You"]').classList.contains("r"), theme + ": You shows your turn in the Map state");
+      log(/Done/.test(A.querySelector('[data-open="sec:agents"] .legend').textContent) && /Not run yet/.test(A.querySelector('[data-open="sec:agents"] .legend').textContent), theme + ": the agents legend is there");
+      const groups = [...A.querySelectorAll(".tl-sec b")].map((b) => b.textContent).join();
+      log(groups === "Chat,Chat,Build,Chat" && /propose_syllabus/.test(A.textContent) && /propose_changes/.test(A.textContent), theme + ": timeline has Chat, Chat, Build, Chat with the mapper's tool calls (" + groups + ")");
+      log(!/redo ×1|redo if flagged|redo running/.test(A.textContent), theme + ": no text under the redo line");
+      const sec = A.querySelector('details[data-open="sec:agents"]'); sec.open = false; sec.dispatchEvent(new w.Event("toggle")); w.eval("renderActivity()");
+      log(!d().querySelector('#activity details[data-open="sec:agents"]').open, theme + ": a collapsed Activity section stays collapsed after an update");
+      d().querySelector('#activity details[data-open="sec:agents"]').open = true; d().querySelector('#activity details[data-open="sec:agents"]').dispatchEvent(new w.Event("toggle"));
+      log(!d().getElementById("centerInfo") && !/researched|Click a topic/.test(d().querySelector("#centerCol .colhead").textContent), theme + ": nothing but the view switch and progress above the map"); }
+    log(w.__errs.length === 0, theme + ": no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  // The Building demo: BUILD_NOW = 12, 32, 47, 70, 90, 108, 114 s of the build's rows, one every STEP_MS (2.6 s), then the map.
+  await part("build demo", async () => {
+    const w = await load("s=start"); await wait(300); const d = w.document;
+    log(d.getElementById("seg").hidden, "start: Graph/Table toggle hidden before a map exists");
+    d.querySelector('.wf button[data-s="build"]').click(); await wait(9000);
+    const A = () => d.getElementById("activity"), ag = (k) => letter(A().querySelector(`g.ag[data-agent="${k}"]`)), ed = (k) => [...A().querySelector(`path[data-wire="${k}"]`).classList].find((c) => c.startsWith("edge-"));
+    const now = () => w.eval("latest('build').now"), node4 = () => d.querySelector('.node[data-i="4"]').getAttribute("class");
+    log(now() === 70 && ag("Judge") === "r" && ["Lead", "Researcher 1", "Researcher 2", "Researcher 3"].every((k) => ag(k) === "d") && ["r1", "r2", "r3"].every((id) => ed(id + "-judge") === "edge-r") && ed("loop") === "edge-n" && !d.querySelector(".node.researching, .node.flagged"),
+      "70 s: the judge checks all three researchers' work; every topic is researched; no redo yet");
+    await wait(2600);
+    log(now() === 90 && ag("Researcher 1") === "r" && ed("lead-r1") === "edge-r" && ed("lead-r2") === "edge-d" && ed("lead-r3") === "edge-d" && /researching/.test(node4()), "redo 2 (90 s): researcher 1 redoes the flagged topic and its line moves; the topic shows Researching");
+    log(ag("Lead") === "w" && ed("loop") === "edge-d" && ed("mapper-lead") === "edge-d", `redo 2 (90 s): only researcher 1's line moves; the loop and mapper lines are solid while the lead waits on research_topics (lead ${ag("Lead")}, loop ${ed("loop")}, mapper line ${ed("mapper-lead")})`);
+    await wait(2600);
+    log(now() === 108 && ag("Judge") === "r" && ed("r1-judge") === "edge-r" && ed("r2-judge") === "edge-d" && ed("r3-judge") === "edge-d" && ed("loop") === "edge-d" && !/researching|flagged/.test(node4()), "redo 3 (108 s): the judge rechecks researcher 1's redo only; the topic is ready");
+    log(d.getElementById("send").disabled, "build: Send disabled during the build");
+    log(d.documentElement.dataset.theme === "onyx", "default theme is Dark (Onyx)");
+    d.getElementById("settingsBtn").click(); await wait(30);
+    d.querySelector('#settingsGrid .seg button[data-val="pearl"]').click(); await wait(30);
+    log(d.documentElement.dataset.theme === "pearl", "Settings > Theme > Light switches to Pearl");
+    d.getElementById("resetSettings").click(); await wait(30);
+    log(d.documentElement.dataset.theme === "onyx", "Reset to defaults returns to Dark");
+    log(w.__errs.length === 0, "all states and themes: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  // ---- v14 checks ----
+  await part("v14", async () => {
+    let w = await load("s=map"); await wait(400); const d = w.document, cs = (el, p) => w.getComputedStyle(el).getPropertyValue(p);
+    // Glass dial
+    const chat = d.getElementById("chatCol");
+    const a60 = alpha(cs(chat, "background-color"));
+    w.openPane(2); await wait(50);
+    const nodeA = alpha(cs(d.querySelector('.node[data-i="3"] .box'), "fill"));
+    log(Math.abs(a60 - 0.52) < 0.02 && Math.abs(nodeA - (a60 + 0.25)) < 0.02, `glass 60: panes ${a60.toFixed(2)}, nodes ${nodeA.toFixed(2)} (pane + 25%)`);
+    d.getElementById("settingsBtn").click(); await wait(30);
+    const rng = d.querySelector('.range input[data-k="glass"]');
+    rng.value = 0; rng.dispatchEvent(new w.Event("input", { bubbles: true })); await wait(30);
+    log(alpha(cs(chat, "background-color")) === 1 && alpha(cs(d.querySelector('.node[data-i="3"] .box'), "fill")) === 1, "glass 0: panes and nodes solid");
+    rng.value = 100; rng.dispatchEvent(new w.Event("input", { bubbles: true })); await wait(30);
+    const a100 = alpha(cs(chat, "background-color")), n100 = alpha(cs(d.querySelector('.node[data-i="3"] .box'), "fill"));
+    log(Math.abs(a100 - 0.2) < 0.02 && Math.abs(n100 - 0.45) < 0.02 && /blur\(36px\)/.test(cs(d.getElementById("settingsDrop"), "backdrop-filter")), `glass 100: panes ${a100.toFixed(2)}, nodes ${n100.toFixed(2)}, floating blur 36px`);
+    d.getElementById("resetSettings").click(); await wait(30); key(w, "Escape"); await wait(30);
+    log(Math.abs(alpha(cs(chat, "background-color")) - 0.52) < 0.02, "Reset returns the glass to 60");
+    // Frosted controls and header meter
+    log(["filtersBtn", "settingsBtn"].every((id) => /blur/.test(cs(d.getElementById(id), "backdrop-filter"))) && /blur/.test(cs(d.querySelector(".overall .meter"), "backdrop-filter")) && /blur/.test(cs(d.getElementById("filtersDrop"), "backdrop-filter")), "Filters, Settings, their dropdowns and the header progress bar are frosted");
+    // Buttons: every button in the app is the base button, except segmented, stepper and rail parts
+    const odd = [...d.querySelectorAll(".app button, dialog button")].filter((b) => !b.classList.contains("btn") && !b.closest(".seg, .num") && !b.matches(".rail, .tname, .chip, .switch, .opt, .grab"));
+    log(odd.length === 0, "every action button uses the base .btn; the rest are toggles, choices or rails (" + odd.map((b) => b.textContent.trim()).join(", ") + ")");
+    const sizes = new Set([...d.querySelectorAll(".app .btn:not(.sm):not(.sq)")].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().height + "/" + cs(b, "border-radius")));
+    log(sizes.size === 1, "all regular buttons share one height and radius: " + [...sizes].join(" "));
+    // Arrows: one open chevron everywhere
+    log(!/[▸▶▾►]/.test(d.body.textContent) && !d.querySelector('path[d^="M0 0L8 4L0 8"]') && [...d.querySelectorAll("marker path")].every((m) => m.getAttribute("d") === d.querySelector("#i-chev path").getAttribute("d") && cs(m, "fill") === "none"), "no filled arrows: text, icons and graph arrowheads are open chevrons");
+    // Chat: no backgrounds; Proposed changes uses the Mapper bar
+    const msgs = [...d.querySelectorAll("#chat .msg")], prop = msgs.find((m) => /Proposed changes/.test(m.textContent)), mapper = msgs.find((m) => !m.classList.contains("you"));
+    log(msgs.every((m) => alpha(cs(m, "background-color")) === 0 || cs(m, "background-color") === "rgba(0, 0, 0, 0)") && prop && cs(prop, "border-left-color") === cs(mapper, "border-left-color"), "chat messages have no background; Proposed changes has the Mapper bar");
+    // Type: table, pane and node text line up
+    w.eval("sel = null"); d.querySelector('#seg button[data-view="table"]').click(); await wait(50);
+    d.querySelector('tr[data-i="2"]').click(); await wait(50);
+    const td = cs(d.querySelector("tr[data-i] td"), "font-size"), it = cs(d.querySelector("tr.expand .item .t"), "font-size");
+    log(td === "13px" && it === "13px", `table rows and their expanded content are both 13px (${td}, ${it})`);
+    log([...d.querySelectorAll("tbody:not(.sel) tr[data-i] td")].every((td) => alpha(cs(td, "background-color")) < (td.closest(".st-completed, .st-in_progress") ? 0.6 : 0.2)), "table rows are see-through; tinted rows at most the panes' tier 1");
+    d.querySelector('#seg button[data-view="graph"]').click(); await wait(50);
+    // Pane size: 75% of the map tall, 45% wide (within 260 to 440)
+    w.eval("paneBox = null"); w.openPane(2); await wait(50);
+    { const c = d.getElementById("center"), pane = d.getElementById("pane"), r = pane.getBoundingClientRect();
+      const wantW = Math.max(260, Math.min(440, c.clientWidth * 0.45));
+      log(Math.abs(r.height - c.clientHeight * 0.75) < 2 && Math.abs(r.width - wantW) < 2 && cs(d.querySelector("#pane h3"), "font-size") === "16px" && cs(d.querySelector("#pane .item .t"), "font-size") === "13px",
+        `pane opens ${Math.round(r.width)} x ${Math.round(r.height)} in a ${c.clientWidth} x ${c.clientHeight} map, title 16px, items 13px`);
+      const drag = (el, dx, dy) => { const b = el.getBoundingClientRect(), x = b.left + 2, y = b.top + 2;
+        el.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1 }));
+        el.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: x + dx, clientY: y + dy, pointerId: 1 }));
+        el.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 })); };
+      drag(pane.querySelector(".rz.l"), -60, 0); await wait(20);
+      const r2 = d.getElementById("pane").getBoundingClientRect();
+      log(Math.abs(r2.width - r.width - 60) < 2 && Math.abs(r2.right - r.right) < 2, "the left edge resizes the pane and the right edge stays put");
+      drag(d.getElementById("pane").querySelector(".rz.b"), 0, -120); await wait(20);
+      const r3 = d.getElementById("pane").getBoundingClientRect();
+      log(Math.abs(r3.height - (r2.height - 120)) < 2, "the bottom edge resizes the height");
+      drag(d.getElementById("pane").querySelector(".rz.br"), 900, 900); await wait(20);
+      const r4 = d.getElementById("pane").getBoundingClientRect(), cr = c.getBoundingClientRect();
+      log(r4.right <= cr.right - 7 && r4.bottom <= cr.bottom - 7, "the corner resize stops at the map's edges");
+      d.getElementById("closePane").click(); await wait(20); w.openPane(5); await wait(50);
+      const r5 = d.getElementById("pane").getBoundingClientRect();
+      log(Math.abs(r5.width - r4.width) < 2 && Math.abs(r5.height - r4.height) < 2, "the next topic opens at the size you left");
+      d.getElementById("reset").click(); await wait(30); w.openPane(2); await wait(50);
+      log(Math.abs(d.getElementById("pane").getBoundingClientRect().height - c.clientHeight * 0.75) < 2, "Reset layout puts the pane back to its default size"); }
+    // Selection uses one color; the graph text cannot be selected
+    log(cs(d.querySelector(".node.sel .box"), "stroke") === cs(d.documentElement, "--select").trim().replace(/^#F5F5F5$/i, "rgb(245, 245, 245)") && cs(d.getElementById("svg"), "user-select") === "none", "selected node uses the selection color; graph text is not selectable");
+    // Celebrations. Topic 4 with its quiz not taken: a video starts it, the quiz finishes it.
+    const lv = () => w.eval("dots.live()");
+    w.eval("sel = null; plan.nodes[4].best_score = null"); w.openPane(4); await wait(50);
+    d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
+    log(lv().includes(1), "checking a video fires level 1");
+    await wait(1000);
+    await takeQuiz(w, () => 0);
+    log(lv().includes(3) && !lv().includes(2), "finishing the last step of a topic (its quiz) fires level 3, not 2 (" + lv() + ")");
+    await wait(2000); d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
+    await takeQuiz(w, () => 0);
+    log(lv().includes(2) && !lv().includes(3), "a quiz that does not finish its topic fires level 2 (" + lv() + ")");
+    w.eval("plan.nodes.forEach((t, i) => { if (i !== 7) t.known = true; })"); w.openPane(7); await wait(30); d.getElementById("knownBtn").click(); await wait(20);
+    log(lv().includes(4), "completing the last topic fires level 4 (whole map)");
+    w.eval("VAL.fx = false"); await wait(4000); d.getElementById("knownBtn").click(); await wait(20); d.getElementById("knownBtn").click(); await wait(20);
+    log(lv().length === 0 && w.eval("plan.nodes[7].known") === true, "Celebrations off: nothing fires");
+    log(d.querySelectorAll('#settingsGrid .switch[data-k="fx"]').length === 1 && w.eval("defaults().fx") === true, "Settings > Appearance has the Celebrations switch, on by default");
+    // Run timeline groups
+    const A = () => d.getElementById("activity");
+    log(A().querySelectorAll("details.tl-group").length === 4 && !/in parallel/.test(A().textContent), "timeline: 4 collapsible groups (3 chat turns and the build), no parallel summary");
+    { const g = A().querySelector('details.tl-group[data-open="g:run2"]'); g.open = false; g.dispatchEvent(new w.Event("toggle")); w.eval("renderActivity()");
+      log(!A().querySelector('details.tl-group[data-open="g:run2"]').open, "a collapsed Build group stays collapsed after an update"); }
+    // Gutters (real drags arrive in separate frames, so wait between steps and let the width settle)
+    const gdrag = async (g, x0, dx, id) => { const y = g.getBoundingClientRect().top + 50;
+      g.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: x0, clientY: y, pointerId: id })); await wait(20);
+      g.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: x0 + dx, clientY: y, pointerId: id })); await wait(20);
+      g.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: id })); await wait(350); };
+    { const g = d.querySelector('.gutter[data-panel="chat"]'), col = d.getElementById("chatCol"), w0 = col.offsetWidth, x = g.getBoundingClientRect().left + 5;
+      await gdrag(g, x, 100, 11);
+      log(Math.abs(col.offsetWidth - (w0 + 100)) < 2, `dragging the chat gutter widens Chat (${w0} -> ${col.offsetWidth})`);
+      await gdrag(g, g.getBoundingClientRect().left + 5, 900, 12);
+      log(col.offsetWidth === 480 && d.getElementById("centerCol").offsetWidth >= 360, `Chat stops at its 480px maximum and the map keeps at least 360px (${col.offsetWidth}, ${d.getElementById("centerCol").offsetWidth})`);
+      g.dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true })); await wait(350);
+      log(Math.abs(col.offsetWidth - w0) < 2, "double-click resets Chat's width"); }
+    { const g = d.querySelector('.gutter[data-panel="act"]'), col = d.getElementById("actCol"), w0 = col.offsetWidth;
+      g.focus(); g.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); await wait(350);
+      log(col.offsetWidth === w0 + 16, `arrow keys on the Activity gutter resize it (${w0} -> ${col.offsetWidth})`);
+      await gdrag(g, g.getBoundingClientRect().left + 5, -2000, 13);
+      log(d.getElementById("centerCol").offsetWidth >= 360 && col.offsetWidth <= 520, `Activity stops before the map gets narrower than 360px (${col.offsetWidth}, map ${d.getElementById("centerCol").offsetWidth})`); }
+    w.eval("setPanel('chat', false)"); await wait(350);
+    { const g = d.querySelector('.gutter[data-panel="chat"]'), r = g.getBoundingClientRect(), hit = d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      log(hit !== g, "a collapsed Chat's gutter cannot be grabbed"); }
+    log(w.__errs.length === 0, "v14 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  // ---- v15: fixes from the independent review ----
+  await part("v15", async () => {
+    let w = await load("s=map"); await wait(400); const d = w.document;
+    d.getElementById("settingsBtn").click(); await wait(30);
+    const plus = d.querySelector('#n-tavily_credits [data-d="1"]'); plus.focus(); plus.click(); await wait(20);
+    log(d.activeElement === plus && d.querySelector("#n-tavily_credits input").value === "26", "Settings keeps focus on the + you pressed (updates in place)");
+    const inp = d.querySelector("#n-youtube_searches input"); inp.focus(); inp.value = "999"; inp.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(20);
+    log(d.activeElement === inp && inp.value === "24" && /Capped/.test(d.getElementById("h-youtube_searches").textContent), "typing past the limit caps it and keeps focus in the field");
+    const sw = d.querySelector('.switch[data-k="fx"]');
+    log(sw.tagName === "BUTTON" && sw.getAttribute("role") === "switch" && sw.getAttribute("aria-checked") === "true", "switches are buttons with role=switch and aria-checked");
+    sw.click(); await wait(20); log(sw.getAttribute("aria-checked") === "false" && w.eval("VAL.fx") === false, "a switch toggles and reports its state"); sw.click(); await wait(20);
+    d.querySelector('.switch[data-k="testing"]').click(); await wait(20);
+    d.querySelector('#settingsGrid .seg button[data-val="pearl"]').click(); await wait(20);
+    d.querySelector('.switch[data-k="testing"]').click(); await wait(20);
+    log(w.eval("VAL.theme") === "pearl" && d.documentElement.dataset.theme === "pearl" && d.querySelector('#settingsGrid .seg button[data-val="pearl"]').classList.contains("on"), "turning Testing off keeps a theme change made meanwhile");
+    d.getElementById("resetSettings").click(); await wait(20);
+    log(d.getElementById("settingsBtn").getAttribute("aria-expanded") === "true" && d.getElementById("filtersBtn").getAttribute("aria-expanded") === "false", "Filters and Settings report aria-expanded");
+    key(w, "Escape"); await wait(20);
+    d.getElementById("filtersBtn").click(); await wait(20);
+    d.querySelector("#filtersDrop .chip").focus(); d.querySelector("#filtersDrop .chip").click(); await wait(20);
+    const chip = d.querySelector("#filtersDrop .chip");
+    log(chip.tagName === "BUTTON" && chip.getAttribute("aria-pressed") === "false" && chip.classList.contains("off") && d.activeElement === chip, "filter chips are buttons with aria-pressed, and keep focus when they update");
+    chip.click(); await wait(20);
+    key(w, "Escape"); await wait(20);
+    // pane keeps its scroll when a resource is checked
+    w.openPane(4); await wait(50);
+    const body = d.querySelector("#pane .body"); body.scrollTop = 120; await wait(20);
+    d.querySelector('#pane input[data-res="1"]').click(); await wait(30);
+    log(Math.abs(d.querySelector("#pane .body").scrollTop - 120) < 2, `the pane keeps its scroll position after a change (${d.querySelector("#pane .body").scrollTop})`);
+    // quiz focus
+    d.getElementById("quizBtn").click(); await wait(30);
+    log(d.activeElement && d.activeElement.classList.contains("qtext") && d.querySelector("dialog.modal").matches(":modal"), "the quiz opens as a modal dialog with focus on the question (no answer looks chosen)");
+    key(w, "Escape"); await wait(30);
+    log(!d.querySelector("dialog[open]") && d.activeElement && d.activeElement.id === "quizBtn", "Escape closes the quiz and focus returns to Retake");
+    // table rows are buttons
+    w.eval("sel = null"); d.querySelector('#seg button[data-view="table"]').click(); await wait(30);
+    const tb = d.querySelector('tr[data-i="3"] .tname'); tb.click(); await wait(30);
+    log(tb.tagName === "BUTTON" && d.querySelector('tr[data-i="3"] .tname').getAttribute("aria-expanded") === "true" && d.querySelector("tr.expand"), "table rows open from a button with aria-expanded");
+    d.querySelector('#seg button[data-view="graph"]').click(); await wait(30);
+    // timeline rows stay open; tooltip on focus
+    const row = d.querySelectorAll("#activity details.tl-row")[1]; row.open = true; row.dispatchEvent(new w.Event("toggle")); await wait(20); w.eval("renderActivity()");
+    log(d.querySelectorAll("#activity details.tl-row")[1].open, "an opened Run timeline row stays open after an update");
+    key(w, "Tab"); d.querySelector('#activity g.ag[data-agent="Lead"]').focus(); await wait(30);
+    log(d.getElementById("tip").classList.contains("show") && /Lead:/.test(d.getElementById("tip").textContent), "agent tooltips also open on keyboard focus");
+    // columns re-clamp when the window shrinks
+    w.eval('setColWidth("chat", 480); setColWidth("act", 520)'); await wait(30);
+    f.style.width = "1120px"; await wait(100); w.dispatchEvent(new w.Event("resize")); await wait(300);
+    log(d.getElementById("centerCol").offsetWidth >= w.eval('css("--map-min")') - 1, `after shrinking the window the map keeps its minimum (${d.getElementById("centerCol").offsetWidth}px)`);
+    f.style.width = "1360px"; await wait(300);
+    log(w.__errs.length === 0, "v15 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("bogus theme", async () => { let w = await load("s=map&theme=bogus"); await wait(300);
+    log(w.document.documentElement.dataset.theme === "onyx" && w.eval("VAL.theme") === "onyx", "an unknown theme falls back to Dark"); });
+  // ---- v16: fixes from the two adversarial reviews ----
+  await part("v16", async () => {
+    let w = await load("s=map"); await wait(400); const d = w.document, cs = (el, p) => w.getComputedStyle(el).getPropertyValue(p);
+    // the graph shift made room for the pane is undone when it closes
+    const right = w.eval("pos.map((p, i) => [p[0], i]).sort((a, b) => b[0] - a[0])[0][1]");
+    const x0 = w.eval("zoom.x"); w.openPane(right); await wait(40); const x1 = w.eval("zoom.x");
+    d.getElementById("closePane").click(); await wait(40);
+    log(x1 < x0 && Math.abs(w.eval("zoom.x") - x0) < 0.5 && d.activeElement.matches(`.node[data-i="${right}"]`), `closing the pane undoes its shift (${x0.toFixed(0)} -> ${x1.toFixed(0)} -> ${w.eval("zoom.x").toFixed(0)}) and focus returns to the node`);
+    // links that skip a level run beside topics, not behind them: Nutrient Solution Management (level 1) to Nutrient Film Technique (level 3)
+    const v = w.eval('via["4-6"]'), beside = w.eval("pos[5]");
+    log(v && v.length === 1 && Math.abs(v[0][0] - beside[0]) > w.eval("W") / 2 && / L/.test(d.querySelector('.edge[data-a="4"][data-b="6"]').getAttribute("d")), "the Nutrient Solution Management link to Nutrient Film Technique runs beside Active Hydroponic Systems");
+    // one button recipe for all buttons
+    const parts = (el) => cs(el, "box-shadow").split(/,(?![^(]*\))/).length;
+    log(parts(d.getElementById("send")) === parts(d.querySelector(".files .btn")) && cs(d.getElementById("send"), "height") === cs(d.querySelector(".files .btn"), "height"), "primary and regular buttons share one recipe (same layers, same height)");
+    // keyboard: graph pans and zooms, the chat input is a real input, timeline groups are one Tab stop each
+    const svg = d.getElementById("svg"); svg.focus(); const zx = w.eval("zoom.x");
+    svg.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); await wait(20);
+    log(w.eval("zoom.x") - zx === w.eval('css("--s6")') && svg.tabIndex === 0, "the map pans with the arrow keys");
+    log(d.getElementById("composer").tagName === "INPUT", "the chat input is a real input");
+    const build = d.querySelector('#activity details[data-open="g:run2"]');
+    log(build.querySelectorAll('.tl-row > summary[tabindex="0"]').length === 1, "each timeline group is one Tab stop");
+    const s0 = build.querySelector(".tl-row > summary"); s0.focus(); s0.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); await wait(20);
+    log(d.activeElement === build.querySelectorAll(".tl-row > summary")[1], "Down moves to the next timeline row");
+    // tooltips stay inside the window
+    const ag = d.querySelector('.gutter[data-panel="act"]'); key(w, "Tab"); ag.focus(); await wait(30);
+    const tr = d.getElementById("tip").getBoundingClientRect();
+    log(d.getElementById("tip").classList.contains("show") && tr.bottom <= w.innerHeight && tr.top >= 0, `tooltips stay inside the window (${tr.top.toFixed(0)}-${tr.bottom.toFixed(0)} of ${w.innerHeight})`);
+    key(w, "Escape"); await wait(20); log(!d.getElementById("tip").classList.contains("show"), "Escape dismisses a tooltip");
+    // table header frosted as one layer
+    d.querySelector('#seg button[data-view="table"]').click(); await wait(30);
+    log(/blur/.test(cs(d.querySelector("table.topics thead"), "backdrop-filter")) && cs(d.querySelector("table.topics th"), "backdrop-filter") === "none", "the table header is frosted as one layer");
+    d.querySelector('#seg button[data-view="graph"]').click(); await wait(30);
+    // hidden videos count the same everywhere; reading items keep their state
+    const tips = () => { const r = [...d.querySelectorAll('.node[data-i="4"] .tk')], q = r.at(-1), wq = +q.getAttribute("width");
+      return { bars: r.slice(0, -1).map((b) => b.getAttribute("x")).join(), left: +q.getAttribute("x") + wq / 2 - wq * Math.SQRT1_2 }; };   // the quiz square's left tip
+    w.openPane(4); await wait(30); const t0 = tips(); d.querySelector('#pane button[data-h="2"]').click(); await wait(30); const t1 = tips();
+    log(t0.bars === "12" && Math.abs(t0.left - 34) < 0.01 && t1.bars === "" && Math.abs(t1.left - 12) < 0.01 && !/video/.test(d.querySelector("#pane .tstate").textContent), `a hidden video leaves no gap and is not counted; the quiz diamond sits one gap after the last bar (bars ${t0.bars}, tip ${t0.left.toFixed(2)}; hidden: bars "${t1.bars}", tip ${t1.left.toFixed(2)})`);
+    d.querySelector('#pane button[data-h="1"]').click(); await wait(20);
+    log(d.querySelector('#pane input[data-res="0"]').checked && !d.querySelector('#pane input[data-res="1"]') && /Show 2 hidden/.test(d.getElementById("unhide").textContent), "reading items keep their checked and hidden state");
+    // settings: bad input keeps the old value; quotas joined Sources; reduced groups
+    d.getElementById("settingsBtn").click(); await wait(20);
+    const inp = d.querySelector("#n-youtube_searches input"); inp.value = "abc"; inp.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(20);
+    log(inp.value === "12" && /Enter a number/.test(d.getElementById("h-youtube_searches").textContent), "typing letters keeps the old value and says Enter a number");
+    inp.value = ""; inp.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(20);
+    log(inp.value === "12", "clearing a field keeps the old value");
+    log(d.querySelectorAll("#settingsGrid .sgroup").length === 6 && d.getElementById("n-youtube_daily_stop").closest(".sgroup").querySelector("h5").textContent === "Sources", "Settings has 6 groups; the quota limits sit under Sources");
+    key(w, "Escape"); await wait(20);
+    // rail tells you a change is waiting; canvas matches its box
+    log(/waiting/.test(d.querySelector('.rail[data-panel="chat"]').getAttribute("aria-label")), "the Chat rail says a change is waiting");
+    log(d.getElementById("dots").width === Math.round(d.getElementById("dots").clientWidth * w.devicePixelRatio), "the dot canvas is sized to its box");
+    log(w.__errs.length === 0, "v16 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("narrow", async () => { f.style.width = "700px"; let w = await load("s=start"); await wait(400);
+    log(!w.document.querySelector(".cols").classList.contains("no-chat"), "narrow Start keeps the chat open (that is where you type a subject)");
+    w = await load("s=map"); await wait(400);
+    log(w.document.querySelector(".cols").classList.contains("no-chat"), "narrow Map collapses the chat to a strip");
+    f.style.width = "420px"; w.document.querySelector('#seg button[data-view="table"]').click(); await wait(300);
+    log(w.document.querySelectorAll("table.topics th").length === 3 && w.document.querySelector(".tablewrap").scrollWidth <= w.document.querySelector(".tablewrap").clientWidth + 1, "a narrow table keeps its three columns and does not scroll sideways");
+    f.style.width = "1360px"; });
+  await part("build 1", async () => { let w = await load("s=build"); await wait(400);
+    log(w.document.getElementById("composer").disabled && /Paused/.test(w.document.getElementById("composer").placeholder), "the chat input is disabled while building");
+    const c3 = w.document.querySelector('.node[data-i="3"]').getAttribute("class");
+    log(/researching/.test(c3) && !/st-completed/.test(c3), "a topic being researched does not also show as completed"); });
+  // ---- v17: the user's 13 items and the Settings questions ----
+  await part("v17", async () => {
+    let w = await load("s=map"); await wait(400); const d = w.document, cs = (el, p) => w.getComputedStyle(el).getPropertyValue(p);
+    const toastText = () => d.getElementById("toast").textContent;
+    // 6) two glass tiers
+    const t1 = [d.getElementById("filtersBtn"), d.getElementById("examplesBtn"), d.querySelector("#chatCol")].map((el) => alpha(cs(el, "background-color")));
+    const t2 = [d.querySelector(".collapse"), d.getElementById("composerForm"), d.querySelector(".overall .meter")].map((el) => alpha(cs(el, "background-color"))), main = alpha(cs(d.getElementById("send"), "background-color"));
+    log(t1.every((a) => Math.abs(a - 0.52) < 0.02) && t2.every((a) => Math.abs(a - 0.77) < 0.02) && Math.abs(main - 0.85) < 0.02, `tier 1 (panes, everyday buttons) ${t1.map((a) => a.toFixed(2))} vs tier 2 (collapse, chat input, meters) ${t2.map((a) => a.toFixed(2))}; main buttons keep their 85% floor (${main.toFixed(2)})`);
+    log(/blur\(6px\)/.test(cs(d.getElementById("filtersBtn"), "backdrop-filter")) && /blur\(21\.6px\)/.test(cs(d.querySelector(".collapse"), "backdrop-filter")), "tier 2 frosts faster than tier 1 (21.6px vs 6px at Glass 60)");
+    // 4) dots white and faint; 9) progress above the map; 8) no info in the switch
+    log(cs(d.documentElement, "--dots").replace(/\s/g, "") === "rgba(255,255,255,.12)", "Dark dots are white and faint");
+    log(d.querySelector("#centerCol .colhead #overall") && /2 of 8 topics completed/.test(d.getElementById("overallText").textContent) && !d.querySelector(".sub .meter"), "progress sits in the map's header, not the page header (" + d.getElementById("overallText").textContent + ")");
+    // 1) one timeline layout: every lane the same height, no duration column
+    const lanes = [...d.querySelectorAll("#activity .lane")].map((l) => l.getBoundingClientRect().height);
+    log(lanes.length > 20 && lanes.every((h) => Math.abs(h - lanes[0]) < 0.5) && !d.querySelector(".tl-dur") && d.querySelector(".tl-row > summary").dataset.tip.includes(" s"), `all ${lanes.length} timeline lanes are one height (${lanes[0]}px); exact times are in tooltips`);
+    // 2) sources as a list with what each found
+    const srcs = w.eval("plan.sources");
+    log(d.querySelectorAll("#srcs li").length === srcs.length && srcs.every((s, k) => d.querySelectorAll("#srcs li")[k].textContent === s.name + s.detail), "Sources list says what each found, read from the plan's sources (" + [...d.querySelectorAll("#srcs li")].map((li) => li.textContent).join(", ") + ")");
+    // 7) topic detail with links, prerequisites, unlocks and notes
+    w.openPane(4); await wait(40);
+    const chips = (h) => [...[...d.querySelectorAll("#pane section")].find((s) => s.querySelector("h4")?.textContent === h).querySelectorAll("[data-go]")].map((b) => b.textContent).join();
+    log(d.querySelectorAll("#pane .link").length === 3 && chips("Prerequisites") === "Water Chemistry,Plant Nutrition" && chips("Unlocks") === "Nutrient Film Technique" && d.querySelector("#pane textarea"), "topic detail has links, Prerequisites, Unlocks and notes");
+    const links = [...d.querySelectorAll("#pane a.link")], urls = w.eval("plan.nodes[4].resources.map((r) => r.url)");
+    log(links.length === 3 && links.every((a) => a.getAttribute("href") === urls[+a.dataset.key.split(":")[1]] && a.target === "_blank" && a.rel === "noopener"), "links are real: each opens its resource's URL in a new tab with rel=noopener (" + links.map((a) => a.getAttribute("href")).join(" ") + ")");
+    const ta = d.querySelector("#pane textarea"), first = ta.value; ta.value = "Try 2 ml per litre"; ta.dispatchEvent(new w.Event("input", { bubbles: true }));
+    d.querySelector('#pane input[data-res="1"]').click(); await wait(30);
+    log(first === "Buy a pH meter before starting this one." && d.querySelector("#pane textarea").value === "Try 2 ml per litre" && w.eval("plan.nodes[4].notes") === "Try 2 ml per litre", "notes show the plan's notes, write to plan.nodes[i].notes, and survive a re-render");
+    // 13) selected node uses the selection color in every state
+    log(w.getComputedStyle(d.querySelector(".node.sel .box")).stroke === w.getComputedStyle(d.documentElement).getPropertyValue("--select").trim().replace(/^#F5F5F5$/i, "rgb(245, 245, 245)"), "selected node is white in Dark");
+    // 12) chat sends and replies
+    d.getElementById("composer").value = "Hello there"; d.getElementById("composerForm").requestSubmit(); await wait(20);
+    const msgs1 = [...d.querySelectorAll("#chat .msg")].map((m) => m.textContent);
+    await wait(900);
+    log(msgs1.some((t) => /Hello there/.test(t)) && /Test reply: I got .Hello there./.test(d.getElementById("chat").textContent) && d.getElementById("composer").value === "", "chat sends your message and a test reply comes back");
+    // 3) examples, download and upload
+    d.getElementById("examplesBtn").click(); await wait(20);
+    d.querySelector('[data-example="Hydroponics"]').click(); await wait(40);
+    log(d.querySelector("#sub h2").textContent === "Hydroponics" && /Opened the Hydroponics example/.test(toastText()), "Examples opens a saved example");
+    const got = catchDownload(w);
+    w.eval("plan.nodes[3].known = true; refresh()"); d.getElementById("downloadBtn").click(); await wait(30);
+    const text = await got.blob.text(), saved = JSON.parse(text);
+    log(got.name === "mapper-hydroponics.json" && saved.format_version === 1 && saved.nodes.length === 8 && saved.nodes[3].known === true && /Downloaded mapper-hydroponics.json/.test(toastText()), "Download saves the plan and its progress as JSON");
+    w.eval("setState('map')"); await wait(30);
+    await put(w, text, "mapper-hydroponics.json");
+    log(w.eval("plan.nodes[3].known") === true && d.querySelector("#sub h2").textContent === "Hydroponics" && /Uploaded mapper-hydroponics.json: 8 topics/.test(toastText()), "Upload reads a downloaded map back, progress included [" + [w.eval("plan.nodes[3].known"), d.querySelector("#sub h2").textContent, toastText()].join(" | ") + "]");
+    await put(w, "not json", "notes.txt");
+    log(/isn't a Mapper map/.test(toastText()), "Upload explains a file that isn't a map");
+    // 10) filters work and match the Settings layout
+    w.eval("setState('map')"); await wait(30);
+    d.getElementById("filtersBtn").click(); await wait(20);
+    d.querySelector('[data-f="not_started"]').click(); await wait(30);
+    log(d.querySelectorAll(".node.dim").length === 4 && /Showing 4 of 8/.test(d.getElementById("filtersDrop").textContent) && !d.getElementById("filterCount").hidden && d.querySelectorAll("#filtersDrop .sgroup.inset").length === 3, "Filters dim topics, count what shows, and use the Settings layout");
+    d.getElementById("clearFilters").click(); await wait(20);
+    log(!d.querySelector(".node.dim") && d.getElementById("filterCount").hidden, "Show everything clears the filters");
+    key(w, "Escape"); await wait(20);
+    // Settings: scope preset, custom, testing locks, per-agent models
+    d.getElementById("settingsBtn").click(); await wait(20);
+    d.querySelector('#settingsGrid button[data-k="scope"][data-val="18"]').click(); await wait(20);
+    log(w.eval("[VAL.topics, VAL.youtube_searches, VAL.tavily_credits].join()") === "18,18,36" && d.querySelector('button[data-k="scope"][data-val="18"]').classList.contains("on"), "Scope Standard 18 sets topics 18, YouTube 18, Tavily 36");
+    d.querySelector('#n-topics [data-d="1"]').click(); await wait(20);
+    log(!d.querySelector('button[data-k="scope"].on') && /Custom/.test(d.getElementById("h-scope").textContent), "changing topics by hand makes the scope Custom");
+    d.querySelector('.switch[data-k="testing"]').click(); await wait(20);
+    log(d.querySelector('#n-tavily_credits [data-d="1"]').disabled && /Set by Testing mode/.test(d.getElementById("h-tavily_credits").textContent) && !d.querySelector('#n-mit_learn_calls [data-d="1"]').disabled, "Testing mode locks only the values it sets");
+    d.querySelector('.switch[data-k="testing"]').click(); await wait(20);
+    log(d.querySelectorAll('#settingsGrid button[data-k$="_model"][data-val="flash-lite"]').length === 4, "each agent can use Flash or Flash-Lite");
+    d.getElementById("resetSettings").click(); key(w, "Escape"); await wait(20);
+    // 5) the logo is a small tree with dots flowing down
+    log(d.querySelectorAll("#logoGraph .node-dot").length === 6 && d.querySelectorAll("#logoGraph .flow").length === 6, "the logo is a 6-topic tree with 6 dots flowing down");
+    log(w.__errs.length === 0, "v17 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("build 2", async () => { let w = await load("s=build"); await wait(300); const d = w.document;
+    const ag = (k) => letter(d.querySelector(`#activity g.ag[data-agent="${k}"]`));
+    log([ag("Lead"), ag("Researcher 1"), ag("Researcher 2"), ag("Researcher 3"), ag("Judge")].join("") === "wrrrn" && /12 s/.test(d.querySelector('[data-open="g:run2"] .tl-sec').textContent), "at 12 s: the lead waits on research_topics, the three researchers run, the judge not yet (matches the timeline)");
+    d.getElementById("settingsBtn").click(); await wait(20);
+    log(d.querySelector('#n-tavily_credits [data-d="1"]').disabled && !d.querySelector('#settingsGrid button[data-k="theme"]').disabled && /Locked while a map builds/.test(d.querySelector('[data-group="Sources"] p').textContent), "while building, every group but Appearance is locked");
+    key(w, "Escape"); await wait(20);
+    w.openPane(3); await wait(30);
+    log(w.getComputedStyle(d.querySelector(".node.sel .box")).stroke === "rgb(245, 245, 245)" && /dash/.test(w.getComputedStyle(d.querySelector(".node.sel .box")).animationName), "a selected topic still researching is white too (Dark)"); });
+  // ---- v18: fixes from the two reviews ----
+  await part("v18", async () => {
+    let w = await load("s=start"); await wait(300); let d = w.document;
+    log(d.getElementById("filtersBtn").disabled && d.getElementById("downloadBtn").disabled && !d.getElementById("uploadBtn").disabled, "Start: no Filters or Download before a map exists; Upload works");
+    log(w.eval("VAL.glass") === 60, "the Glass default is read from the CSS (60)");
+    log(/No map yet/.test(d.getElementById("srcs").textContent) && /nothing searched/.test(d.getElementById("srcs").textContent), "Start: sources say there is no map yet, nothing searched");
+    // theme parity: both themes define the same custom properties
+    const rulesOf = (sh) => { try { return [...sh.cssRules]; } catch { return []; } };   // skips the cross-origin font sheet
+    const keysOf = (sel) => { for (const sh of d.styleSheets) for (const r of rulesOf(sh)) if (r.selectorText === sel) return [...r.style].filter((k) => k.startsWith("--")).sort().join(); return ""; };
+    const on = keysOf(':root, [data-theme="onyx"]'), pe = keysOf('[data-theme="pearl"]');
+    log(on && on === pe && /--dots-hot/.test(on), `Dark and Light define the same ${on.split(",").length} color keys, including --dots-hot`);
+
+    w = await load("s=build"); await wait(300); d = w.document;
+    log(d.getElementById("uploadBtn").disabled && d.getElementById("downloadBtn").disabled && !d.getElementById("filtersBtn").disabled, "Building: no Upload or Download");
+    const r = w.eval("plan.nodes.findIndex((_, i) => research(i) === 'researching')"); w.openPane(r); await wait(30);
+    log(d.getElementById("knownBtn").disabled && d.getElementById("quizBtn").disabled && [...d.querySelectorAll("#pane .hide, #pane input[type=checkbox]")].every((b) => b.disabled) && /Researching/.test(d.querySelector("#pane .pill").textContent), "a topic being researched says so and its actions wait");
+    d.getElementById("settingsBtn").click(); await wait(20);
+    log(/only Appearance can change/.test(d.getElementById("settingsNote").textContent), "Building: the Settings note says only Appearance can change");
+    key(w, "Escape"); d.getElementById("filtersBtn").click(); await wait(20);
+    log(d.querySelector('[data-f="researching"]') && d.querySelector('[data-f="flagged"]'), "Building: Researching and Flagged filters appear");
+    key(w, "Escape"); d.getElementById("settingsBtn").click(); await wait(20);
+    w.eval("VAL.tavily_credits = 30; VAL.glass = 30"); d.getElementById("resetSettings").click(); await wait(20);
+    log(w.eval("VAL.tavily_credits") === 30 && w.eval("VAL.glass") === 60, "Building: Reset changes only what can change (Glass back to 60, Tavily kept)");
+    key(w, "Escape"); w.eval("closePane()");
+    await wait(w.eval("BUILD_NOW.length * STEP_MS") + 300);
+    log(w.eval("state") === "map" && /map is ready/.test(d.getElementById("toast").textContent) && !d.getElementById("downloadBtn").disabled, "the Building demo ends as the finished map");
+
+    w = await load("s=map"); await wait(300); d = w.document;
+    // dropdowns: from the keyboard focus moves in; from the mouse it doesn't
+    d.getElementById("settingsBtn").click(); await wait(20);
+    log(d.getElementById("settingsDrop").contains(d.activeElement), "Settings opened from the keyboard moves focus into it");
+    key(w, "Escape"); await wait(20);
+    log(d.activeElement === d.getElementById("settingsBtn"), "closing Settings gives focus back to its button");
+    d.getElementById("filtersBtn").dispatchEvent(new w.MouseEvent("click", { bubbles: true, detail: 1 })); await wait(20);
+    log(d.getElementById("filtersDrop").classList.contains("open") && !d.getElementById("filtersDrop").contains(d.activeElement), "Filters opened with the mouse leaves focus alone");
+    log(["youtube.com", "wikipedia.org", "instructables.com"].every((n) => d.querySelector(`[data-f="${n}"]`)), "filter sources come from the plan's sources");
+    log(!d.querySelector('[data-f="researching"], [data-f="flagged"]'), "Map: no Researching or Flagged filter (they exist only during a build)");
+    const bw = d.getElementById("filtersBtn").offsetWidth; d.querySelector('[data-f="completed"]').click(); await wait(20);
+    log(d.getElementById("filtersBtn").offsetWidth === bw && d.getElementById("filterCount").textContent === "1" && w.getComputedStyle(d.getElementById("filterCount")).position === "absolute", "the filter count is a corner badge; the button keeps its width");
+    d.querySelector('[data-f="not_started"]').click(); await wait(20); d.querySelector('[data-f="in_progress"]').click(); await wait(20);
+    key(w, "Escape"); d.querySelector('#seg button[data-view="table"]').click(); await wait(30);
+    log(d.querySelector("table.topics td.empty") && !d.querySelector("tr[data-i]"), "the table says when no topics match");
+    d.querySelector("[data-clear]").click(); await wait(30);
+    log(d.querySelectorAll("tr[data-i]").length === 8 && d.getElementById("filterCount").hidden, "Show everything in the empty table clears the filters");
+    // the whole table row shows keyboard focus
+    d.querySelector('tr[data-i="2"] .tname').focus(); await wait(20);
+    log(w.getComputedStyle(d.querySelector('tr[data-i="2"]')).outlineStyle === "solid", "a focused table row is outlined as a whole");
+    d.querySelector('#seg button[data-view="graph"]').click(); await wait(30);
+    // node focus ring follows the rounded box
+    d.querySelector('.node[data-i="4"]').focus(); await wait(20);
+    log(w.getComputedStyle(d.querySelector('.node[data-i="4"] .ring')).stroke !== "none" && w.getComputedStyle(d.querySelector('.node[data-i="4"]')).outlineStyle === "none", "a focused node shows a rounded ring, not a square outline");
+    // Settings: Scope is locked by Testing; Reset leaves Testing first; Done closes
+    d.getElementById("settingsBtn").click(); await wait(20);
+    d.querySelector('.switch[data-k="testing"]').click(); await wait(20);
+    log([...d.querySelectorAll('#settingsGrid button[data-k="scope"]')].every((b) => b.disabled) && /Set by Testing mode/.test(d.getElementById("h-scope").textContent), "Testing mode locks Scope too");
+    d.getElementById("resetSettings").click(); await wait(20);
+    log(!w.eval("VAL.testing") && w.eval("VAL.tavily_credits") === 24 && d.getElementById("testBadge").hidden, "Reset during Testing mode leaves it and restores the defaults");
+    d.getElementById("doneSettings").click(); await wait(20);
+    log(!d.getElementById("settingsDrop").classList.contains("open"), "Done closes Settings");
+    // nudge: opening a topic near the right edge shifts the map; closing puts it back
+    const right = w.eval("pos.map((p, i) => [p[0], i]).sort((a, b) => b[0] - a[0])[0][1]"), z0 = w.eval("zoom.x");
+    w.openPane(right); await wait(30); const z1 = w.eval("zoom.x"); w.eval("closePane()"); await wait(30);
+    log(z1 !== z0 && Math.abs(w.eval("zoom.x") - z0) < 0.01, `the map shifts for the pane and back after it closes (${z0.toFixed(0)} -> ${z1.toFixed(0)} -> ${w.eval("zoom.x").toFixed(0)})`);
+    log(d.activeElement?.dataset.key === "node:" + right, "closing a topic gives focus back to its node");
+    // focus and caret survive a re-render
+    w.openPane(2); await wait(30); const ta = d.querySelector("#pane textarea"); ta.focus(); ta.value = "Check the EC"; ta.dispatchEvent(new w.Event("input", { bubbles: true })); ta.setSelectionRange(5, 5);
+    w.eval("refresh()"); await wait(20);
+    log(d.activeElement?.id === "notes-2" && d.activeElement.selectionStart === 5, "the notes keep focus and caret through a re-render");
+    w.openPane(4); await wait(30);
+    d.querySelector('#pane input[data-res="2"]').focus(); d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
+    log(d.activeElement?.dataset.key === "res:2", "a checked video keeps focus after the re-render");
+    // a drag defers re-renders until it ends
+    w.eval("closePane()"); await wait(20);
+    const node = d.querySelector('.node[data-i="3"]'), nb = node.getBoundingClientRect();
+    node.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, clientX: nb.left + 20, clientY: nb.top + 20, pointerId: 7, button: 0, isPrimary: true }));
+    w.eval("refresh()");
+    log(node.isConnected && w.eval("refreshWaiting") === true, "a refresh during a drag waits");
+    node.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, clientX: nb.left + 20, clientY: nb.top + 20, pointerId: 7, isPrimary: true })); await wait(20);
+    log(w.eval("refreshWaiting") === false && w.eval("dragging") === 0, "the waiting refresh runs when the drag ends");
+    // tooltips: hidden on scroll
+    key(w, "Tab"); d.querySelector('#activity g.ag[data-agent="Judge"]').focus(); await wait(30);
+    const shown = d.getElementById("tip").classList.contains("show"); d.getElementById("activity").dispatchEvent(new w.Event("scroll")); await wait(20);
+    log(shown && !d.getElementById("tip").classList.contains("show"), "a tooltip hides when anything scrolls");
+    // roving focus in the timeline moves the Tab stop
+    const g = d.querySelector('#activity details[data-open="g:run2"]'), s0 = g.querySelector(".tl-row > summary"); s0.focus();
+    s0.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); await wait(20);
+    const sums = g.querySelectorAll(".tl-row > summary");
+    log(sums[0].tabIndex === -1 && sums[1].tabIndex === 0 && g.querySelectorAll('.tl-row > summary[tabindex="0"]').length === 1, "Down moves the group's single Tab stop with it");
+    log([...d.querySelectorAll("#activity .lane > i")].every((b) => b.getBoundingClientRect().width >= 2.9), "every timeline bar is at least the bar width");
+    // chat: Apply stays applied; a pending reply never lands in a new state
+    d.querySelector('#chat [data-act="applied"]').click(); await wait(20);
+    log(!d.getElementById("chatInd").classList.contains("new") && /Applied/.test(d.getElementById("chat").textContent), "Apply confirms and clears the Chat rail's dot");
+    d.getElementById("composer").value = "One more"; d.getElementById("composerForm").requestSubmit(); await wait(w.eval("REPLY_MS") + 100);
+    log(/Applied/.test(d.getElementById("chat").textContent) && !d.querySelector("#chat [data-act]") && /Test reply/.test(d.getElementById("chat").textContent), "the change card stays applied after more messages");
+    d.getElementById("composer").value = "Quick"; d.getElementById("composerForm").requestSubmit(); w.eval("setState('map')"); await wait(w.eval("REPLY_MS") + 100);
+    log(!/Thinking|Quick/.test(d.getElementById("chat").textContent), "a reply pending when the state changes is dropped");
+    log(d.querySelector('#chat [data-act="applied"]'), "a new state brings a fresh change card");
+    // upload: a file that isn't a plan is refused and nothing changes
+    const before = d.querySelector("#sub h2").textContent;
+    await put(w, JSON.stringify({ app: "Mapper", version: 1, title: "Other", topics: [{ name: "Wrong" }] }), "other.json");
+    const old = /isn't a Mapper map/.test(d.getElementById("toast").textContent);
+    await put(w, JSON.stringify({ format_version: 1, name: "Empty", nodes: [] }), "empty.json");
+    log(old && /isn't a Mapper map/.test(d.getElementById("toast").textContent) && d.querySelector("#sub h2").textContent === before && w.eval("plan.nodes.length") === 8, "a file that isn't a plan (the old map format, or no topics) is refused and nothing changes");
+    log(w.__errs.length === 0, "v18 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  // ---- v19: moving dashes, waiting lead, timeline follows the build, table matches the graph, selection outline ----
+  await part("v19", async () => {
+    let w = await load("s=build"); await wait(300); let d = w.document;
+    const A = d.getElementById("activity"), agc = (k) => letter(A.querySelector(`g.ag[data-agent="${k}"]`)), ed = (k) => [...A.querySelector(`path[data-wire="${k}"]`).classList].find((c) => c.startsWith("edge-"));
+    // the dash keyframe moves by a length, so it interpolates (a unitless calc jumped in one step and looked still)
+    const box = d.querySelector(".node.researching .box"), an = box.getAnimations()[0]; an.currentTime = 500;
+    log(an.animationName === "dash" && Math.abs(parseFloat(w.getComputedStyle(box).strokeDashoffset) + 8) < 0.01, "moving dashes interpolate: halfway through a loop the offset is -8px (" + w.getComputedStyle(box).strokeDashoffset + ")");
+    w.eval("syncLoops()");
+    const loops = d.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity);
+    log(loops.length > 5 && loops.every((a) => a.startTime === 0), `every looping animation (${loops.length}) runs on the page's clock, so a re-render never restarts it`);
+    log(agc("Lead") === "w" && /Now: waiting for research_topics\./.test(A.querySelector('g.ag[data-agent="Lead"]').dataset.tip) && w.getComputedStyle(A.querySelector('g.ag[data-agent="Lead"] .box')).strokeDasharray === "none", "while research_topics runs, the lead waits: solid outline, no moving dashes");
+    const open = (k) => A.querySelector(`details.tl-group[data-open="g:run${k}"]`).open;
+    log(!open(0) && !open(1) && open(2), `Building: the finished chats start collapsed, the build open (chat turns ${open(0)}, ${open(1)}; build ${open(2)})`);
+    const inView = () => { const bars = A.querySelectorAll("#timelineBody .lane > i.run"), r = bars[bars.length - 1].closest("details").getBoundingClientRect(), b = A.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; };
+    log(inView(), "Building: the newest running row of the timeline is in view");
+    d.querySelector('#seg button[data-view="table"]').click(); await wait(30);
+    const line = d.querySelector('tbody.researching line.box');
+    log(line && w.getComputedStyle(line).animationName === "dash" && w.getComputedStyle(line).stroke === w.getComputedStyle(d.querySelector(".pill.researching")).color, "Table: a topic being researched shows moving dashes in the research color");
+    w.eval("buildTo(82); refresh(); renderActivity()"); await wait(30);
+    log(agc("Lead") === "r" && ed("loop") === "edge-r" && ed("mapper-lead") === "edge-d" && d.querySelector('tbody.flagged tr[data-i="4"]'), "redo 1 (82 s): the lead rewrites the focus, the loop moves, the mapper line is solid, the topic is flagged");
+    log(d.querySelector('tbody.flagged line.box') && w.getComputedStyle(d.querySelector('tbody.flagged line.box')).animationName === "none", "a redo: the lead runs again; the flagged topic's line is still dashes");
+    log(inView(), "the timeline follows the build to the redo");
+    A.scrollTop = 0; w.eval("buildTo(90); refresh(); renderActivity()"); await wait(30);
+    log(A.scrollTop === 0 && agc("Lead") === "w", "after you scroll the Activity panel yourself it stops following; the lead waits on the redo's research_topics");
+
+    w = await load("s=map&view=table&open=0"); await wait(300); d = w.document;
+    const same = [...d.querySelectorAll("tr[data-i]")].every((r) => { const i = r.dataset.i;
+      return [...r.querySelectorAll(".tk")].map((t) => t.classList.contains("on")).join() === w.eval(`(() => { const g = document.createElement("div"); g.innerHTML = "<svg>" + nodeSvg(${i}, trackTok()) + "</svg>"; return [...g.querySelectorAll(".tk")].map((t) => t.classList.contains("on")).join(); })()`); });
+    log(same && d.querySelectorAll("table.topics th").length === 3, "Table: every row's track matches its node's, bar for bar (Topic, Progress, Status)");
+    log(d.querySelector('tr[data-i="4"] .trackcell svg + .meta').textContent === "67%", "Table: the quiz score follows the track, as in the node");
+    const tb = d.querySelector("tbody.sel");
+    log(tb && tb.querySelector('tr[data-i="0"]') && tb.querySelector("tr.expand") && w.getComputedStyle(tb).outlineStyle === "solid" && w.getComputedStyle(tb).outlineColor === "rgb(245, 245, 245)", "Dark: the open topic, its row and its details, is outlined in white like a selected node");
+    const done = [...d.querySelectorAll("tbody.st-completed:not(.sel) td")][0];
+    log(done && w.getComputedStyle(done).backgroundColor !== w.getComputedStyle(d.querySelector("tbody.st-not_started td")).backgroundColor, "Table: completed rows are tinted like completed nodes");
+    const A2 = d.getElementById("activity"), you = () => letter(A2.querySelector('g.ag[data-agent="You"]')), open2 = (k) => A2.querySelector(`details.tl-group[data-open="g:run${k}"]`).open;
+    log(you() === "r" && open2(3) && !open2(0) && !open2(1), "Map: it is your turn while nothing runs; the latest chat is open, the earlier ones collapsed");
+    // the completed count always shows, even on a narrow map
+    f.style.width = "400px"; await wait(200);
+    const ot = d.getElementById("overallText");
+    log(d.getElementById("centerCol").clientWidth <= 520 && w.getComputedStyle(ot).display !== "none" && ot.getBoundingClientRect().width > 0 && /of 8/.test(ot.textContent) && d.querySelector("#centerCol .colhead").scrollWidth <= d.querySelector("#centerCol .colhead").clientWidth, `the completed count stays on a narrow map (${d.getElementById("centerCol").clientWidth}px)`);
+    f.style.width = "1360px"; await wait(100);
+    log(w.__errs.length === 0, "v19 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("light outline", async () => { let w = await load("s=map&theme=pearl&view=table&open=3"); await wait(300);
+    log(w.getComputedStyle(w.document.querySelector("tbody.sel")).outlineColor === "rgb(23, 23, 23)", "Light: the open topic is outlined in the selection color (near black)"); });
+  // ---- v20: primary buttons without the top highlight, progress-colored links, in-progress fill ----
+  await part("v20", async () => {
+    let w = await load("s=map&theme=pearl"); await wait(300); let d = w.document;
+    const cs = (el, p) => w.getComputedStyle(el).getPropertyValue(p), insetOf = (el) => (cs(el, "box-shadow").match(/(rgba?\([^)]*\))[^,]*inset/) || [])[1];
+    log(insetOf(d.getElementById("send")) === "rgba(0, 0, 0, 0)" && insetOf(d.querySelector('#chat [data-act="applied"]')) === "rgba(0, 0, 0, 0)" && insetOf(d.getElementById("uploadBtn")) !== "rgba(0, 0, 0, 0)", "Light: Send and Apply have no white top line; everyday buttons keep their highlight");
+    const color = (v) => { const e = d.createElement("i"); e.style.color = `var(${v})`; d.body.append(e); const c = cs(e, "color"); e.remove(); return c; };
+    const edges = [...d.querySelectorAll("path.edge")], state = (i) => w.eval(`stateClass(shownState(${i}))`);
+    log(edges.every((e) => e.classList.contains(state(e.dataset.a))), "every link carries its prerequisite's progress class");
+    const lit = (c, v) => edges.filter((e) => e.classList.contains(c)).every((e) => cs(e, "stroke") === color(v) && e.getAttribute("marker-end") === `url(#arr-${c})`) && cs(d.querySelector(`#arr-${c} .arrowhead`), "stroke") === color(v);
+    log(lit("st-completed", "--done") && lit("st-in_progress", "--prog") && edges.filter((e) => e.classList.contains("st-not_started")).every((e) => cs(e, "stroke") === color("--wire") && e.getAttribute("marker-end") === "url(#arr)"), "links out of completed topics are green, out of in-progress ones the in-progress color, arrowheads too; the rest stay gray");
+    const order = edges.map((e) => ["st-in_progress", "st-completed"].indexOf([...e.classList].find((c) => c.startsWith("st-")) || ""));
+    log(order.every((v, k) => !k || v >= order[k - 1]), "colored links are drawn over the gray ones");
+    const fillOf = (sel) => cs(d.querySelector(sel), "fill");
+    log(fillOf('.node.st-in_progress .box') !== fillOf('.node.st-not_started .box') && /color\(srgb|rgba/.test(fillOf('.node.st-in_progress .box')) && cs(d.querySelector('.node.st-in_progress .box'), "stroke") === color("--prog"), "in-progress nodes have a light fill and the in-progress outline, like completed nodes in green (" + fillOf('.node.st-in_progress .box') + ")");
+    // a topic that starts moving turns its links: Plant Nutrition, with its article unchecked, then checked again
+    const out2 = () => [...d.querySelectorAll('path.edge[data-a="2"]')];
+    w.openPane(2); await wait(30); d.querySelector('#pane input[data-res="0"]').click(); await wait(30);
+    const gray = out2().length > 0 && out2().every((e) => e.classList.contains("st-not_started") && cs(e, "stroke") === color("--wire"));
+    d.querySelector('#pane input[data-res="0"]').click(); await wait(30);
+    log(gray && out2().every((e) => e.classList.contains("st-in_progress") && cs(e, "stroke") === color("--prog")), "checking a resource turns that topic's links to the in-progress color");
+    w.eval("closePane()"); d.querySelector('#seg button[data-view="table"]').click(); await wait(30);
+    const bg = (sel) => cs(d.querySelector(sel + " td"), "background-color");
+    log(Math.abs(alpha(bg("tbody.st-in_progress")) - 0.52) < 0.02 && Math.abs(alpha(bg("tbody.st-completed")) - 0.52) < 0.02 && bg("tbody.st-in_progress") !== bg("tbody.st-completed"), "Table: in-progress rows are tinted like their nodes, at the panes' tier 1 (" + bg("tbody.st-in_progress") + ")");
+    log(w.__errs.length === 0, "v20 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  // ---- v21: the Start view's order and intro, and a tooltip on every control ----
+  await part("v21", async () => {
+    let w = await load("s=start"); await wait(300); let d = w.document;
+    const st = d.querySelector(".start"), kids = [...st.children].map((e) => e.tagName + (e.className ? "." + e.className : ""));
+    log(kids.join() === "H2,P,DIV.card,DIV.paths" && /three steps/.test(st.querySelector(":scope > .card h4").textContent), "Start: the three steps sit above the paths");
+    log(["path below", "the mapper", "Examples", "Upload"].every((t) => st.querySelector("p").textContent.includes(t)), "Start: one line names every way to begin (a path, the chat, Examples, Upload)");
+    const untipped = () => [...d.querySelectorAll("button, [role=button], input[type=checkbox], input[type=range], a.link")].filter((b) => !b.closest("[data-tip]") && !b.matches(".opt")).map((b) => b.id || b.className || b.tagName);
+    w.eval("renderExamples()");
+    log(untipped().length === 0, "Start: every control has a tooltip (" + untipped().join() + ")");
+    log(d.getElementById("downloadBtn").dataset.tip === "Available once there is a map" && d.getElementById("filtersBtn").dataset.tip === "Filters work once there is a map" && /Open a map you downloaded/.test(d.getElementById("uploadBtn").dataset.tip), "a disabled toolbar button's tooltip says why it is off");
+    w = await load("s=build"); await wait(300); d = w.document; w.openPane(w.eval("plan.nodes.findIndex((_, i) => research(i) === 'researching')")); await wait(30); w.eval("renderExamples(); renderFilters()");
+    log(untipped().length === 0 && /Available when the build finishes/.test(d.getElementById("uploadBtn").dataset.tip) && /paused/.test(d.getElementById("send").dataset.tip), "Building: every control has a tooltip; Upload and Send say why they are off");
+    w = await load("s=map"); await wait(300); d = w.document; w.openPane(4); await wait(30); w.eval("renderExamples(); renderFilters()");
+    log(untipped().length === 0 && d.getElementById("downloadBtn").dataset.tip === "Save this map and your progress as a file", "Map: every control has a tooltip, with the topic pane open (" + untipped().join() + ")");
+    log(/In progress\. Left: 1 video$/.test(d.querySelector('.node[data-i="4"]').dataset.tip) && d.querySelector('[data-tip="Lower by 2"][data-k="tavily_credits"]') && /12 topics, 24 Tavily credits, 12 YouTube searches/.test(d.querySelector('#settingsGrid button[data-k="scope"][data-val="12"]').dataset.tip), "tooltips carry what the label doesn't: a topic's progress, a stepper's step, what a scope sets");
+    d.querySelector('[data-f="completed"]').click(); await wait(20);
+    log(d.querySelector('[data-f="completed"]').dataset.tip === "Show topics that are completed", "a filter chip's tooltip follows its state (Hide, then Show)");
+    // the tooltip is a popover, so it shows above the quiz; Escape hides it and keeps the quiz open
+    d.getElementById("quizBtn").click(); await wait(30);
+    await hover(w, d.getElementById("qf"));
+    const tip = d.getElementById("tip");
+    log(tip.classList.contains("show") && tip.matches(":popover-open") && tip.textContent === "Answer every question first", "inside the quiz, a tooltip shows in the top layer, above the dialog");
+    key(w, "Escape"); await wait(20);
+    log(!tip.classList.contains("show") && d.querySelector("dialog.modal[open]"), "Escape hides the tooltip first and keeps the quiz open");
+    key(w, "Escape"); await wait(20);
+    // a press hides a tooltip, and none starts during a drag
+    await hover(w, d.getElementById("reset"));
+    const shown = tip.classList.contains("show"); d.getElementById("reset").dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true }));
+    log(shown && !tip.classList.contains("show"), "pressing hides a tooltip");
+    w.eval("dragging = 1"); d.querySelector('.node[data-i="3"]').dispatchEvent(new w.MouseEvent("mouseover", { bubbles: true })); await wait(w.eval('ms("--tip-delay")') + 50);
+    log(!tip.classList.contains("show"), "no tooltip starts while something is being dragged"); w.eval("dragging = 0");
+    // keyboard: a menu opened with Enter takes focus without a tooltip, so one Escape closes it; Tab shows tooltips
+    w.eval("closePane()"); await wait(20); d.getElementById("settingsBtn").focus(); key(w, "Enter"); d.getElementById("settingsBtn").click(); await wait(30);
+    const inMenu = d.getElementById("settingsDrop").contains(d.activeElement) && !tip.classList.contains("show"); key(w, "Escape"); await wait(20);
+    log(inMenu && !d.getElementById("settingsDrop").classList.contains("open") && d.activeElement === d.getElementById("settingsBtn"), "a menu opened from the keyboard: focus moves in with no tooltip, one Escape closes it");
+    key(w, "Tab"); d.getElementById("examplesBtn").focus(); await wait(20);
+    log(tip.classList.contains("show") && tip.textContent === "Open a saved example map", "Tab to a button shows its tooltip at once");
+    log(w.__errs.length === 0, "v21 checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("light selection", async () => { let w = await load("s=map&theme=pearl&open=4"); await wait(300);
+    log(w.getComputedStyle(w.document.querySelector(".node.sel .box")).stroke === "rgb(23, 23, 23)", "a selected in-progress topic is the selection color in Light (near black)"); });
+  await part("step 11", async () => { let w = await load("s=map&theme=onyx&drop=settings"); await wait(300); const d = w.document;
+    const label = (k) => d.getElementById("row-" + k)?.querySelector(".lab")?.firstChild?.textContent.trim();
+    log(label("hugging_face_calls") === "Hugging Face calls" && d.getElementById("n-hugging_face_calls").closest(".sgroup").querySelector("h5").textContent === "Sources", "step 11: a Hugging Face calls row under Sources");
+    log(!d.getElementById("row-tavily_monthly_warn") && !/Warn at Tavily/.test(d.getElementById("settingsGrid").textContent), "step 11: no Tavily warning row");
+    log(label("tool_s") === "Each search", "step 11: tool_s is named Each search");
+    d.querySelector('#settingsGrid button[data-k="scope"][data-val="24"]').click(); await wait(20);
+    log(w.eval("[VAL.topics, VAL.arxiv_calls, VAL.hugging_face_calls, VAL.tavily_credits].join()") === "24,24,24,48", "step 11: Scope Overview 24 sets Hugging Face like arXiv");
+    log(w.eval("Object.keys(VAL).filter((k) => !['theme', 'glass', 'fx', 'scope'].includes(k)).sort().join()") === "arxiv_calls,build_s,hugging_face_calls,judge_model,judge_s,lead_model,lead_s,mapper_model,mapper_s,mapper_search_s,mit_learn_calls,outline_searches,question_rounds,questions,redo_rounds,researcher_model,researcher_s,researchers,resources,retries,tavily_credits,testing,tool_s,topics,youtube_daily_stop,youtube_searches", "step 11: the menu's keys are config.py's SETTINGS");
+    log(w.__errs.length === 0, "step 11 checks: no script errors (" + w.__errs.join(" | ") + ")"); });
+  // ---- step 12: the app's own data. Progress lives on the plan (plan.py's format); the Activity reads the server's rows and GET /quota ----
+  await part("plan progress", async () => {
+    const w = await load("s=map"); await wait(300); const d = w.document;
+    const st = () => [...d.querySelectorAll(".node")].sort((a, b) => a.dataset.i - b.dataset.i).map((g) => ([...g.classList].find((c) => c.startsWith("st-")) || "-").slice(3)).join();
+    const res = (i, k, field) => w.eval(`plan.nodes[${i}].resources[${k}].${field}`), status = (i) => st().split(",")[i];
+    log(d.querySelector("#sub h2").textContent === "Hydroponics" && d.querySelector("#sub p").textContent === "Standard scope, 8 topics in 5 levels. Someone new to hydroponics who wants to grow food at home and maybe sell a little.", "the subtitle is built from the plan: name, scope, topic count, levels and learner (" + d.querySelector("#sub p").textContent + ")");
+    log(st() === "completed,completed,in_progress,not_started,in_progress,not_started,not_started,not_started", "statuses follow plan.py's status(): known topics are completed; a read article or a taken quiz is in progress (" + st() + ")");
+    // resource checkboxes write the plan
+    w.openPane(4); await wait(30);
+    d.querySelector('#pane input[data-res="1"]').click(); await wait(20); const on = res(4, 1, "done");
+    d.querySelector('#pane input[data-res="1"]').click(); await wait(20);
+    log(on === true && res(4, 1, "done") === false && d.querySelector('#pane input[data-res="0"]').checked === res(4, 0, "done"), "a resource's checkbox shows and writes plan.nodes[i].resources[k].done");
+    d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
+    log(res(4, 2, "done") === true && status(4) === "completed", "with its quiz taken, checking a topic's last video completes it");
+    d.querySelector('#pane input[data-res="2"]').click(); await wait(20); const back = status(4);
+    d.querySelector('#pane button[data-h="2"]').click(); await wait(20);
+    log(back === "in_progress" && res(4, 2, "hidden") === true && !d.querySelector('#pane input[data-res="2"]') && status(4) === "completed", "Hide writes resources[k].hidden; a hidden video stops counting, so the quiz-taken topic is completed");
+    d.getElementById("unhide").click(); await wait(20);
+    log(res(4, 2, "hidden") === false && d.querySelectorAll("#pane .item").length === 3 && !d.getElementById("unhide") && status(4) === "in_progress", "Show hidden puts every hidden resource back, and the video counts again");
+    w.openPane(2); await wait(30);
+    log(res(2, 0, "done") === true && status(2) === "in_progress", "an article starts a topic but never completes it (Plant Nutrition: its only resource read, no quiz)");
+    d.querySelector('#pane button[data-h="0"]').click(); await wait(20); const hid = status(2);
+    d.getElementById("unhide").click(); await wait(20);
+    log(hid === "not_started" && status(2) === "in_progress", "a hidden resource's check doesn't count: hiding the read article puts the topic back to not started");
+    w.openPane(3); await wait(30); d.getElementById("knownBtn").click(); await wait(20); const known = [w.eval("plan.nodes[3].known"), status(3)].join();
+    d.getElementById("knownBtn").click(); await wait(20);
+    log(known === "true,completed" && w.eval("plan.nodes[3].known") === false && status(3) === "not_started", "I know this writes plan.nodes[i].known; Undo clears it (" + known + ")");
+    // the quiz
+    w.openPane(2); await wait(30);
+    log(d.getElementById("quizBtn").disabled && d.getElementById("quizBtn").dataset.tip === "This topic has no quiz yet" && /No quiz yet/.test(d.querySelector("#pane .quizbox").textContent), "a topic without questions has its quiz button disabled");
+    w.eval("plan.nodes[4].best_score = null"); w.openPane(4); await wait(30);
+    d.getElementById("quizBtn").click(); await wait(30);
+    const q0 = w.eval("plan.nodes[4].questions[0]"), opts = [...d.querySelectorAll(".modal .opt")].map((o) => o.textContent);
+    const firstOk = d.querySelector(".modal .qtext").textContent === q0.question && opts.join("|") === q0.options.join("|") && /Question 1 of 3/.test(d.querySelector(".modal header").textContent);
+    d.querySelector(".modal .opt").click(); await wait(20);
+    const q1 = w.eval("plan.nodes[4].questions[1]"), opts1 = [...d.querySelectorAll(".modal .opt")].map((o) => o.textContent);
+    log(firstOk && d.querySelector(".modal .qtext").textContent === q1.question && opts1.join("|") === q1.options.join("|") && /Question 2 of 3/.test(d.querySelector(".modal header").textContent), "the quiz asks the topic's own questions in order, with their options (" + q0.question + " / " + q1.question + ")");
+    key(w, "Escape"); await wait(20);
+    const right = w.eval("plan.nodes[4].questions.map((q) => q.answer_index)"), wrong = w.eval("plan.nodes[4].questions.map((q) => (q.answer_index + 1) % q.options.length)");
+    await takeQuiz(w, (k) => (k < 2 ? right[k] : wrong[k]));
+    const first = w.eval("plan.nodes[4].best_score");
+    log(Math.abs(first - 2 / 3) < 1e-9 && /Best score 67%/.test(d.querySelector("#pane .quizbox").textContent) && /67%/.test(d.querySelector('.node[data-i="4"]').textContent), "Finish writes the score to best_score (2 of 3 right: 67%)");
+    await takeQuiz(w, (k) => right[k]); const best = w.eval("plan.nodes[4].best_score");
+    await takeQuiz(w, (k) => wrong[k]);
+    log(best === 1 && w.eval("plan.nodes[4].best_score") === 1 && /Best score 100%/.test(d.querySelector("#pane .quizbox").textContent), "best_score keeps the best: a perfect retake raises it, a worse one leaves it");
+    log(w.__errs.length === 0, "plan progress checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("filters, sources and quotas", async () => {
+    const w = await load("s=map"); await wait(300); const d = w.document;
+    const srcIds = w.eval("plan.sources.map((s) => s.source_id)"), names = w.eval("plan.sources.map((s) => s.name)");
+    w.openPane(4); await wait(30);
+    d.getElementById("filtersBtn").click(); await wait(20);
+    const chips = [...d.querySelectorAll("#filtersDrop [data-f]")];
+    log(chips.every((c) => FILTERS.includes(c.dataset.f)) && chips.map((c) => c.dataset.f).join() === ["not_started", "in_progress", "completed", "video", "article", "course", "paper", ...srcIds].join() && chips.slice(7).map((c) => c.textContent).join() === names.join(),
+      "Filters use config.FILTERS values: the three statuses, the four resource types, and the plan's sources by id, shown by name (" + chips.map((c) => c.dataset.f).join() + ")");
+    const items = () => [...d.querySelectorAll("#pane .item input")].map((x) => x.dataset.res).join(), left = () => d.querySelector("#pane .tstate").textContent;
+    d.querySelector('[data-f="article"]').click(); await wait(20);
+    log(items() === "2" && w.eval("plan.nodes[4].resources.length") === 3, "a resource-type filter hides those resources in a topic's details (Articles off: only the video)");
+    d.querySelector('[data-f="article"]').click(); d.querySelector('[data-f="video"]').click(); await wait(20);
+    log(items() === "0,1" && /videos are filtered out/.test(left()), "with Videos off, the topic's details say its videos are filtered out (" + left() + ")");
+    d.querySelector('[data-f="video"]').click(); d.querySelector('[data-f="youtube.com"]').click(); await wait(20);
+    log(items() === "0,1", "a source filter hides that source's resources (YouTube off: no video)");
+    log(/videos are filtered out/.test(left()), "with YouTube off, the topic's details also say its videos are filtered out (" + left() + ")");
+    d.getElementById("clearFilters").click(); key(w, "Escape"); await wait(20);
+    // sources and quotas
+    const lis = () => [...d.querySelectorAll("#srcs li")], srcs = w.eval("plan.sources"), DOT = { ok: "ok", nothing_found: "warn" };
+    log(lis().length === srcs.length && srcs.every((s, k) => lis()[k].textContent === s.name + s.detail && lis()[k].className === DOT[s.status] && lis()[k].querySelector(".dot").classList.contains(DOT[s.status])), "the sources list reads plan.sources: each source's name, detail and status dot");
+    w.eval('plan.sources[1].status = "failed"; plan.sources[1].detail = ""; renderActivity()');
+    log(lis()[1].textContent === "Wikipediafailed" && lis()[1].className === "warn", "a source with no detail says its status in words (failed)");
+    const qt = (k) => d.getElementById("quotaText" + k).textContent, qp = (k) => parseFloat(d.getElementById("quotaBar" + k).style.getPropertyValue("--p"));
+    log(qt(0) === "114 of 240 s" && qt(1) === "22 of 1,000 this month" && qt(2) === "0 of 90 today" && Math.abs(qp(1) - 2.2) < 1e-9 && qp(2) === 0 && d.getElementById("actInfo").textContent === "Done in 114 s", "the quotas read usage (GET /quota) and the build's time (" + [qt(0), qt(1), qt(2)].join(" | ") + ")");
+    w.eval("usage = { tavily_month: 300, tavily_monthly_credits: 1000, youtube_today: 45 }; renderActivity()");
+    log(qt(1) === "300 of 1,000 this month" && qt(2) === "45 of 90 today" && qp(2) === 50, "the quotas follow a new usage reading (" + [qt(1), qt(2)].join(" | ") + ")");
+    w.eval("usage = null; renderActivity()");
+    log(qt(1) === "Unknown" && qt(2) === "Unknown", "before GET /quota answers, the quotas say Unknown");
+    log(w.__errs.length === 0, "filters, sources and quotas checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("agent states", async () => {
+    let w = await load("s=map"); await wait(300); let d = w.document;
+    const ag = (k) => letter(d.querySelector(`#activity g.ag[data-agent="${k}"]`)), ed = (k) => [...d.querySelector(`#activity path[data-wire="${k}"]`).classList].find((c) => c.startsWith("edge-"));
+    const row = (n, id, label, from, to) => ({ row: n, d: 0, kind: "agent", id, label, from, to, detail: "" });
+    // open rows (to: null) are running, never done, and while a run is open it is not your turn
+    w.eval(`runs = [{ kind: "build", now: 50, ended: false, rows: ${JSON.stringify([row(1, "lead", "Lead", 0, 20), row(2, "judge", "Judge", 30, null), row(3, "r1", "Researcher 1", 10, null), row(4, "r2", "Researcher 2", 60, null)])} }]; renderActivity()`);
+    const tipsNow = [...d.querySelectorAll('#activity [data-open="g:run0"] .tl-row > summary')].map((s) => s.dataset.tip);
+    log([ag("Lead"), ag("Judge"), ag("Researcher 1"), ag("Researcher 2"), ag("You")].join("") === "drrnd" && ed("r1-judge") === "edge-d" && ed("loop") === "edge-n" && d.querySelectorAll("#activity .lane > i.run").length === 2 && tipsNow.filter((t) => /Running for/.test(t)).length === 2,
+      "open rows (to: null) are running, never done: an open researcher has no finished work for the judge, an open judge no finished check to redo from; a row not started yet isn't shown; while a run is open it is not your turn (" + tipsNow.join(" | ") + ")");
+    w.eval(`addRow(runs[0], ${JSON.stringify(row(2, "judge", "Judge", 30, 45))}); renderActivity()`);
+    log(w.eval("runs[0].rows.length") === 4 && ag("Judge") === "d", "a row sent again when it ends replaces the started one, and its agent is done");
+    w = await load("s=map"); await wait(300); d = w.document;
+    log(d.querySelectorAll('#activity [data-open="g:run0"] .tl-row').length === 2 && d.querySelectorAll('#activity [data-open="g:run1"] .tl-row').length === 3, "each recorded chat row shows once in the timeline, though the server sent it twice (started, then ended)");
+    // a known topic never shows Researching: at every moment of the demo build
+    w = await load("s=build"); await wait(300); d = w.document;
+    log(d.querySelector("#sub p").textContent.endsWith(" Building now."), "while building, the subtitle says so");
+    const seenKnown = w.eval("BUILD_NOW").map((t) => { w.eval(`buildTo(${t}); refresh()`); return [0, 1].map((i) => d.querySelector(`.node[data-i="${i}"]`).getAttribute("class").replace(/^node /, "")).join("/"); });
+    log(w.eval("plan.nodes[0].known && plan.nodes[1].known") && seenKnown.every((c) => c === "st-completed/st-completed"), "a known topic never shows Researching during the build: completed at every moment (" + seenKnown.join(", ") + ")");
+    log(w.__errs.length === 0, "agent states checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("names and files", async () => {
+    let w = await load("s=map"); await wait(300); let d = w.document;
+    // long names are cut with an ellipsis on the graph; the full name stays in the tooltip, the label, the pane and the table
+    const room = (g) => w.eval("W - 2 * NODE.pad") - (/st-completed/.test(g.getAttribute("class")) ? w.eval("2 * NODE.check") : 0);
+    const fits = () => [...d.querySelectorAll(".node")].every((g) => { const full = w.eval(`plan.nodes[${g.dataset.i}].name`), t = g.querySelector(".name").textContent;
+      return t.length && g.querySelector(".name").getComputedTextLength() <= room(g) + 0.5 && (t === full || (t.endsWith("…") && full.startsWith(t.slice(0, -1).trimEnd()) && g.dataset.tip.startsWith(full + ". "))) && g.getAttribute("aria-label").startsWith(full + ", "); });
+    log(fits(), "every topic name fits its node, or is cut with an ellipsis (" + [...d.querySelectorAll(".node .name")].map((t) => t.textContent).join(" | ") + ")");
+    const full = "Hydroponic Growing Media: Rockwool, Coco Coir, Perlite and Clay Pebbles Compared";
+    w.eval(`plan.nodes[3].name = ${JSON.stringify(full)}; refresh()`); await wait(20);
+    const g3 = d.querySelector('.node[data-i="3"]'), cut = g3.querySelector(".name").textContent;
+    w.openPane(3); await wait(20); const title = d.querySelector("#pane h3").textContent;
+    d.querySelector('#seg button[data-view="table"]').click(); await wait(20);
+    log(cut.endsWith("…") && g3.dataset.tip.startsWith(full + ". ") && g3.getAttribute("aria-label") === full + ", Not started" && title === full && d.querySelector('tr[data-i="3"] .tname').textContent === full,
+      `a long name is cut with an ellipsis on the graph ("${cut}"); the node's tooltip and aria-label, the pane and the table keep the full name`);
+    d.querySelector('#seg button[data-view="graph"]').click(); await wait(20);
+    log(fits(), "the long name, cut, fits its node");
+    // Download then Upload round-trips the plan with its progress
+    w = await load("s=map"); await wait(300); d = w.document;
+    const got = catchDownload(w);
+    w.eval('plan.nodes[4].resources[2].done = true; plan.nodes[2].resources[0].hidden = true; plan.nodes[3].known = true; plan.nodes[4].notes = "Round trip"; plan.nodes[4].best_score = 1; refresh()');
+    const before = w.eval("JSON.stringify(plan)");
+    d.getElementById("downloadBtn").click(); await wait(30);
+    const text = await got.blob.text();
+    w.eval("setState('map')"); await wait(30); const fresh = w.eval("plan.nodes[3].known") === false;
+    await put(w, text, got.name);
+    const st = [...d.querySelectorAll(".node")].sort((a, b) => a.dataset.i - b.dataset.i).map((g) => [...g.classList].find((c) => c.startsWith("st-")).slice(3)).join();
+    log(fresh && JSON.stringify(JSON.parse(text)) === before && w.eval("JSON.stringify(plan)") === before && st === "completed,completed,not_started,completed,completed,not_started,not_started,not_started",
+      "Download then Upload round-trips the plan JSON with its progress (done, hidden, known, notes, best score): " + st);
+    // the subtitle follows the plan it shows
+    const other = JSON.parse(text); Object.assign(other, { name: "Kitchen Herbs", scope: "focused" }); other.brief.learner = "A cook with a sunny window.";
+    await put(w, JSON.stringify(other), "herbs.json");
+    log(d.querySelector("#sub h2").textContent === "Kitchen Herbs" && d.querySelector("#sub p").textContent === "Focused scope, 8 topics in 5 levels. A cook with a sunny window.", "the subtitle follows an uploaded plan (" + d.querySelector("#sub p").textContent + ")");
+    log(w.__errs.length === 0, "names and files checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("the plan's words, escaped, and what Activity says", async () => {
+    let w = await load("s=map&theme=onyx"); await wait(300); const d = () => w.document;
+    // markup anywhere in a plan shows as text: names, description, learner, a resource, a source, a quiz option, notes
+    const bad = '<img src=x onerror="window.__xss=1">', p = JSON.parse(w.eval("JSON.stringify(RECORDED.plan)")), t = p.nodes[4];
+    p.name += bad; p.brief.learner = bad; t.name += bad; t.description = bad; t.notes = bad; t.resources[0].name = bad + " guide";
+    t.questions[0].options[0] = bad; p.sources.forEach((s) => (s.name += bad));
+    await put(w, JSON.stringify(p), "markup.json");
+    w.openPane(4); await wait(50); d().getElementById("filtersBtn").click(); await wait(30); d().getElementById("quizBtn").click(); await wait(100);
+    log(w.__xss === undefined && !d().querySelector("#sub img, #center img, #filtersDrop img, #activity img, .modal img") && d().querySelector("#sub h2").textContent.endsWith(bad),
+      "markup in a plan shows as text in the header, map, pane, quiz, filters and sources, and never runs");
+    w = await load("s=map&theme=pearl&open=4"); await wait(300);
+    log([...d().querySelectorAll("#pane .src .meta")].map((e) => e.textContent).includes("YouTube"), "a resource names its source from the plan (YouTube)");
+    log(d().getElementById("actInfo").textContent === "Done in 114 s" && d().querySelector('path[data-wire="mapper-lead"]').classList.contains("edge-d"),
+      "after a build, Activity says Done in 114 s and the mapper's line to the lead is done");
+    w = await load("s=build"); await wait(200);
+    log(d().getElementById("actInfo").textContent === "Building", "during a build, Activity says Building");
+    w = await load("s=start"); await wait(200);
+    log(d().getElementById("actInfo").textContent === "Idle" && d().querySelector('path[data-wire="mapper-lead"]').classList.contains("edge-n"),
+      "before any build, Activity is Idle and the mapper's line to the lead hasn't run");
+    log(w.__errs.length === 0, "escaping and Activity checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  out.push(`DONE ${out.length} checks`);
+  document.getElementById("out").textContent = out.join("\n");
+})().catch((e) => { document.getElementById("out").textContent = out.join("\n") + "\nPROBE ERROR " + e + "\n" + e.stack; });
+</script>
+</body>
+</html>

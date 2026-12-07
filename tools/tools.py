@@ -270,12 +270,14 @@ async def read_plan(ctx: RunContextWrapper[Context]) -> str:
         return json.dumps({"error": "There's no map yet."})
     sources = [{"source_id": s.source_id, "name": s.name, "hidden": s.hidden, "status": s.status}
                for s in plan.sources]
+    hidden = {s.source_id for s in plan.sources if s.hidden}
     topics = []
     for t in plan.nodes:
         resources = None if t.resources is None else [
             {"resource_id": r.resource_id, "type": r.type, "name": r.name, "hidden": r.hidden} for r in t.resources]
         topics.append({"node_id": t.node_id, "name": t.name, "description": t.description,
-                       "parent_ids": t.parent_ids, "known": t.known, "status": status(t), "resources": resources,
+                       "parent_ids": t.parent_ids, "known": t.known, "status": status(t, hidden),
+                       "resources": resources,
                        "questions": len(t.questions)})
     return json.dumps({"name": plan.name, "scope": plan.scope, "sources": sources, "topics": topics})
 

@@ -55,7 +55,7 @@ def test_reading_and_writing_changes_nothing():
 
 def test_example_statuses():
     plan = parse_plan(EXAMPLE)
-    assert {t.node_id: status(t) for t in plan.nodes} == {
+    assert {t.node_id: status(t, set()) for t in plan.nodes} == {
         "n01": "completed", "n03": "completed",          # marked known
         "n04": "in_progress",                            # one article read
         "n06": "in_progress",                            # an article read and the quiz taken; its video not watched
@@ -78,28 +78,34 @@ def resources(*done_flags, hidden=()):
 
 
 def test_every_video_and_the_quiz_complete_a_topic():
-    assert status(topic(resources=resources(False, False, True), best_score=0.0)) == "completed"   # any score
+    assert status(topic(resources=resources(False, False, True), best_score=0.0), set()) == "completed"   # any score
 
 
 def test_videos_without_the_quiz_are_in_progress():
-    assert status(topic(resources=resources(False, False, True), best_score=None)) == "in_progress"
+    assert status(topic(resources=resources(False, False, True), best_score=None), set()) == "in_progress"
 
 
 def test_an_article_starts_a_topic_but_never_completes_it():
-    assert status(topic(resources=resources(True, True, False), best_score=None)) == "in_progress"
+    assert status(topic(resources=resources(True, True, False), best_score=None), set()) == "in_progress"
 
 
 def test_hidden_resources_do_not_count():
-    assert status(topic(resources=resources(True, False, False, hidden=[0]), best_score=None)) == "not_started"
-    assert status(topic(resources=resources(False, False, False, hidden=[2]), best_score=0.5)) == "completed"
+    assert status(topic(resources=resources(True, False, False, hidden=[0]), best_score=None), set()) == "not_started"
+    assert status(topic(resources=resources(False, False, False, hidden=[2]), best_score=0.5), set()) == "completed"
+
+
+def test_resources_from_a_hidden_source_do_not_count():
+    video = node(EXAMPLE, "n06")["resources"][2]["source_id"]
+    assert status(topic(resources=resources(False, False, False), best_score=0.5), {video}) == "completed"
+    assert status(topic(resources=resources(False, False, True), best_score=None), {video}) == "not_started"
 
 
 def test_a_quiz_on_a_topic_without_videos_completes_it():
-    assert status(topic(resources=None, questions=[], best_score=0.5)) == "completed"
+    assert status(topic(resources=None, questions=[], best_score=0.5), set()) == "completed"
 
 
 def test_nothing_done_is_not_started():
-    assert status(topic(resources=resources(False, False, False), best_score=None)) == "not_started"
+    assert status(topic(resources=resources(False, False, False), best_score=None), set()) == "not_started"
 
 
 # ---- what parse_plan refuses, and why
@@ -356,7 +362,7 @@ def test_applying_returns_a_new_plan_and_leaves_the_old_one_alone():
     before = plan.model_dump_json()
     changed, research = apply_changes(plan, [{"op": "mark_known", "node_id": "n05", "known": True}])
     assert plan.model_dump_json() == before
-    assert status(next(t for t in changed.nodes if t.node_id == "n05")) == "completed" and research == []
+    assert status(next(t for t in changed.nodes if t.node_id == "n05"), set()) == "completed" and research == []
     assert changed.updated_at != plan.updated_at
 
 

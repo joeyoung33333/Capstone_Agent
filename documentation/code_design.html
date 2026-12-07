@@ -78,6 +78,10 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── test_events.py        <span class="c">stream, resend after a reconnect, cancel</span>
 │   ├── test_chat.py          <span class="c">a turn with scripted answers: cards, retry, Stop</span>
 │   ├── test_app.py           <span class="c">each route; IAP's header signed with a test key</span>
+│   ├── test_ui_data.py       <span class="c">the UI design's data is in the app's formats</span>
+│   ├── test_ui.py            <span class="c">the UI design's click checks, in headless Chrome</span>
+│   ├── ui/                   <span class="c">the click checks</span>
+│   │   └── ui_checks.html
 │   └── responses/            <span class="c">one saved reply per service</span>
 │       ├── tavily.json
 │       ├── tavily_usage.json
@@ -90,7 +94,8 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
     ├── code_design.html      <span class="c">files, imports and functions</span>
     ├── system_design.html    <span class="c">what the app reads and writes; the sequence</span>
     ├── agent_workflow.html   <span class="c">the agents and their steps</span>
-    ├── ui_design.html        <span class="c">the clickable page design; uses ../static/</span>
+    ├── ui_design.html        <span class="c">the clickable page design, on real data; uses ../static/</span>
+    ├── ui_design_data.js     <span class="c">its data: the example plan, a recorded chat, build rows</span>
     └── plan_example.json     <span class="c">an example plan file</span></pre></section>
 
 <section><h1>How the files depend on each other</h1>
@@ -103,7 +108,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <p>Function names are a starting point and may change while coding.</p>
 <div class="grid">
 <div class="card wide" style="--b:#2f7d3b;--t:#2f7d3b"><h2>Browser: index.html + static/</h2>
-<div class="role">Everything you see. <code>documentation/ui_design.html</code> loads the same two static files with its own demo data.</div>
+<div class="role">Everything you see. <code>documentation/ui_design.html</code> loads the same two static files with recorded data in the app's own formats (<code>ui_design_data.js</code>) and its own demo flow.</div>
 <div class="cols">
 <div><div class="grp">index.html (the app only)</div><ul>
 <li><code>sendMessage(text)</code> starts a chat turn</li><li><code>approve(card)</code>, <code>applyChange(card)</code></li>
@@ -111,8 +116,8 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <li><code>save()</code>, <code>download()</code>, <code>upload(file)</code></li></ul></div>
 <div><div class="grp">static/mapper.js (shared with ui_design.html)</div><ul>
 <li><code>layout()</code>, <code>graphSvg()</code>, <code>wireGraph()</code> the map</li><li><code>tableHtml()</code> the table</li>
-<li><code>paneHtml()</code> a topic's pane, quiz</li><li><code>statusOf(topic)</code> the status rule</li>
-<li><code>renderActivity()</code>, <code>agentStates()</code>, <code>timeline()</code></li>
+<li><code>paneHtml()</code> a topic's pane, quiz</li><li><code>statusOf(i)</code> plan.py's status rule; <code>renderSub()</code> the header</li>
+<li><code>renderActivity()</code>, <code>agentStates()</code>, <code>timeline()</code> from the server's rows; <code>addRow(run, row)</code></li>
 <li><code>renderChat()</code>, <code>buildSettings()</code>, <code>syncSettings()</code>, <code>showTip()</code></li></ul></div>
 <div><div class="grp">static/mapper.css (shared)</div><ul>
 <li>tokens: sizes, spacing, radii</li><li>Onyx and Pearl themes</li><li>components: buttons, cards, pills, pane</li></ul></div>

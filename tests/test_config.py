@@ -45,6 +45,8 @@ def test_the_settings_menu_offers_the_same_settings_and_ranges():
     assert {key: int(n) for key, n in re.findall(r"(\w+): (\d+)", testing)} == TESTING
     scopes = re.search(r'\[\["Focused", (\d+)\], \["Standard", (\d+)\], \["Overview", (\d+)\]\]', js).groups()
     assert [int(n) for n in scopes] == list(SCOPES.values())
+    paths = re.search(r"const PATHS = \[(.*?)\];", js, re.S).group(1)   # the Start view's suggestions
+    assert {int(n) for n in re.findall(r"topics: (\d+)", paths)} <= set(SCOPES.values())
     per_topic = re.search(r"const scopeValues = \(n\) => \(\{ ([^}]*) \}\)", js).group(1)
     assert {key: int(times or 1) for key, times in re.findall(r"(\w+): (?:(\d+) \* )?n\b", per_topic)} == {
         "topics": 1, "youtube_searches": LIMITS["youtube_searches_per_topic"],
