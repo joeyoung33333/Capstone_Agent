@@ -33,6 +33,8 @@ const agentBox = (root, label) => root.querySelectorAll(".agraph g.ag")[AGENT_OR
 const wireOf = (root, key) => root.querySelectorAll(".agraph path.wire")[WIRE_ORDER.indexOf(key)];
 // Wait until the mapper's reply (replayed by the fake server, documentation/fake_server.js) has ended.
 async function idle(w) { for (let k = 0; k < 200 && w.eval("replying"); k++) await wait(20); }
+// Wait until a build (replayed by the fake server) has ended.
+async function builtOut(w) { for (let k = 0; k < 600 && w.eval("state") === "build"; k++) await wait(20); }
 // Take the open topic's quiz, choosing pick(k) for question k, then Finish.
 async function takeQuiz(w, pick) {
   const d = w.document; d.getElementById("quizBtn").click(); await wait(30);
@@ -139,7 +141,7 @@ function catchDownload(w) {
     log(ag("Lead") === "w" && ed("loop") === "edge-d" && ed("mapper-lead") === "edge-d", `redo 2 (90 s): only researcher 1's line moves; the loop and mapper lines are solid while the lead waits on research_topics (lead ${ag("Lead")}, loop ${ed("loop")}, mapper line ${ed("mapper-lead")})`);
     await wait(2600);
     log(now() === 108 && ag("Judge") === "r" && ed("r1-judge") === "edge-r" && ed("r2-judge") === "edge-d" && ed("r3-judge") === "edge-d" && ed("loop") === "edge-d" && !/researching|flagged/.test(node4()), "redo 3 (108 s): the judge rechecks researcher 1's redo only; the topic is ready");
-    log(d.getElementById("send").disabled, "build: Send disabled during the build");
+    log(!d.getElementById("send").disabled && d.getElementById("send").textContent === "Stop" && d.getElementById("composer").disabled, "build: the composer waits and Send is Stop during the build");
     log(d.documentElement.dataset.theme === "onyx", "default theme is Dark (Onyx)");
     d.getElementById("settingsBtn").click(); await wait(30);
     d.querySelector('#settingsGrid .seg button[data-val="pearl"]').click(); await wait(30);
@@ -545,6 +547,8 @@ function catchDownload(w) {
     d.querySelector('#chat [data-act="use"]').click(); await wait(50);
     log(!d.getElementById("chatInd").classList.contains("new") && /Applied\. New research is needed for Pest and Disease Management\./.test(d.getElementById("chat").textContent) &&
       w.eval("plan.nodes.length") === 9 && w.eval("plan.nodes.find((t) => t.node_id === 'n04').known") === true, "Apply makes the card's changes (the recorded POST /apply answer) and clears the Chat rail's dot");
+    log(w.eval("state") === "build" && w.eval("[...pending].join()") === w.eval("RECORDED.apply.research.join()"), "Apply builds the topics that need research");
+    await builtOut(w);
     d.getElementById("composer").value = "One more"; d.getElementById("composerForm").requestSubmit(); await wait(20); await idle(w);
     log(/Applied\./.test(d.getElementById("chat").textContent) && d.querySelectorAll('#chat [data-act="use"]').length === 1 && w.eval("cards.length") === 3, "the applied card stays applied after another turn, which brings its own card");
     d.getElementById("composer").value = "Quick"; d.getElementById("composerForm").requestSubmit(); await wait(30); w.eval("setState('map')"); await wait(800);
@@ -639,7 +643,7 @@ function catchDownload(w) {
     log(untipped().length === 0, "Start: every control has a tooltip (" + untipped().join() + ")");
     log(d.getElementById("downloadBtn").dataset.tip === "Available once there is a map" && d.getElementById("filtersBtn").dataset.tip === "Filters work once there is a map" && /Open a map you downloaded/.test(d.getElementById("uploadBtn").dataset.tip), "a disabled toolbar button's tooltip says why it is off");
     w = await load("s=build"); await wait(300); d = w.document; w.openPane(w.eval("plan.nodes.findIndex((_, i) => research(i) === 'researching')")); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
-    log(untipped().length === 0 && /Available when the build finishes/.test(d.getElementById("uploadBtn").dataset.tip) && /paused/.test(d.getElementById("send").dataset.tip), "Building: every control has a tooltip; Upload and Send say why they are off");
+    log(untipped().length === 0 && /Available when the build finishes/.test(d.getElementById("uploadBtn").dataset.tip) && d.getElementById("send").dataset.tip === "Stop the build", "Building: every control has a tooltip; Upload says why it is off and Send that it stops the build");
     w = await load("s=map"); await wait(300); d = w.document; w.openPane(4); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
     log(untipped().length === 0 && d.getElementById("downloadBtn").dataset.tip === "Save this map and your progress as a file", "Map: every control has a tooltip, with the topic pane open (" + untipped().join() + ")");
     log(/In progress\. Left: 1 video$/.test(d.querySelector('.node[data-i="4"]').dataset.tip) && d.querySelector('[data-tip="Lower by 2"][data-k="tavily_credits"]') && /12 topics, 24 Tavily credits, 12 YouTube searches/.test(d.querySelector('#settingsGrid button[data-k="scope"][data-val="12"]').dataset.tip), "tooltips carry what the label doesn't: a topic's progress, a stepper's step, what a scope sets");
@@ -845,6 +849,8 @@ function catchDownload(w) {
     log(d().querySelector('#chat [data-act="use"]')?.textContent === "Approve" && d().getElementById("chatInd").classList.contains("new"), "the next turn brings the syllabus card with Approve, and the Chat rail shows it waiting");
     say("Another one, please"); await wait(30); await idle(w);
     const approves = d().querySelectorAll('#chat [data-act="use"]'); approves[approves.length - 1].click(); await wait(50);
+    log(w.eval("state") === "build" && w.eval("[...pending].join()") === w.eval("plan.nodes.filter((t) => !t.known).map((t) => t.node_id).join()"), "Approve builds every topic you don't know yet");
+    await builtOut(w);
     log(w.eval("state") === "map" && w.eval("plan.nodes.length") === 4 && /Approved\./.test(d().getElementById("chat").textContent) && /Not chosen\./.test(d().getElementById("chat").textContent) &&
       w.eval("localStorage.getItem('mapper:current') === plan.graph_id"), "Approve makes a syllabus the map (an older one says Not chosen), kept in local storage by its graph_id");
     const kept = w.eval("JSON.stringify([plan.graph_id, said.length, chat.length])");
@@ -976,7 +982,7 @@ function catchDownload(w) {
     // Approve with a map open
     const x = w.eval("plan.graph_id");
     w.eval("plan.nodes[4].notes = 'Before approving'; cards.push({ kind: 'syllabus', plan: { ...structuredClone(plan), graph_id: 'y-map', name: 'Y map' } }); addMsg({ who: 'Mapper', text: 'Another.', cards: [cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1");
-    d().querySelector('#chat .msg:last-child [data-act="use"]').click(); await wait(50);
+    d().querySelector('#chat .msg:last-child [data-act="use"]').click(); await wait(50); await builtOut(w);
     const keptX = JSON.parse(w.eval(`localStorage.getItem('mapper:${x}')`));
     log(w.eval("plan.graph_id") === "y-map" && keptX.plan.nodes[4].notes === "Before approving" && /Approved\./.test(keptX.chat.at(-1).body) && !/data-act="use"/.test(keptX.chat.at(-1).body),
       "Approve with a map open keeps that map's progress, and its kept chat shows the card used, so it can't be approved again");
@@ -1011,6 +1017,137 @@ function catchDownload(w) {
     log(last().includes(`Remove ${leafName}`) && /Applied\./.test(last()) && w.eval(`plan.nodes.some((t) => t.node_id === '${leaf}')`) === false, `an applied card that removed a topic still names it (${last()})`);
     w.eval("window.fetch = __f; 1");
     log(w.__errs.length === 0, "second review checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("builds (static/app.js against the fake server's recorded build)", async () => {
+    const w = await load("s=map"); await wait(300); const d = () => w.document, last = () => d().querySelector("#chat .msg:last-child").textContent;
+    const ids = w.eval("RECORDED.build.topic_ids"), researching = () => d().querySelectorAll(".node.researching").length;
+    w.eval("window.__built = []; const realFetch = window.fetch; window.fetch = (url, o) => { if (url === '/build') __built.push(JSON.parse(o.body)); return realFetch(url, o); }; 1");
+    w.eval("plan.nodes[4].notes = 'Mine, during the build'; 1");
+    w.eval(`startBuild(${JSON.stringify(ids)})`); await wait(30);
+    const during = [w.eval("state"), d().getElementById("send").textContent, d().getElementById("send").disabled, d().getElementById("composer").disabled, researching()].join();
+    log(during === "build,Stop,false,true,6", "during a build the composer waits, Send is Stop, and its 6 topics show Researching (" + during + ")");
+    log(d().querySelector(`#chat [data-act="use"]`).disabled && d().querySelector(`#chat [data-act="dismiss"]`).disabled, "during a build the chat's buttons wait too (Apply, Dismiss)");
+    log(w.eval("__built[0].topic_ids.join()") === ids.join() && w.eval("__built[0].plan.graph_id === plan.graph_id") && w.eval("'tavily_credits' in __built[0].settings"), "POST /build carries the map, the topics and the settings");
+    for (let k = 0; k < 300 && w.eval("pending.size") === 6; k++) await wait(20);
+    log(w.eval("pending.size") === 4 && researching() === 4 && w.eval("plan.nodes[2].resources.length") > 0 && w.eval("plan.nodes[4].notes") === "Mine, during the build",
+      "as each researcher finishes, its topics' research lands in the map, and progress made meanwhile stays");
+    d().querySelector('[data-start]')?.click(); d().getElementById("newChat").click(); await wait(30);
+    log(!d().querySelector("dialog.modal") && w.eval("state") === "build", "while a map builds, New chat and the paths start nothing");
+    await builtOut(w);
+    log(w.eval("state") === "map" && w.eval("runs.at(-1).kind === 'build' && runs.at(-1).ended") && d().getElementById("send").textContent === "Send" && researching() === 0,
+      "when the build ends the map is usable again, Send is back, and Activity keeps the build's run");
+    log(/These topics still need work: Commercial System Design/.test(last()) && d().querySelector('#chat .msg:last-child [data-build="n15"]') && w.eval("said.at(-1).role === 'mapper' && said.at(-1).text.startsWith('These topics')"),
+      "a build with problems leaves a Mapper message saying what, with Research again, in the history the mapper reads");
+    d().querySelector('#chat [data-build="n15"]').click(); await wait(30);
+    log(w.eval("state") === "build" && w.eval("[...pending].join()") === "n15" && w.eval("__built.at(-1).topic_ids.join()") === "n15", "Research again builds just those topics");
+    d().getElementById("composerForm").requestSubmit(); await builtOut(w);
+    log(/Build stopped\./.test(last()) && w.eval("state") === "map", "Stop ends a build and says so");
+    w.eval("startBuild(['n15']); 1"); d().getElementById("composerForm").requestSubmit(); await builtOut(w);
+    log(/Build stopped\./.test(last()), "Stop pressed before the build has a job still stops it");
+    w.eval(`startBuild(${JSON.stringify(ids)}); 1`); await wait(30);
+    w.eval("dispatchEvent(new Event('pagehide')); 1");
+    const kept = JSON.parse(w.eval("localStorage.getItem('mapper:' + plan.graph_id)"));
+    log(/The build stopped when the page closed/.test(kept.chat.at(-1).body) && kept.chat.at(-1).body.includes(`data-build="${ids.join(" ")}"`), "leaving during a build keeps the topics it hadn't written, to build again");
+    await builtOut(w);
+    w.eval("const f = window.fetch; window.fetch = (url, o) => (url === '/build' ? Promise.reject(new TypeError('Failed to fetch')) : f(url, o)); 1");
+    w.eval("startBuild(['n15']); 1"); await wait(30);
+    log(/The build couldn't start: the server can't be reached/.test(last()) && d().querySelector('#chat .msg:last-child [data-build="n15"]') && w.eval("state") === "map",
+      "a build that can't start says why and offers Try again, and the map is usable again");
+    log(w.__errs.length === 0, "build checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("a build's other paths (events in the server's format, through the fake server's jobs)", async () => {
+    let w = await load("s=map"); await wait(300); const d = () => w.document, last = () => d().querySelector("#chat .msg:last-child").textContent;
+    // a redo, then an end with a settings card
+    const card = { kind: "settings", settings: [{ setting: "lead_s", value: 60 }], filters: [], note: "More time for what ran out of it." };
+    w.eval(`jobs.jx = { stopped: false, events: [
+      { kind: "row", data: { row: 1, d: 0, kind: "agent", id: "lead", label: "Lead", from: 0, to: null, detail: "" } },
+      { kind: "flagged", data: { topics: { n15: "Off topic." } } },
+      { kind: "plan", data: { plan: plan, written: ["n15"] } },
+      { kind: "built", data: { researched: ["n15"], flagged: { n06: "Question 2 is wrong." }, unchecked: [], out_of_time: ["lead"],
+        message: "These topics still need work: Nutrient Solution Management (Question 2 is wrong).", card: ${JSON.stringify(card)}, cards: "A settings card: {}." } },
+      { kind: "end", data: { status: "done" } }] }; 1`);
+    w.eval("cards.forEach((c) => { c.used ||= 'Dismissed.'; }); cardWaiting = false; state = 'build'; show(); followBuild('jx'); 1");
+    for (let k = 0; k < 100 && !w.eval("flagged.size"); k++) await wait(20);
+    const redoing = w.eval("flagged.has('n15') && pending.has('n15')") && d().querySelector('.node[data-i="7"]').classList.contains("flagged");
+    for (let k = 0; k < 100 && w.eval("pending.has('n15')"); k++) await wait(20);
+    log(redoing && !w.eval("flagged.has('n15')") && w.eval("state") === "build", "a topic being redone shows as flagged until its new research is written");
+    await builtOut(w);
+    log(/These topics still need work: Nutrient Solution Management/.test(last()) && d().querySelector('#chat .msg:last-child [data-act="use"]') && /Lead: 60 s/.test(last()) &&
+      d().getElementById("chatInd").classList.contains("new") && w.eval("said.at(-1).cards") === "A settings card: {}.", "a build ending with a settings card shows it, the Chat rail says a card waits, and the mapper's history has it in words");
+    // a build stopped during a redo leaves nothing flagged
+    w.eval(`jobs.js = { stopped: false, events: [{ kind: "flagged", data: { topics: { n06: "Off topic." } } }, { kind: "end", data: { status: "stopped" } }] }; state = 'build'; followBuild('js'); 1`);
+    await builtOut(w);
+    log(w.eval("flagged.size") === 0 && !d().querySelector(".node.flagged") && /Build stopped\./.test(last()), "a build stopped during a redo leaves no topic flagged");
+    // Research again goes once used
+    const k6 = w.eval("chat.findIndex((m) => m.again?.includes('n06'))");
+    const again = () => d().getElementById("chat").children[k6].querySelector("[data-build]");
+    again().click(); await wait(30);
+    log(k6 > 0 && !again() && !/data-build/.test(w.eval(`chat[${k6}].body`)) && w.eval(`chat[${k6}].again`) === null,
+      "Research again goes once used, so it can't research those topics a second time");
+    await builtOut(w);
+    // a clean build is a toast
+    w.eval(`jobs.jc = { stopped: false, events: [{ kind: "built", data: { researched: ["n15"], flagged: {}, unchecked: [], out_of_time: [] } }, { kind: "end", data: { status: "done" } }] }; 1`);
+    w.eval("state = 'build'; followBuild('jc'); 1"); await builtOut(w);
+    log(d().getElementById("toast").textContent === "The map is built: 1 topic researched.", "a clean build ends with a toast, not a chat message");
+    // a build that fails, or whose connection is lost, says so and offers what's left
+    w.eval(`jobs.jf = { stopped: false, events: [{ kind: "end", data: { status: "failed", error: "RuntimeError: boom" } }] }; 1`);
+    w.eval("state = 'build'; pending.add('n15'); followBuild('jf'); 1"); await builtOut(w);
+    log(/The build couldn't finish \(RuntimeError: boom\)\./.test(last()) && d().querySelector('#chat .msg:last-child [data-build="n15"]') && w.eval("pending.size") === 0, "a failed build says why and offers Try again");
+    w.eval(`jobs.jl = { stopped: false, events: [] }; state = 'build'; pending.add('n15'); followBuild('jl'); build.source.readyState = EventSource.CLOSED; build.source.onerror(); 1`);
+    log(/The connection to the build was lost\./.test(last()) && w.eval("state") === "map", "a build whose connection is lost says so and the map is usable again");
+    // a build that can't start leaves nothing researching
+    w.eval("const f = window.fetch; window.fetch = (url, o) => (url === '/build' ? Promise.reject(new TypeError('Failed to fetch')) : f(url, o)); 1");
+    w.eval("startBuild(['n15']); 1"); await wait(30);
+    log(w.eval("pending.size") === 0 && d().querySelectorAll(".node.researching").length === 0, "a build that can't start leaves no topic Researching");
+    // during a build, the chat's buttons, Upload and Examples start nothing
+    w = await load("s=map"); await wait(300);
+    w.eval("jobs.jh = { stopped: false, events: [] }; state = 'build'; followBuild('jh'); show(); 1");
+    const before = w.eval("JSON.stringify([plan.graph_id, cards.map((c) => c.used)])");
+    w.eval("document.querySelector('#chat [data-act=dismiss]').disabled = false; 1"); d().querySelector('#chat [data-act="dismiss"]').click();
+    d().getElementById("toast").textContent = "";
+    d().querySelector("#examplesDrop [data-example]").click(); await wait(100);
+    const fromExamples = d().getElementById("toast").textContent;
+    await put(w, w.eval("JSON.stringify({ ...RECORDED.plan, graph_id: 'other' })"), "other.json");
+    log(w.eval("JSON.stringify([plan.graph_id, cards.map((c) => c.used)])") === before && /A map is building/.test(fromExamples) && /A map is building/.test(d().getElementById("toast").textContent),
+      "while a map builds, the chat's buttons change nothing, and Examples and Upload say a map is building");
+    // leaving stops the job on the server
+    w.eval("window.__beacons = []; navigator.sendBeacon = (url) => { __beacons.push(url); return true; }; dispatchEvent(new Event('pagehide')); 1");
+    log(w.eval("__beacons.join()") === "/jobs/jh/stop", "leaving during a build tells the server to stop it");
+    // Apply pressed twice while POST /apply answers starts one build
+    w = await load("s=map"); await wait(300);
+    w.eval("window.__builds = 0; const g = window.fetch; window.fetch = (url, o) => { if (url === '/build') __builds++; return url === '/apply' ? new Promise((r) => setTimeout(r, 100)).then(() => g(url, o)) : g(url, o); }; 1");
+    const k = w.eval("cards.findIndex((c) => c.kind === 'changes')");
+    w.eval(`useCard(${k}); useCard(${k}); 1`); await wait(400);
+    log(w.eval("__builds") === 1, "Apply pressed twice while POST /apply answers starts one build");
+    await builtOut(w);
+    // a quiz finished after a build wrote the map keeps its score, unless the quiz changed
+    w = await load("s=map"); await wait(300);
+    w.eval("plan.nodes[4].best_score = null; openPane(4); 1"); await wait(30);
+    d().getElementById("quizBtn").click(); await wait(30);
+    w.eval("mergeContent(JSON.parse(JSON.stringify(plan))); 1");
+    const right = w.eval("plan.nodes[4].questions.map((q) => q.answer_index)");
+    for (const a of right) { d().querySelectorAll(".modal .opt")[a].click(); await wait(20); }
+    d().getElementById("qf").click(); await wait(30);
+    log(w.eval("plan.nodes[4].best_score") === 1, "a quiz finished after a build wrote the map keeps its score");
+    d().getElementById("quizBtn").click(); await wait(30);
+    w.eval("const fresh = JSON.parse(JSON.stringify(plan)); fresh.nodes[4].questions = fresh.nodes[4].questions.map((q) => ({ ...q, question_id: q.question_id + '0' })); fresh.nodes[4].best_score = null; mergeContent(fresh); 1");
+    for (const a of right) { d().querySelectorAll(".modal .opt")[a].click(); await wait(20); }
+    d().getElementById("qf").click(); await wait(30);
+    log(w.eval("plan.nodes[4].best_score") === null && /got a new quiz/.test(d().getElementById("toast").textContent), "a quiz whose topic got a new quiz meanwhile isn't scored, and says so");
+    log(w.__errs.length === 0, "build paths checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("mergeContent keeps your progress", async () => {
+    const w = await load("s=map"); await wait(300);
+    const fresh = JSON.parse(w.eval("JSON.stringify(plan)"));
+    fresh.nodes[4].resources = fresh.nodes[4].resources.map((r, k) => ({ ...r, resource_id: r.resource_id + "0", done: false, hidden: false, url: k ? r.url : "https://example.com/new" }));
+    fresh.nodes[4].questions = fresh.nodes[4].questions.map((q) => ({ ...q, question_id: q.question_id + "0" }));
+    fresh.nodes[4].best_score = null;
+    w.eval("plan.nodes[4].resources[1].done = true; plan.nodes[4].resources[2].hidden = true; plan.nodes[3].known = true; plan.nodes[2].best_score = 0.5; 1");
+    w.eval(`mergeContent(${JSON.stringify(fresh)}); 1`);
+    const r = (k, f) => w.eval(`plan.nodes[4].resources[${k}].${f}`);
+    log(r(1, "done") === true && r(2, "hidden") === true && r(0, "done") === false && w.eval("plan.nodes[3].known") === true,
+      "a build's plan merges in: done and hidden stay by link, and known stays");
+    log(w.eval("plan.nodes[4].best_score") === null && w.eval("plan.nodes[2].best_score") === 0.5, "a quiz score stays while the quiz is the same, and goes with a new quiz");
   });
   out.push(`DONE ${out.length} checks`);
   document.getElementById("out").textContent = out.join("\n");

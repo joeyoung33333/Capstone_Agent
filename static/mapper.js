@@ -2,7 +2,8 @@
    and Filters. index.html loads it, with static/app.js running the page; documentation/ui_design.html loads it too. It
    draws from data in the app's own formats, which the page sets and its functions read when called, never while
    loading: plan (a plan file, plan.py's format), runs (each chat turn's and build's rows, as the server streams them),
-   usage (GET /quota's answer), flagged (topics the judge sent back) and state (start, build or map). */
+   usage (GET /quota's answer), flagged and pending (a build's topics being redone, and those it hasn't written yet) and
+   state (start, build or map). */
 
 /* =========================================================================
    Constants
@@ -82,7 +83,8 @@ let paneBox = null;   // the spot and size the user chose for the floating pane 
 let plan = null;    // the map, in plan.py's format (null before there is one); your progress is kept on it
 let runs = [];      // the Activity's chat turns and builds, oldest first: { kind: "chat" or "build", rows, now, ended }
 let usage = null;   // GET /quota's answer, or null before it is read
-const flagged = new Set();   // topics (node ids) the judge sent back, until their redo starts
+const flagged = new Set();   // topics (node ids) the build is redoing, until their new research is in the plan
+const pending = new Set();   // topics the running build hasn't written yet
 const openState = {}, seen = new Set();   // which Activity sections, timeline groups and rows are open; which timeline rows have been shown
 const filtered = new Set();   // config.FILTERS values switched off: a status ("completed"), a resource type ("video") or a source id ("youtube.com")
 let chat = [];   // the chat's messages: { who, body, cls }, and a reply's text, cards and the message it answers
@@ -177,12 +179,12 @@ function leftText(i) {
   if (t.best_score === null) parts.push("the quiz");
   return parts.length ? "Left: " + parts.join(" and ") : "All done";
 }
-// Each topic's research state while a build runs: flagged once the judge sends it back, researching until its research is in the plan.
+// Each topic's research state while a build runs: flagged while it is redone, researching until its research is in the plan.
 // A topic you already know shows as completed throughout.
 function research(i) {
   const t = plan.nodes[i];
   if (flagged.has(t.node_id)) return "flagged";
-  return state === "build" && !t.known && t.resources === null ? "researching" : "ready";
+  return !t.known && pending.has(t.node_id) ? "researching" : "ready";
 }
 const readyCount = () => plan.nodes.filter((_, i) => research(i) === "ready").length;
 // The Activity's runs. Each row comes from the server twice, when it starts (to: null) and when it ends; the second replaces the first.
@@ -551,7 +553,13 @@ function quiz() {
     d.querySelector("#qx").onclick = () => closeQuiz();
     d.querySelector("#qf").onclick = () => {
       const s = picked.filter((x, k) => x === qs[k].answer_index).length / qs.length;
-      progress(() => (t.best_score = t.best_score === null ? s : Math.max(t.best_score, s)), 2); closeQuiz();
+      const now = plan.nodes.find((x) => x.node_id === t.node_id);   // a build may have written the map meanwhile
+      if (now.questions.map((q) => q.question_id).join() === qs.map((q) => q.question_id).join()) {
+        progress(() => (now.best_score = now.best_score === null ? s : Math.max(now.best_score, s)), 2);
+      } else {
+        toast("This topic got a new quiz while you answered, so the score isn't kept: take the new one.");
+      }
+      closeQuiz();
     };
     d.querySelector("#qp").onclick = () => { n--; draw(); };
     d.querySelector("#qn").onclick = () => { n++; draw(); };
@@ -657,14 +665,16 @@ const msg = ({ who, body, cls = "" }) => `<div class="msg ${cls}"><div class="wh
 // A card in the chat waits for you to press one of its buttons; the Chat rail shows it.
 let cardWaiting = false;
 let replying = false;   // the mapper is answering (the page sets it): the composer waits, and Send becomes Stop
+const busy = () => replying || state === "build";   // nothing else starts while the mapper replies or a map builds
 function renderChat() {
   $("chat").innerHTML = chat.map((m) => msg(m)).join("");
   $("chat").scrollTop = $("chat").scrollHeight;
   const paused = state === "build";
-  $("composer").placeholder = paused ? "Paused" : replying ? "The mapper is replying" : "Ask the mapper";
-  $("composer").disabled = paused || replying; $("send").disabled = paused;
-  $("send").textContent = replying ? "Stop" : "Send";
-  $("send").dataset.tip = paused ? "The chat is paused while the map builds" : replying ? "Stop the mapper" : "Send to the mapper (Enter)";
+  $("composer").placeholder = paused ? "Paused while the map builds" : replying ? "The mapper is replying" : "Ask the mapper";
+  $("composer").disabled = busy();
+  $("chat").querySelectorAll("button").forEach((b) => (b.disabled = busy()));   // Apply, Approve, Try again wait too
+  $("send").textContent = busy() ? "Stop" : "Send";
+  $("send").dataset.tip = paused ? "Stop the build" : replying ? "Stop the mapper" : "Send to the mapper (Enter)";
 }
 function addMsg(m) { chat.push(m); $("chat").insertAdjacentHTML("beforeend", msg(m)); $("chat").scrollTop = $("chat").scrollHeight; return chat.length - 1; }
 function setMsg(k, body) { chat[k].body = body; $("chat").children[k].querySelector(".body").innerHTML = body; }

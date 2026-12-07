@@ -4,8 +4,8 @@ work; the topics it flags (and any the round couldn't research) are redone while
 Python runs every stage, each within its own limit and the build's (build_s), and writes each researcher's topics into
 the plan as it finishes, so the page redraws them. Events, besides the Activity rows: "plan" after each write (the
 plan, and the topics just written), "flagged" before a redo (the topics and why), and "built" at the end (what the
-build did and, if it had problems, a message for the chat with any settings card). If the lead fails on the first
-round the job fails, and the page offers Try again.
+build did and, if it had problems, a message for the chat with any settings card). If the lead can't start the
+research on the first round, every topic is flagged with why.
 """
 
 import asyncio
@@ -40,21 +40,24 @@ def why(e: Exception) -> str:
     return "it took too long" if isinstance(e, TimeoutError) else f"{type(e).__name__}: {e}"
 
 
-def after_build(plan: Plan, settings: dict, flagged: dict[str, str], unchecked: list[str],
-                out_of_time: set[str]) -> dict:
+def after_build(plan: Plan, settings: dict, flagged: dict[str, str], unchecked: list[str], out_of_time: set[str],
+                failed_searches: dict[str, str]) -> dict:
     """What the chat says after a build with problems (user 12/6): a message, which the mapper reads too, and a
     settings card giving more time to whatever ran out of it, where its setting can go higher. {} after a clean build.
+    failed_searches: the sources whose searches all failed during this build, by name, with why.
     """
     names = {t.node_id: t.name for t in plan.nodes}
     parts = []
     if flagged:
-        needs = [f"{names[n]} ({why.rstrip('.')})" for n, why in flagged.items()]
+        by_note = defaultdict(list)   # topics that need work for the same reason are named together
+        for node_id, note in flagged.items():
+            by_note[note.rstrip(".")].append(names[node_id])
+        needs = [f"{', '.join(topics)} ({note})" for note, topics in by_note.items()]
         parts.append("These topics still need work: " + "; ".join(needs) + ".")
     if unchecked:
         parts.append("The judge couldn't check " + ", ".join(names[n] for n in unchecked) + ".")
-    failed = [f"{s.name} ({s.detail})" for s in plan.sources if s.status == "failed"]
-    if failed:
-        parts.append("Searches failed: " + "; ".join(failed) + ".")
+    if failed_searches:
+        parts.append("Searches failed: " + "; ".join(f"{name} ({why})" for name, why in failed_searches.items()) + ".")
     if not parts:
         return {}
     more_time = []
@@ -118,6 +121,7 @@ class Build:
         self.failed = {}           # node_id → why this round didn't research it
         self.researched = []       # every topic written into the plan, in order
         self.out_of_time = set()   # the agents that ran out of time: lead, researcher, judge
+        self.failed_searches = {}  # source name → why, for each source whose searches all failed during this build
         self.lead_timer = None     # the lead's time limit, for its own call: off once its research starts
 
     def left(self) -> float:
@@ -134,6 +138,8 @@ class Build:
         while True:
             written = await self.research_round(todo, flagged, first)
             if written is None:   # the lead failed: on a redo, the first round's results stand
+                if first:
+                    flagged = self.failed
                 break
             verdict = await self.judge_round(written, first)
             if verdict is None:
@@ -150,13 +156,14 @@ class Build:
         self.job.emit("plan", {"plan": self.ctx.plan.model_dump(), "written": []})
         self.job.emit("built", {"researched": list(dict.fromkeys(self.researched)), "flagged": flagged,
                                 "unchecked": unchecked, "out_of_time": sorted(self.out_of_time),
-                                **after_build(self.ctx.plan, self.settings, flagged, unchecked, self.out_of_time)})
+                                **after_build(self.ctx.plan, self.settings, flagged, unchecked, self.out_of_time,
+                                              self.failed_searches)})
 
     async def research_round(self, node_ids: list[str], notes: dict[str, str], first: bool) -> list[str] | None:
         """One round's research: the lead writes each topic's focus and calls research_topics, which runs the
         researchers. The topics written into the plan; a topic the round asked for but didn't write is noted in
         self.failed (with its earlier note, on a redo). None if the lead didn't start the research (after its
-        retry), which on the first round fails the build.
+        retry), with every topic noted.
         """
         before = len(self.researched)
         self.failed = {}
@@ -184,8 +191,7 @@ class Build:
                     if node_id not in written:
                         self.failed.setdefault(node_id, notes.get(node_id, "it wasn't researched"))
                 return written
-        if first:
-            raise RuntimeError(f"The lead didn't start the research: {failure}")
+        self.failed = {node_id: f"the lead didn't start the research: {failure}" for node_id in node_ids}
         return None
 
     async def research_all(self, groups: list[list[TopicBrief]]) -> str:
@@ -305,6 +311,8 @@ class Build:
                 status, detail = "not_needed", ""
             elif len(errors) == len(answers[tool]) and s.source_id not in INSIDE_ANOTHER:
                 status, detail = ("failed", failures[0]) if failures else ("skipped", "budget used up")
+                if failures:
+                    self.failed_searches[s.name] = failures[0]
             elif kept[s.source_id]:
                 status, detail = "ok", f"{kept[s.source_id]} kept"
             elif s.source_id in INSIDE_ANOTHER:

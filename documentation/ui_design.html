@@ -84,12 +84,13 @@
 const BUILD_NOW = [12, 32, 47, 70, 90, 108, runEnd(RECORDED.build.rows)];
 const STEP_MS = 2600;
 // What the demo build writes into the plan, and when: each researcher's topics as it finishes, the judge's flag, then the redo.
-// A real build's plan updates come with step 13; until step 14 records one, the demo builds the example plan.
+// The strip's Building demo: hand-made rows, kept for the states a redo shows (the recorded build had none). Approve and
+// Apply on this page replay the real recorded build (RECORDED.build.events) through app.js instead.
 const BUILD_WRITES = [{ at: 30, write: ["n04", "n05"] }, { at: 45, write: ["n06", "n08"] }, { at: 56, write: ["n10", "n15"] },
                       { at: 80, flag: "n06" }, { at: 83.6, redo: "n06" }, { at: 104.5, write: ["n06"] }];
 const NOTES = {
   start: ["Before a map exists, the center shows the two paths and the three guided steps. A path, or anything you type, goes to the mapper: here a fake server replays the turns recorded from the real one.", "Filters, Settings and Examples open as dropdowns; Upload reads a map you downloaded; Download saves this one. Chat and Activity collapse to slim rails with indicators."],
-  build: ["The map fills in as each researcher finishes: its topics turn from Researching to ready as the build writes their research into the plan.", "The Agents graph and the Run timeline read the build's rows in the server's format, made by hand until step 14 records a real build. Settings that shape a build are locked until it finishes."],
+  build: ["The map fills in as each researcher finishes: its topics turn from Researching to ready as the build writes their research into the plan.", "The Agents graph and the Run timeline read the build's rows in the server's format; this demo's are made by hand to show a redo, while Approve or Apply in the chat replay a real recorded build. Settings that shape a build are locked until it finishes."],
   map: ["Each topic's track has one bar per video and a diamond for the quiz. A topic is completed when every video is checked and the quiz has been taken, or when it is marked as known.",
         "The map is documentation/plan_example.json; the chat is three turns recorded from the real mapper, and its changes card applies the recorded POST /apply answer. Celebrations: the background dots ripple from the middle of the map, a little for a checked video, more for a finished quiz, across the map for a completed topic, and over the whole screen when the map is complete. Try the strip buttons, or Settings > Appearance to turn them off."],
 };
@@ -110,7 +111,7 @@ function chatRun(k) {
 const buildRun = (now) => ({ kind: "build", rows: RECORDED.build.rows, now, ended: now >= runEnd(RECORDED.build.rows) });
 // The demo build at a moment: the example plan before its build (no research, progress or searches on topics not marked known), with the
 // build's writes up to then: fresh research (nothing checked yet) lands in the plan, a flagged topic waits for its redo, and a
-// redo researches it again (shown here by emptying its research; step 13 decides how a real redo shows).
+// redo researches it again (shown here by emptying its research; the real page keeps it, shown as flagged, until the redo writes it).
 function buildTo(now) {
   plan = copy(RECORDED.plan); flagged.clear();
   plan.nodes.filter((t) => !t.known).forEach((t) => Object.assign(t, { resources: null, questions: [], best_score: null }));
@@ -121,6 +122,7 @@ function buildTo(now) {
     if (w.redo) { flagged.delete(w.redo); Object.assign(node(w.redo), { resources: null, questions: [] }); }
     (w.write || []).forEach((id) => Object.assign(node(id), { resources: (copy(researched(id).resources) ?? []).map((r) => ({ ...r, done: false })), questions: copy(researched(id).questions) }));
   }
+  pending.clear(); plan.nodes.filter((t) => !t.known && t.resources === null).forEach((t) => pending.add(t.node_id));
   runs[runs.length - 1] = buildRun(now);
 }
 // The page after the first n recorded turns, as app.js keeps it: the chat's messages, what POST /chat carries, and the cards
@@ -142,7 +144,8 @@ const RUNS = { start: () => [], build: () => [chatRun(0), chatRun(1), buildRun(B
 function setState(s, uploaded) {
   timers.forEach(clearTimeout); timers = [];
   if (turn) { turn.source.close(); clearInterval(turn.clock); turn = null; replying = false; }   // a reply being replayed is dropped
-  state = s; sel = null; seen.clear(); usage = RECORDED.quota; flagged.clear();
+  if (build) { build.source.close(); clearInterval(build.clock); build = null; }                 // and a build
+  state = s; sel = null; seen.clear(); usage = RECORDED.quota; flagged.clear(); pending.clear();
   recordedChat({ start: 0, build: 2, map: 3 }[s]); runs = RUNS[s]();
   if (s === "build") chat.push({ who: "Building", body: `<span class="cursor">Topics fill in as each researcher finishes. The chat is paused until the build is done</span>`, cls: "note" });
   if (s === "start") plan = null;

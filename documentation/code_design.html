@@ -61,7 +61,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── search.py             <span class="c">calls to the five services</span>
 │   └── budget.py             <span class="c">the budget keeper</span>
 ├── static/                   <span class="c">shared with documentation/ui_design.html</span>
-│   ├── app.js                <span class="c">the page's flow: chat turns, cards, Upload, Examples, New chat, saving</span>
+│   ├── app.js                <span class="c">the page's flow: chat turns, builds, cards, Upload, Examples, New chat, saving</span>
 │   ├── mapper.js             <span class="c">map, table, pane, Activity, chat, settings</span>
 │   └── mapper.css            <span class="c">sizes, themes, components</span>
 ├── examples/                 <span class="c">maps for the Examples button, made in the app</span>
@@ -116,7 +116,8 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <li><code>send(message)</code> POST /chat; <code>listen(job, message)</code> its EventSource, which reconnects on its own</li>
 <li><code>useCard(k)</code> Approve, Apply (POST /apply) or settings; <code>cardHtml(k)</code> a card in words</li>
 <li><code>start()</code>, <code>save()</code> local storage by graph_id; <code>opened(text)</code> through POST /check</li>
-<li><code>openMap(text)</code> Upload and Examples (GET /examples); <code>download()</code>, New chat; to come: <code>startBuild(topicIds)</code>, <code>mergeContent(plan)</code> (14)</li></ul></div>
+<li><code>openMap(text)</code> Upload and Examples (GET /examples); <code>download()</code>, New chat</li>
+<li><code>startBuild(ids)</code> POST /build (Approve, Apply, Research again); <code>followBuild(job)</code> its rows, plan writes (<code>mergeContent</code> keeps your progress), redos; <code>afterBuild</code> a toast, or a message with a settings card</li></ul></div>
 <div><div class="grp">static/mapper.js (shared with ui_design.html)</div><ul>
 <li><code>layout()</code>, <code>graphSvg()</code>, <code>wireGraph()</code> the map</li><li><code>tableHtml()</code> the table</li>
 <li><code>paneHtml()</code> a topic's pane, quiz</li><li><code>statusOf(i)</code> plan.py's status rule; <code>renderSub()</code> the header</li>
@@ -150,12 +151,13 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 
 <div class="card" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/build.py<span class="layer">Workflow</span></h2>
 <div class="role">One build: lead, researchers, judge, one stage at a time, then maybe a redo, within 240 s.</div>
-<ul><li><code>run_build(job, plan, settings, topic_ids, keeper)</code> the loop</li>
-<li><code>research_all(ctx, groups)</code> the researchers at once; what research_topics runs, on the groups it split</li>
-<li><code>research_group(ctx, group)</code> one researcher on its topics</li>
-<li>each round, <code>plan.check_plan</code> after the researchers: its report, such as a topic left without results, goes to the judge with the topics</li>
-<li><code>should_redo(verdict, clock, rounds_left)</code></li></ul>
-<div class="imp">Imports team.lead, team.researcher, team.judge, tools.tools (Context), workflow.events, plan, config</div></div>
+<ul><li><code>run_build(job, plan, settings, topic_ids)</code> a job's work: one <code>Build</code></li>
+<li><code>Build.run</code> the rounds: research, judge, then a redo of the flagged and failed topics while a round and 165 s are left</li>
+<li><code>research_round</code> the lead (1 retry), whose research_topics runs <code>research_all</code>: one researcher per group at once (<code>research</code>, "Researcher N")</li>
+<li>each researcher's topics written into the plan as it finishes (<code>kept</code>: links only by search result id), with the sources' statuses (<code>with_sources</code>); a "plan" event each time</li>
+<li><code>judge_round</code> <code>plan.check_plan</code>'s report and the topics go to the judge (1 retry); if it fails, the plan is kept unchecked</li>
+<li>events: plan, flagged (before a redo), built (what the build did)</li></ul>
+<div class="imp">Imports team.lead, team.researcher, team.judge, tools.tools (Context), tools.budget, workflow.events, plan, config</div></div>
 
 <div class="card wide" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/events.py<span class="layer">Workflow</span></h2>
 <div class="role">A job's numbered events, the live stream, and the hooks that write Activity rows.</div>

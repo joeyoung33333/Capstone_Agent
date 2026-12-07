@@ -1,7 +1,8 @@
-"""Mapper's web server: the page, chat turns as jobs with their live event streams, and the small routes the page calls.
+"""Mapper's web server: the page, chat turns and builds as jobs with their live event streams, and the small routes the
+page calls.
 
-A chat turn starts as a job tied to whoever started it; the page reads its events from /jobs/{id}/events, a stream
-the browser reconnects to on its own, and can stop it. Nothing about a person is kept here: the browser sends the
+A chat turn or a build starts as a job tied to whoever started it; the page reads its events from /jobs/{id}/events, a
+stream the browser reconnects to on its own, and can stop it. Nothing about a person is kept here: the browser sends the
 chat, the plan and the settings with each request.
 """
 
@@ -14,12 +15,13 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from config import IAP_AUDIENCE, IAP_KEYS, LIMITS, ON_CLOUD_RUN, clamp
 from plan import Plan, PlanError, Strict, apply_changes, old_videos, parse_plan, refresh_videos
 from tools.budget import Keeper
 from tools.search import SearchError, youtube_check
+from workflow.build import run_build
 from workflow.chat import ChatMessage, run_turn
 from workflow.events import Job, get_job, start_job
 
@@ -57,7 +59,7 @@ def own_job(job_id: str, person: str) -> Job:
     """The job, if this person started it and it is still kept."""
     job = get_job(job_id)
     if job is None or job.owner != person:
-        raise HTTPException(404, "That chat turn has ended.")
+        raise HTTPException(404, "That job has ended.")
     return job
 
 
@@ -85,6 +87,27 @@ async def chat(body: ChatRequest, person: Annotated[str, Depends(signed_in)]) ->
     """Start one chat turn; its events come from /jobs/{id}/events."""
     plan = None if body.plan is None else checked(body.plan)
     job = start_job(run_turn, body.message, body.history, plan, body.settings)
+    job.owner = person
+    return {"job": job.id}
+
+
+class BuildRequest(Strict):
+    """The map, the topics to research in it, and the settings."""
+
+    plan: dict
+    topic_ids: Annotated[list[str], Field(min_length=1)]
+    settings: dict
+
+
+@app.post("/build")
+async def build(body: BuildRequest, person: Annotated[str, Depends(signed_in)]) -> dict:
+    """Start a build of these topics; its events come from /jobs/{id}/events."""
+    plan = checked(body.plan)
+    in_plan = {t.node_id for t in plan.nodes}
+    missing = [n for n in body.topic_ids if n not in in_plan]
+    if missing:
+        raise HTTPException(400, [f"The map has no topic {n}." for n in missing])
+    job = start_job(run_build, plan, body.settings, body.topic_ids)
     job.owner = person
     return {"job": job.id}
 

@@ -1,18 +1,21 @@
 /* Mapper's page flow, run by index.html, and by documentation/ui_design.html against a fake server. A chat turn is POST /chat,
-   then its job's event stream: rows for Activity, cards, the reply, then the end. Also Stop and Try again, the cards
-   (Approve a syllabus; Apply changes through POST /apply, or settings in the menu), New chat, Download, Upload and
-   Examples, and the map and chat kept in this browser's local storage by graph_id. Every map that opens (an upload, an
-   example or one saved here) goes through POST /check. Drawing is mapper.js's. */
+   then its job's event stream: rows for Activity, cards, the reply, then the end. A build is POST /build, then its stream:
+   rows, the plan after each researcher's write (merged with your progress), the topics being redone, then what it did.
+   Also Stop and Try again, the cards (Approve a syllabus, which builds it; Apply changes through POST /apply, which builds
+   the topics that need research; or settings in the menu), New chat, Download, Upload and Examples, and the map and
+   chat kept in this browser's local storage by graph_id. Every map that opens (an upload, an example or one saved here)
+   goes through POST /check. Drawing is mapper.js's. */
 
 const STORE = "mapper:";   // local storage: mapper:current names the open map (its graph_id, or "new" before there is one)
 const GREETING = { who: "Mapper", body: "Hi. Pick a path or tell me a subject, and any topics you want included." };
 let said = [];     // the chat as POST /chat takes it: { role, text, asks_question, cards }
 let cards = [];    // every card shown, by number: the server's card, plus used ("Approved.", "Applied." or "Dismissed.")
 let turn = null;   // the turn running now, once POST /chat has answered: { job, source, clock, reply (its message's index) }
+let build = null;  // the build running now, once POST /build has answered: { job, source, clock }
 // False after a saved map failed to reopen: it stays saved, for the next visit to try again, so nothing is saved while
 // no map is open (another map opening saves as usual) until New chat.
 let canSave = true;
-let stopAsked = false;   // Stop pressed before POST /chat answered: the turn stops as soon as it has a job
+let stopAsked = false;   // Stop pressed before POST /chat or /build answered: the job stops as soon as it has started
 
 const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 // What a refused request says: the route's own problems, FastAPI's field errors, or the status of anything else (a proxy's page).
@@ -68,9 +71,13 @@ async function readUsage() {   // the quotas stay Unknown if the server can't sa
   const res = await fetch("/quota").catch(() => null);
   if (res?.ok) { usage = await res.json(); renderActivity(); }
 }
-// Leaving the page keeps your progress (it is on the plan); a turn still running is kept as one to try again.
+// Leaving the page keeps your progress (it is on the plan); a turn still running is kept as one to try again, and a build
+// as the topics it hadn't written yet, to build again.
 function leave() {
+  const job = (turn || build)?.job;
+  if (job) navigator.sendBeacon(`/jobs/${job}/stop`);   // the page is going: stop spending on it now
   if (turn) setMsg(turn.reply, retryBody(turn.reply, "the page was closed during it"));
+  if (build) buildNote("The build stopped when the page closed.", [...pending], "Build the rest");
   save();
 }
 
@@ -86,7 +93,7 @@ async function send(message, again = false) {
   }
   listen((await res.json()).job, message);
 }
-const stopTurn = (job) => post(`/jobs/${job}/stop`, {}).catch(() => toast("Stop can't reach the server, so the mapper goes on."));
+const stopJob = (job) => post(`/jobs/${job}/stop`, {}).catch(() => toast("Stop can't reach the server, so it goes on."));
 const retryBody = (k, why) => `The mapper couldn't answer (${esc(why)}). <button class="btn sm" data-retry="${k}" data-tip="Send the same message again">Try again</button>`;
 // Follow a turn's events until its end. The browser reconnects a dropped stream itself, from the last event it got.
 function listen(job, message) {
@@ -95,7 +102,7 @@ function listen(job, message) {
   const source = new EventSource(`/jobs/${job}/events`);
   const tick = () => { run.now = (performance.now() - began) / 1000; renderActivity(); };
   turn = { job, source, clock: setInterval(tick, 500), reply };
-  if (stopAsked) stopTurn(job);
+  if (stopAsked) stopJob(job);
   runs.push(run); renderActivity();
   source.addEventListener("row", (e) => { addRow(run, JSON.parse(e.data)); tick(); });
   source.addEventListener("card", (e) => { cards.push(JSON.parse(e.data)); shown.push(cards.length - 1); });
@@ -120,14 +127,18 @@ function finish(run) {
 }
 $("composerForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  if (replying) { if (turn) stopTurn(turn.job); else stopAsked = true; return; }   // Send is Stop while the mapper replies
+  if (busy()) {   // Send is Stop while the mapper replies or a map builds
+    const job = (turn || build)?.job;
+    if (job) stopJob(job); else stopAsked = true;
+    return;
+  }
   const text = $("composer").value.trim(); if (!text) return;
   $("composer").value = ""; send(text);
 });
 $("send").addEventListener("click", (e) => { if (e.detail > 1) e.preventDefault(); });   // a double-click on Send doesn't also press Stop
 // A Start view path asks the mapper for that subject, with the path's scope.
 $("center").addEventListener("click", (e) => {
-  const path = e.target.closest("[data-start]"); if (!path || replying) return;
+  const path = e.target.closest("[data-start]"); if (!path || busy()) return;
   if (!VAL.testing) { const n = PATHS.find((p) => p.subjects.includes(path.dataset.start)).topics; Object.assign(VAL, scopeValues(n), { scope: n }); syncSettings(); }
   send(`I want to learn ${path.dataset.start}.`);
 });
@@ -161,22 +172,26 @@ function cardHtml(k) {
   if (c.kind === "changes") return `<h5>Proposed changes</h5>${list(c.words ?? c.changes.map(changeText))}` + acts("Apply", "Make these changes to the map");
   return `<h5>Proposed settings</h5>${list([...c.settings.map(settingText), ...c.filters.map(filterText)])}${c.note ? `<p class="meta">${esc(c.note)}</p>` : ""}` + acts("Apply", "Change these settings");
 }
-const replyBody = (m) => esc(m.text) + m.cards.map(cardHtml).join("");
+const replyBody = (m) => esc(m.text) + m.cards.map(cardHtml).join("") + (m.again ? " " + buildButton(m.again, "Research again") : "");
 async function useCard(k) {
   const c = cards[k];
-  if (c.kind === "syllabus") {   // the approved syllabus becomes the map (it is built in step 14)
+  let toBuild = [];
+  if (c.kind === "syllabus") {   // the approved syllabus becomes the map, and every topic you don't know yet is built
     cards.forEach((x) => { if (x.kind === "syllabus" && !x.used) x.used = "Not chosen."; });
     c.used = "Approved.";
     afterCard();   // a map that was open keeps its progress, and its chat shows this card used, so it can't be approved again
     localStorage.removeItem(STORE + "new");
-    plan = structuredClone(c.plan); state = "map"; sel = null; flagged.clear();
+    plan = structuredClone(c.plan); state = "map"; sel = null;
+    toBuild = plan.nodes.filter((t) => !t.known).map((t) => t.node_id);
   } else if (c.kind === "changes") {
     const res = await post("/apply", { plan, changes: c.changes }).catch(() => null);
     if (!res?.ok) { toast(`These changes can't be made now: ${res ? await problem(res) : "the server can't be reached"}`); return; }
     const out = await res.json();
+    if (c.used) return;   // pressed twice while POST /apply answered: the first press makes the changes
     c.words = c.changes.map(changeText);   // in the old map's names: a topic it removes can't be named after
     plan = out.plan; sel = null;
     c.used = "Applied." + (out.research.length ? ` New research is needed for ${out.research.map(nameOf).join(", ")}.` : "");
+    toBuild = out.research;
   } else {
     const testing = c.settings.find((s) => s.setting === "testing");   // first: turning Testing mode off puts its values back
     if (testing && VAL.testing !== testing.value) toggleSetting("testing");
@@ -185,6 +200,7 @@ async function useCard(k) {
     c.used = "Applied.";
   }
   afterCard();
+  if (toBuild.length) startBuild(toBuild);
 }
 function afterCard() {
   chat.forEach((m, i) => { if (m.cards) setMsg(i, replyBody(m)); });
@@ -192,23 +208,106 @@ function afterCard() {
   show(); save();
 }
 $("chat").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-card], [data-retry]"); if (!b || replying) return;
+  const b = e.target.closest("[data-card], [data-retry], [data-build]"); if (!b || busy()) return;
+  if (b.dataset.build) {   // the button goes once used: pressing it again would research those topics again
+    const k = [...$("chat").children].indexOf(b.closest(".msg"));
+    chat[k].again = null;
+    b.remove();
+    chat[k].body = $("chat").children[k].querySelector(".body").innerHTML;
+    startBuild(b.dataset.build.split(" "));
+    return;
+  }
   if (b.dataset.retry) { setMsg(+b.dataset.retry, "Trying again."); send(chat[+b.dataset.retry].message, true); return; }
   if (b.dataset.act === "use") useCard(+b.dataset.card);
   else { cards[+b.dataset.card].used = "Dismissed."; afterCard(); }
 });
 
+/* ---- a build */
+// A note in the chat about a build that didn't finish, with a button to build what it left.
+const buildNote = (text, ids, label) => addMsg({ who: "Mapper", body: `${esc(text)} ${buildButton(ids, label)}`, cls: "note" });
+const buildButton = (ids, label) => ids.length ? `<button class="btn sm" data-build="${ids.join(" ")}" data-tip="Research these topics: ${esc(ids.map(nameOf).join(", "))}">${label}</button>` : "";
+async function startBuild(ids) {
+  state = "build"; stopAsked = false; ids.forEach((id) => pending.add(id)); show();
+  const res = await post("/build", { plan, topic_ids: ids, settings: VAL }).catch(() => null);   // the server drops the browser's own settings
+  if (!res?.ok) {
+    state = "map"; pending.clear();
+    buildNote(`The build couldn't start: ${res ? await problem(res) : "the server can't be reached."}`, ids, "Try again");
+    show(); save(); return;
+  }
+  followBuild((await res.json()).job);
+}
+// Follow a build's events until its end: the map fills in as each researcher finishes.
+function followBuild(job) {
+  const run = { kind: "build", rows: [], now: 0, ended: false }, began = performance.now();
+  const source = new EventSource(`/jobs/${job}/events`);
+  const tick = () => { run.now = (performance.now() - began) / 1000; renderActivity(); };
+  build = { job, source, clock: setInterval(tick, 500) };
+  if (stopAsked) stopJob(job);
+  runs.push(run); renderActivity();
+  source.addEventListener("row", (e) => { addRow(run, JSON.parse(e.data)); tick(); });
+  source.addEventListener("plan", (e) => {
+    const { plan: fresh, written } = JSON.parse(e.data);
+    mergeContent(fresh);
+    written.forEach((id) => { pending.delete(id); flagged.delete(id); });
+    refresh(); renderActivity(); save();
+  });
+  source.addEventListener("flagged", (e) => {
+    for (const id of Object.keys(JSON.parse(e.data).topics)) { flagged.add(id); pending.add(id); }
+    refresh();
+  });
+  source.addEventListener("built", (e) => afterBuild(JSON.parse(e.data)));
+  source.addEventListener("end", (e) => {
+    const { status, error } = JSON.parse(e.data);
+    if (status === "failed") buildNote(`The build couldn't finish (${error}).`, [...pending], "Try again");
+    if (status === "stopped") buildNote("Build stopped.", [...pending], "Build the rest");
+    endBuild(run);
+  });
+  source.onerror = () => {
+    if (source.readyState !== EventSource.CLOSED) return;
+    buildNote("The connection to the build was lost.", [...pending], "Build the rest");
+    endBuild(run);
+  };
+}
+function endBuild(run) {
+  build.source.close(); clearInterval(build.clock); build = null;
+  run.ended = true; run.now = runEnd(run.rows);
+  state = "map"; pending.clear(); flagged.clear();
+  show(); save(); readUsage();
+}
+// A build's plan into this page's copy: the build writes topics' research and the sources' statuses; your progress made
+// meanwhile stays (a resource's done and hidden, by its link; a topic's known and notes; its quiz score while the quiz is the same).
+function mergeContent(fresh) {
+  const mine = Object.fromEntries(plan.nodes.map((t) => [t.node_id, t]));
+  for (const t of fresh.nodes) {
+    const m = mine[t.node_id], before = Object.fromEntries((m.resources || []).map((r) => [r.url, r]));
+    (t.resources || []).forEach((r) => { if (before[r.url]) Object.assign(r, { done: before[r.url].done, hidden: before[r.url].hidden }); });
+    Object.assign(t, { known: m.known, notes: m.notes });
+    if (t.questions.map((q) => q.question_id).join() === m.questions.map((q) => q.question_id).join()) t.best_score = m.best_score;
+  }
+  plan = fresh;
+}
+// What the build did: a clean build is a toast; one with problems is a Mapper message with any settings card, kept in the
+// chat the mapper reads, and a button to research the topics that still need work.
+function afterBuild(b) {
+  if (!b.message) { toast(`The map is built: ${b.researched.length} topic${b.researched.length === 1 ? "" : "s"} researched.`); return; }
+  const m = { who: "Mapper", text: b.message, cards: [], again: Object.keys(b.flagged) };
+  if (b.card) { cards.push(b.card); m.cards.push(cards.length - 1); }
+  addMsg({ ...m, body: replyBody(m) });
+  said.push({ role: "mapper", text: b.message, asks_question: false, cards: b.cards });
+  cardWaiting = cards.some((c) => !c.used);
+}
+
 /* ---- Upload and Examples: a map opens with the chat this browser kept for it, or a new chat */
 async function openMap(text, done) {
   const opening = await opened(text, done); if (!opening) return;
-  if (replying) { toast("The mapper is replying: open the map again once it has answered."); return; }
+  if (busy()) { toast(`${replying ? "The mapper is replying" : "A map is building"}: open the map again once it has finished.`); return; }
   save();   // the map that was open keeps its chat
   const kept = JSON.parse(localStorage.getItem(STORE + opening.graph_id));
   said = kept ? kept.said : []; chat = kept ? kept.chat : [GREETING]; cards = kept ? kept.cards : [];
-  plan = opening; state = "map"; sel = null; runs = []; flagged.clear(); cardWaiting = cards.some((c) => !c.used);
+  plan = opening; state = "map"; sel = null; runs = []; cardWaiting = cards.some((c) => !c.used);
   show(); save();
 }
-$("uploadBtn").onclick = () => { if (!replying) $("uploadInput").click(); };
+$("uploadBtn").onclick = () => { if (!busy()) $("uploadInput").click(); };
 $("uploadInput").onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = ""; if (!file) return;
   await openMap(await file.text(), `Opened ${file.name}.`);
@@ -220,7 +319,7 @@ async function showExamples() {
     '<p class="meta">No examples yet.</p>';
 }
 $("examplesDrop").addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-example]"); if (!b || replying) return;
+  const b = e.target.closest("[data-example]"); if (!b) return;
   toggleDrop(null);
   const res = await fetch(`/examples/${encodeURIComponent(b.dataset.example)}`).catch(() => null);
   if (!res?.ok) { toast("That example can't be opened right now."); return; }
@@ -238,7 +337,7 @@ function download() {
 $("downloadBtn").onclick = download;
 // New chat clears the chat and the map from the page (a map stays saved in this browser under its graph_id); it offers Download first.
 $("newChat").onclick = () => {
-  if (replying) return;
+  if (busy()) return;
   const d = document.createElement("dialog");
   d.className = "modal float"; d.setAttribute("aria-label", "Start a new chat");
   d.innerHTML = `<header><b>Start a new chat?</b></header><p>This clears the chat${plan ? " and the map" : ""} from the page.${plan ? " Download the map first to keep a copy you can upload later." : ""}</p>
@@ -252,7 +351,7 @@ $("newChat").onclick = () => {
   d.querySelector("#ncGo").onclick = () => {
     close(); save();   // the map keeps its progress under its graph_id
     canSave = true;
-    plan = null; state = "start"; sel = null; said = []; cards = []; runs = []; chat = [GREETING]; cardWaiting = false; flagged.clear();
+    plan = null; state = "start"; sel = null; said = []; cards = []; runs = []; chat = [GREETING]; cardWaiting = false;
     show(); save();
   };
 };

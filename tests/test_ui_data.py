@@ -82,3 +82,19 @@ def test_the_build_rows_are_in_the_servers_format():
     for row in rows:
         check_row(row)
     assert [r["row"] for r in rows] == list(range(1, len(rows) + 1))
+
+
+def test_the_recorded_build_is_what_the_server_streamed_for_the_example_plan():
+    recorded = DATA["build"]
+    before = parse_plan(recorded["plan"])
+    assert before.graph_id == EXAMPLE["graph_id"]
+    assert recorded["topic_ids"] == [t.node_id for t in before.nodes if not t.known]
+    kinds = [e["kind"] for e in recorded["events"]]
+    assert set(kinds) <= {"row", "plan", "flagged", "built", "end"} and kinds[-2:] == ["built", "end"]
+    for e in recorded["events"]:
+        if e["kind"] == "row":
+            check_row(e["data"])
+        if e["kind"] == "plan":
+            parse_plan(e["data"]["plan"])
+            assert set(e["data"]["written"]) <= set(recorded["topic_ids"])
+    assert [e["at"] for e in recorded["events"]] == sorted(e["at"] for e in recorded["events"])

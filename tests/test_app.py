@@ -142,6 +142,30 @@ def test_only_the_person_who_started_a_turn_can_read_or_stop_it(client, monkeypa
     assert client.get("/jobs/nope/events").status_code == 404
 
 
+# ---- a build
+
+async def builds(job, plan, settings, topic_ids):
+    """A build that reports what it was given."""
+    job.emit("built", {"topics": len(plan.nodes), "topic_ids": topic_ids, "settings": settings})
+
+
+def test_a_build_runs_as_a_job_of_the_person_who_started_it_for_the_topics_asked(client, monkeypatch):
+    monkeypatch.setattr(server, "run_build", builds)
+    server.app.dependency_overrides[server.signed_in] = ada
+    body = {"plan": EXAMPLE, "topic_ids": ["n04", "n05"], "settings": {"testing": True}}
+    job_id = client.post("/build", json=body).json()["job"]
+    got = read(client, job_id)
+    assert got[0][1:] == ("built", {"topics": 8, "topic_ids": ["n04", "n05"], "settings": {"testing": True}})
+    assert got[-1][1:] == ("end", {"status": "done"}) and events.JOBS[job_id].owner == "ada@columbia.edu"
+
+
+@pytest.mark.parametrize("ids, status", [([], 422), (["n04", "n99"], 400)])
+def test_a_build_of_no_topic_or_one_the_map_lacks_is_refused(client, monkeypatch, ids, status):
+    monkeypatch.setattr(server, "run_build", builds)
+    response = client.post("/build", json={"plan": EXAMPLE, "topic_ids": ids, "settings": {}})
+    assert response.status_code == status and events.JOBS == {}
+
+
 # ---- who is signed in
 
 KEY = ec.generate_private_key(ec.SECP256R1())

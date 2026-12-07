@@ -322,6 +322,8 @@ def test_a_researcher_that_fails_flags_its_topics_and_ends_only_its_own_rows_at_
     assert built(got)["flagged"] == {"n03": "Researcher 2 failed: RuntimeError: Vertex 503",
                                      "n04": "Researcher 2 failed: RuntimeError: Vertex 503"}
     assert built(got)["researched"] == ["n01", "n02", "n05", "n06"] and ended_rows(got)
+    assert built(got)["message"] == ("These topics still need work: Topic 3, Topic 4 (Researcher 2 failed: "
+                                     "RuntimeError: Vertex 503).")
     r2_ended = next(k for k, (kind, d) in enumerate(got) if kind == "row" and d["id"] == "r2" and d["to"] is not None)
     assert r2_ended < next(k for k, (kind, _) in enumerate(got) if kind == "plan")   # before the others finish
     assert [t["resources"] is None for t in final_plan(got)["nodes"]] == [False, False, True, True, False, False]
@@ -478,7 +480,7 @@ def test_the_leads_own_limit_ends_a_hung_lead_but_not_its_research(monkeypatch):
     quick(monkeypatch, lead_s=0.05, researcher_s=1)
     started = time.monotonic()
     got = run(monkeypatch, Team(lead=hangs()))
-    assert time.monotonic() - started < 1 and got[-1][1]["error"].endswith("it took too long")
+    assert time.monotonic() - started < 1 and built(got)["flagged"]["n01"].endswith("it took too long")
 
     async def slow(agent, text, ctx):
         await asyncio.sleep(0.15)   # three times the lead's own limit
@@ -497,13 +499,18 @@ def test_the_builds_limit_flags_the_topics_it_cut_short(monkeypatch):
 
 # ---- failures
 
-def test_the_lead_is_retried_once_then_the_build_fails_and_leaves_no_row_running(monkeypatch):
+def test_a_lead_that_fails_twice_flags_every_topic_with_why_and_leaves_no_row_running(monkeypatch):
     team = Team(lead=fails(RuntimeError("Vertex 503")))
     got = run(monkeypatch, team)
-    assert names(team) == ["Lead", "Lead"] and of(got, "plan") == [] and of(got, "built") == []
-    assert got[-1] == ("end", {"status": "failed",
-                               "error": "RuntimeError: The lead didn't start the research: RuntimeError: Vertex 503"})
-    assert ended_rows(got)
+    assert names(team) == ["Lead", "Lead"] and got[-1] == ("end", {"status": "done"}) and ended_rows(got)
+    assert built(got)["flagged"] == {n: "the lead didn't start the research: RuntimeError: Vertex 503" for n in ALL}
+    assert built(got)["message"] == ("These topics still need work: Topic 1, Topic 2, Topic 3, Topic 4, Topic 5, "
+                                     "Topic 6 (the lead didn't start the research: RuntimeError: Vertex 503).")
+
+
+def test_a_lead_out_of_time_twice_is_offered_more_time(monkeypatch):
+    got = run(monkeypatch, Team(lead=fails(TimeoutError())))
+    assert built(got)["card"]["settings"] == [{"setting": "lead_s", "value": 60}]
 
 
 def test_a_lead_that_fails_once_is_retried(monkeypatch):
@@ -526,7 +533,7 @@ def test_a_lead_that_never_calls_research_topics_fails_the_build(monkeypatch):
         return "I'll get on it."
 
     got = run(monkeypatch, Team(lead=chats))
-    assert "it didn't call research_topics" in got[-1][1]["error"]
+    assert built(got)["flagged"]["n01"].endswith("it didn't call research_topics with a topic of the map")
 
 
 def test_a_lead_that_fails_after_starting_the_research_is_not_retried(monkeypatch):
@@ -553,7 +560,7 @@ def test_if_the_judge_fails_the_plan_is_kept_unchecked_with_no_row_running(monke
     assert {k: built(got)[k] for k in ("researched", "flagged", "unchecked", "out_of_time")} == {
         "researched": ALL, "flagged": {}, "unchecked": ALL, "out_of_time": ["judge"]}
     assert built(got)["message"] == "The judge couldn't check Topic 1, Topic 2, Topic 3, Topic 4, Topic 5, Topic 6."
-    assert built(got)["card"] is None   # the judge's limit is already at its most
+    assert built(got)["card"] is None and built(got)["cards"] == ""   # the judge's limit is already at its most
 
 
 def test_topics_the_judge_couldnt_check_add_up_over_rounds(monkeypatch):
@@ -609,6 +616,7 @@ def test_a_source_that_failed_or_is_off_says_so(monkeypatch):
     got = run(monkeypatch, Team(), settings={"mit_learn_calls": 0})
     assert statuses(got)["youtube.com"] == ("failed", "YouTube: quota exceeded")
     assert statuses(got)["learn.mit.edu"] == ("off", "")
+    assert "Searches failed: YouTube (YouTube: quota exceeded)." in built(got)["message"]
 
 
 def test_a_failure_shows_even_when_the_plan_keeps_that_sources_earlier_results(monkeypatch):
@@ -661,15 +669,12 @@ def test_sources_never_searched_because_research_failed_stay_not_searched_yet(mo
 # ---- what the chat says after a build
 
 def test_a_clean_build_says_nothing_in_the_chat():
-    assert after_build(PLAN, build.clamp({}), {}, [], set()) == {}
+    assert after_build(PLAN, build.clamp({}), {}, [], set(), {}) == {}
 
 
 def test_a_build_with_problems_says_what_and_offers_more_time_where_the_settings_allow():
-    plan = PLAN.model_copy(deep=True)
-    plan.sources[6].status = "failed"   # YouTube
-    plan.sources[6].detail = "YouTube: quota exceeded"
-    said = after_build(plan, build.clamp({"researcher_s": 60}), {"n02": "it wasn't researched"}, ["n03"],
-                       {"researcher", "judge"})
+    said = after_build(PLAN, build.clamp({"researcher_s": 60}), {"n02": "it wasn't researched"}, ["n03"],
+                       {"researcher", "judge"}, {"YouTube": "YouTube: quota exceeded"})
     assert said["message"] == ("These topics still need work: Topic 2 (it wasn't researched). The judge couldn't check "
                                "Topic 3. Searches failed: YouTube (YouTube: quota exceeded).")
     assert said["card"] == {"kind": "settings", "settings": [{"setting": "researcher_s", "value": 90}], "filters": [],

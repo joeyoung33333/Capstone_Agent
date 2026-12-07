@@ -1,8 +1,9 @@
 /* A stand-in for Mapper's server, for the UI design page only: it answers static/app.js's requests from the recorded data
    (ui_design_data.js), so the real page flow runs here without a server or any credits. POST /chat replays a recorded turn
    (the opening question, then the syllabus, then, once there is a map, the changes card), event by event, as the server's
-   stream sends them; Stop ends a replay. To try the page's error paths, a message with "fail" in it fails, one with "refuse"
-   is refused (400), and one with "offline" can't reach the server. */
+   stream sends them; POST /build replays the recorded build of the example plan's topics not marked known (any other
+   build replays only its rows and what it did, writing no research); Stop ends a replay. To try the page's error paths,
+   a message with "fail" in it fails, one with "refuse" is refused (400), and one with "offline" can't reach the server. */
 const REPLAY_MS = 120;   // between replayed events
 const jobs = {};         // job id → { events, stopped }
 const answer = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -29,12 +30,20 @@ window.fetch = async (url, options = {}) => {
     jobs[job] = { events: body.message.includes("fail") ? failed : turnFor(body), stopped: false };
     return answer({ job });
   }
+  if (url === "/build") {
+    const job = "job" + (Object.keys(jobs).length + 1);
+    const recorded = body.plan.graph_id === RECORDED.build.plan.graph_id && body.topic_ids.join() === RECORDED.build.topic_ids.join();
+    jobs[job] = { events: RECORDED.build.events.filter((e) => recorded || e.kind !== "plan"), stopped: false };
+    return answer({ job });
+  }
   if (url === "/quota") return answer(RECORDED.quota);
   if (url === "/apply") return answer(RECORDED.apply);
   const stop = url.match(/^\/jobs\/(\w+)\/stop$/);
   if (stop) { jobs[stop[1]].stopped = true; return answer({ status: "stopping" }); }
   return answer({ detail: "Not Found" }, 404);
 };
+// Leaving the page asks the server to stop a running job with a beacon, which a page opened from a file can't send.
+navigator.sendBeacon = (url) => { window.fetch(url, { method: "POST" }); return true; };
 // A job's event stream: its recorded events one by one; after Stop, the end a stopped job sends.
 window.EventSource = class {
   static CLOSED = 2;
