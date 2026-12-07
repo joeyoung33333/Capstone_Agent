@@ -105,7 +105,7 @@ function catchDownload(w) {
     w.dispatchEvent(new w.Event("resize")); await wait(400);
     log(Math.abs(w.eval('pos[3][0]') - moved) < 0.01, theme + ": resizing keeps a dragged topic in place");
     d().getElementById("reset").click(); await wait(30); log(Math.abs(w.eval('pos[3][0] - home[3][0]')) < 0.01, theme + ": Reset layout restores positions");
-    w.openPane(2); await wait(50); { const pane = d().getElementById("pane"), h = pane.querySelector(".handle"), r0 = pane.getBoundingClientRect();
+    w.openPane(2); await wait(50); { const pane = d().getElementById("pane"), h = pane.querySelector("header"), r0 = pane.getBoundingClientRect();
       h.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, clientX: r0.left + 40, clientY: r0.top + 30, pointerId: 1 }));
       h.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: r0.left - 200, clientY: r0.top + 130, pointerId: 1 }));
       h.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
@@ -640,12 +640,12 @@ function catchDownload(w) {
     log(kids.join() === "H2,P,DIV.card,DIV.paths" && /three steps/.test(st.querySelector(":scope > .card h4").textContent), "Start: the three steps sit above the paths");
     log(["path below", "the mapper", "Examples", "Upload"].every((t) => st.querySelector("p").textContent.includes(t)), "Start: one line names every way to begin (a path, the chat, Examples, Upload)");
     const untipped = () => [...d.querySelectorAll("button, [role=button], input[type=checkbox], input[type=range], a.link")].filter((b) => !b.closest("[data-tip]") && !b.matches(".opt")).map((b) => b.id || b.className || b.tagName);
-    await w.eval("showExamples()");
+    await w.eval("readExamples()");
     log(untipped().length === 0, "Start: every control has a tooltip (" + untipped().join() + ")");
     log(d.getElementById("downloadBtn").dataset.tip === "Available once there is a map" && d.getElementById("filtersBtn").dataset.tip === "Filters work once there is a map" && /Open a map you downloaded/.test(d.getElementById("uploadBtn").dataset.tip), "a disabled toolbar button's tooltip says why it is off");
-    w = await load("s=build"); await wait(300); d = w.document; w.openPane(w.eval("plan.nodes.findIndex((_, i) => researchState(i) === 'researching')")); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
+    w = await load("s=build"); await wait(300); d = w.document; w.openPane(w.eval("plan.nodes.findIndex((_, i) => researchState(i) === 'researching')")); await wait(30); await w.eval("readExamples()"); w.eval("renderFilters()");
     log(untipped().length === 0 && /Available when the build finishes/.test(d.getElementById("uploadBtn").dataset.tip) && d.getElementById("send").dataset.tip === "Stop the build", "Building: every control has a tooltip; Upload says why it is off and Send that it stops the build");
-    w = await load("s=map"); await wait(300); d = w.document; w.openPane(4); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
+    w = await load("s=map"); await wait(300); d = w.document; w.openPane(4); await wait(30); await w.eval("readExamples()"); w.eval("renderFilters()");
     log(untipped().length === 0 && d.getElementById("downloadBtn").dataset.tip === "Save this map and your progress as a file", "Map: every control has a tooltip, with the topic pane open (" + untipped().join() + ")");
     log(/In progress\. Left: 1 video$/.test(d.querySelector('.node[data-i="4"]').dataset.tip) && d.querySelector('[data-tip="Lower by 2"][data-k="tavily_credits"]') && /12 topics, 24 Tavily credits, 12 YouTube searches/.test(d.querySelector('#settingsGrid button[data-k="scope"][data-val="focused"]').dataset.tip), "tooltips carry what the label doesn't: a topic's progress, a stepper's step, what a scope sets");
     d.querySelector('[data-f="completed"]').click(); await wait(20);
@@ -984,7 +984,7 @@ function catchDownload(w) {
     log(d().getElementById("quotaText1").textContent === "Unknown" && d().getElementById("quotaText2").textContent === "Unknown", "with GET /quota unreachable, the quotas stay Unknown");
     // GET /examples unreachable: the menu says there are none
     w.eval("const ex = window.fetch; window.fetch = (url, o) => (url === '/examples' ? Promise.reject(new TypeError('Failed to fetch')) : ex(url, o)); 1");
-    await w.eval("showExamples()");
+    await w.eval("readExamples()");
     log(d().getElementById("examplesDrop").textContent === "No examples yet.", "with GET /examples unreachable, the Examples menu says No examples yet.");
     log(w.__errs.length === 0, "leaving, reopening, Examples and errors checks: no script errors (" + w.__errs.join(" | ") + ")");
   });

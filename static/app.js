@@ -12,9 +12,10 @@ const GREETING = { who: "Mapper", body: "Hi. Pick a path or tell me a subject, a
 let said = [];     // the chat as POST /chat takes it: { role, text, asks_question, cards }
 let turn = null;   // the turn running now, once POST /chat has answered: { job, source, clock, reply (its message's index) }
 let build = null;  // the build running now, once POST /build has answered: { job, source, clock }
-// False after a saved map failed to reopen: it stays saved, for the next visit to try again, so nothing is saved while
-// no map is open, until another map opens or New chat.
-let canSave = true;
+const USAGE_MS = 60000;   // the page asks GET /quota again this often while it is in view
+// A saved map that failed to reopen stays the one the next visit tries: nothing saves over it while no map is open,
+// until New chat.
+let reopenFailed = false;
 let back = 0;      // how many of your sent messages back the composer shows, by Up and Down (0: your draft)
 let draft = "";    // what you had typed before going back
 let stopAsked = false;   // Stop pressed before POST /chat or /build answered: the job stops as soon as it has started
@@ -35,7 +36,7 @@ async function problem(res) {
 
 /* ---- keeping the map and the chat */
 function save() {
-  if (!canSave && !plan) return;
+  if (reopenFailed && !plan) return;
   const id = plan ? plan.graph_id : "new";
   localStorage.setItem(STORE + id, JSON.stringify({ plan, said, chat, cards }));
   localStorage.setItem(STORE + "current", id);
@@ -87,13 +88,13 @@ async function start() {
   document.body.inert = true;   // nothing can be used until the saved map has reopened (or failed to)
   plan = saved?.plan ? await checkPlan(JSON.stringify(saved.plan)) : null;
   document.body.inert = false;
-  canSave = !saved?.plan || plan !== null;
+  reopenFailed = Boolean(saved?.plan) && !plan;
   state = plan ? "map" : "start";
   autoFit();
   show(true);
   drawLogo();
   readUsage();
-  showExamples();
+  readExamples();
   setInterval(() => { if (document.visibilityState === "visible") readUsage(); }, USAGE_MS);   // Tavily's count moves late
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("preload")));
   addEventListener("pagehide", leave);   // only now: a page left while the map reopens can't save over it
@@ -118,8 +119,8 @@ function leave() {
 }
 
 /* ---- a chat turn */
-async function send(message, again = false) {
-  if (!again) addMsg({ who: "You", body: esc(message), cls: "you", text: message });
+async function send(message, retry = false) {
+  if (!retry) addMsg({ who: "You", body: esc(message), cls: "you", text: message });
   back = 0;
   replying = true;   // from the moment you send, so a second message can't start a second turn
   stopAsked = false;
@@ -232,7 +233,7 @@ $("send").addEventListener("click", (e) => { if (e.detail > 1) e.preventDefault(
 $("center").addEventListener("click", (e) => {
   const path = e.target.closest("[data-start]");
   if (!path || busy()) return;
-  if (!VAL.testing) {
+  if (!rowLock(ROWS.scope)) {
     setSetting("scope", path.dataset.scope);
     syncSettings();
   }
@@ -263,10 +264,9 @@ function changeText(c) {
   }
   return `Research ${nameOf(c.node_id)} again`;   // redo_topic
 }
-const TYPES = { video: "videos", article: "articles", course: "courses", paper: "papers" };
 // A filter as the Filters menu names it: a status, a resource type, or a source
 function filterText(f) {
-  const what = LABEL[f.filter] ?? TYPES[f.filter] ?? `results from ${sourceName(f.filter)}`;
+  const what = LABEL[f.filter] ?? TYPES[f.filter]?.toLowerCase() ?? `results from ${sourceName(f.filter)}`;
   return `${f.shown ? "Show" : "Hide"} ${what}`;
 }
 // A setting as the menu shows it: on or off, a model's name, or a number with its unit.
@@ -331,7 +331,7 @@ async function useCard(k) {
     if (testing && VAL.testing !== testing.value) toggleSetting("testing");
     // then a scope, a preset, so the card's own topics or budgets win over it; each as the menu would, so a row it shows
     // locked stays as it is
-    const scopeFirst = [...c.settings].sort((a, b) => (b.setting === "scope") - (a.setting === "scope"));
+    const scopeFirst = [...c.settings.filter((s) => s.setting === "scope"), ...c.settings.filter((s) => s.setting !== "scope")];
     for (const s of scopeFirst) {
       if (s.setting !== "testing" && !rowLock(ROWS[s.setting])) setSetting(s.setting, s.value);
     }
@@ -509,7 +509,7 @@ async function openMap(text, openedText) {
 // chat this browser kept for it, or a new one.
 function switchTo(next) {
   save();
-  canSave = true;
+  reopenFailed = false;
   closeQuiz?.();   // a quiz left open belongs to the map that was open, so its score can't land in the next
   const kept = next && JSON.parse(localStorage.getItem(STORE + next.graph_id));
   said = kept ? kept.said : [];
@@ -536,7 +536,7 @@ $("uploadInput").onchange = async (e) => {
   await openMap(await file.text(), `Opened ${file.name}.`);
 };
 // The Examples menu: the maps that ship with the app (GET /examples).
-async function showExamples() {
+async function readExamples() {
   const res = await fetch("/examples").catch(() => null);
   const list = res?.ok ? await res.json() : [];
   const button = (x) => pathButton(x.name, `${x.topics} topics, saved example`,

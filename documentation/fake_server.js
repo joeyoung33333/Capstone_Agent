@@ -59,7 +59,10 @@ window.EventSource = class {
     this.readyState = 1;
     setTimeout(() => this.play(0), REPLAY_MS);
   }
-  addEventListener(kind, fn) { (this.listeners[kind] ||= []).push(fn); }
+  addEventListener(kind, fn) {
+    this.listeners[kind] ||= [];
+    this.listeners[kind].push(fn);
+  }
   close() { this.readyState = EventSource.CLOSED; }
   play(k) {
     if (this.readyState === EventSource.CLOSED) return;

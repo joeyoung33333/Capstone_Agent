@@ -114,12 +114,12 @@ function buildRun(now) {
 // The recorded build at a moment, as app.js would show it: the plan its last write before then sent (or the plan before
 // the build), the topics not written yet, and a flagged topic being redone, until the redo writes it.
 function buildTo(now) {
-  const seen = BUILD.events.filter((e) => e.at <= now);
-  plan = structuredClone(seen.filter((e) => e.kind === "plan").at(-1)?.data.plan ?? BUILD.plan);
+  const sent = BUILD.events.filter((e) => e.at <= now);
+  plan = structuredClone(sent.filter((e) => e.kind === "plan").at(-1)?.data.plan ?? BUILD.plan);
   flagged.clear();
   pending.clear();
   for (const id of BUILD.topic_ids) pending.add(id);
-  for (const e of seen) {
+  for (const e of sent) {
     if (e.kind === "plan") for (const id of e.data.written) { pending.delete(id); flagged.delete(id); }
     if (e.kind === "flagged") for (const id of Object.keys(e.data.topics)) { flagged.add(id); pending.add(id); }
   }
@@ -130,9 +130,9 @@ function buildTo(now) {
 function recordedChat(n) {
   chat = [GREETING]; said = []; cards = [];
   for (let k = 0; k < n; k++) {
-    const t = RECORDED.chats[k], reply = t.events.find((e) => e.kind === "reply").data, mine = [];
-    t.events.filter((e) => e.kind === "card").forEach((e) => { cards.push({ ...e.data, used: e.data.kind === "syllabus" ? "Approved." : undefined }); mine.push(cards.length - 1); });
-    chat.push({ who: "You", body: esc(t.message), cls: "you" }, { who: "Mapper", text: reply.text, cards: mine, message: t.message });
+    const t = RECORDED.chats[k], reply = t.events.find((e) => e.kind === "reply").data, turnCards = [];
+    t.events.filter((e) => e.kind === "card").forEach((e) => { cards.push({ ...e.data, used: e.data.kind === "syllabus" ? "Approved." : undefined }); turnCards.push(cards.length - 1); });
+    chat.push({ who: "You", body: esc(t.message), cls: "you" }, { who: "Mapper", text: reply.text, cards: turnCards, message: t.message });
     said.push({ role: "user", text: t.message, asks_question: false, cards: "" }, { role: "mapper", text: reply.text, asks_question: reply.asks_question, cards: reply.cards });
   }
   chat.forEach((m) => { if (m.cards) m.body = replyBody(m); });
@@ -203,7 +203,7 @@ localStorage.clear();   // each visit starts from the strip's state, not from wh
 // As app.js's start() does
 dots.size();
 buildSettings();
-showExamples();
+readExamples();
 addEventListener("pagehide", leave);
 // Then the URL's options
 VAL.theme = q.get("theme") === "pearl" ? "pearl" : "onyx";

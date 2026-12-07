@@ -24,11 +24,11 @@
   --cols-min:520px; --act-max-h:560px; --stack-map-h:min(64dvh, 560px); --stack-chat-h:min(60dvh, 520px);
   --chat-min:220px; --chat-max:480px; --act-min:280px; --act-max:520px;
   --chat-w:clamp(var(--chat-min), 22cqi, 300px); --act-w:clamp(var(--act-min), 25cqi, 340px);
-  --pane-w:45%; --pane-h:75%; --pane-min-w:260px; --pane-min-h:200px; --pane-max-w:440px; --pane-gap:var(--s3); --grip:6px;
+  --pane-w:45%; --pane-h:75%; --pane-min-w:260px; --pane-min-h:200px; --pane-max-w:440px; --pane-gap:var(--s3); --rz:6px;
   --drop-w:700px; --drop-w-wide:900px; --menu-w:320px; --sgroup-w:200px; --sgroup-w-wide:260px; --path-w:220px; --modal-w:540px; --agraph-w:340px;
   --tip-w:280px; --toast-w:440px; --notes-h:64px; --tl-name-w:minmax(96px, 48%); --tl-indent:var(--s1); --axis-h:14px;
   /* layers */
-  --z-glow:-2; --z-dots:-1; --z-sticky:1; --z-grip:2; --z-pane:7; --z-drop:20; --z-tip:50;
+  --z-glow:-2; --z-dots:-1; --z-sticky:1; --z-rz:2; --z-pane:7; --z-drop:20; --z-tip:50;
   /* motion */
   --ease:cubic-bezier(.23,1,.32,1); --fast:.15s; --slow:.25s; --loop-t:1s; --pulse-t:1.6s; --flash-t:.7s;
   --dash-run:5 3; --dash-period:8; --dash-idle:3 3;   /* --dash-period is the sum of --dash-run; moving dashes travel two periods per loop, so they never jump */
@@ -418,13 +418,13 @@ table.topics tr.expand td { padding:0 var(--s3) var(--s3) calc(var(--s3) + var(-
 .pane .grab { flex:none; align-self:center; width:var(--grab-w); height:var(--grab-h); margin:var(--s2) 0; border-radius:var(--r-full); background:var(--line-strong); cursor:grab; touch-action:none; }
 .pane header { flex:none; display:flex; align-items:flex-start; gap:var(--s2); padding:0 var(--s3) 0 var(--s4); cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; }
 .pane h3 { flex:1; padding-top:var(--s0); font-size:var(--fs-title); letter-spacing:-.01em; line-height:1.3; }
-.pane .body { flex:1; min-height:0; overflow:auto; margin-right:var(--grip); padding:0 calc(var(--s4) - var(--grip)) var(--s4) var(--s4); }
+.pane .body { flex:1; min-height:0; overflow:auto; margin-right:var(--rz); padding:0 calc(var(--s4) - var(--rz)) var(--s4) var(--s4); }
 .pane.dragging, .pane.dragging * { cursor:grabbing; }
 .pane.dragging, .pane.sizing { box-shadow:var(--rim-strong), var(--pop-lift); -webkit-user-select:none; user-select:none; }
-.rz { position:absolute; z-index:var(--z-grip); touch-action:none; }
-.rz.l, .rz.r { top:var(--s4); bottom:var(--s4); width:var(--grip); cursor:ew-resize; }
+.rz { position:absolute; z-index:var(--z-rz); touch-action:none; }
+.rz.l, .rz.r { top:var(--s4); bottom:var(--s4); width:var(--rz); cursor:ew-resize; }
 .rz.l { left:0; } .rz.r { right:0; }
-.rz.b { left:var(--s4); right:var(--s4); bottom:0; height:var(--grip); cursor:ns-resize; }
+.rz.b { left:var(--s4); right:var(--s4); bottom:0; height:var(--rz); cursor:ns-resize; }
 .rz.bl, .rz.br { bottom:0; width:var(--s4); height:var(--s4); }
 .rz.bl { left:0; cursor:nesw-resize; } .rz.br { right:0; cursor:nwse-resize; }
 .rz.br::after, .rz.bl::after { content:""; position:absolute; inset:var(--s0); opacity:.6;
@@ -444,7 +444,7 @@ table.topics tr.expand td { padding:0 var(--s3) var(--s3) calc(var(--s3) + var(-
 .item .t { line-height:1.35; }
 .item .t.doneit .link { color:var(--muted); text-decoration:line-through; text-decoration-color:var(--faint); }
 .known .meta { display:block; }
-.item .src { display:flex; flex-wrap:wrap; gap:0 var(--s3); }   /* source, length, domain: spaced, no separators to strand */
+.item .src { display:flex; flex-wrap:wrap; gap:0 var(--s3); }   /* source and site: spaced, no separators to strand */
 .link .keep { white-space:nowrap; }
 /* Hide appears on hover or focus (always on touch screens) so the list stays quiet */
 .item .hide { opacity:0; transition:opacity var(--fast) var(--ease); }
@@ -526,7 +526,7 @@ details.tl-row > div .meta { display:block; margin-top:var(--s1); }
 .tl-name .icon { margin-right:var(--s1); vertical-align:-1px; color:var(--faint); }
 .tl-name.agent { font-weight:var(--w-strong); }
 .tl-name.tool { color:var(--muted); }
-/* Lanes are meters; tool calls use a lighter fill of their agent's color, running bars are striped, your turns are a fixed block */
+/* Lanes are meters; tool calls use a lighter fill of their agent's color, running bars are striped */
 .lane > i.tool { background:color-mix(in srgb, var(--k) 55%, transparent); }
 .lane > i.run { background-image:repeating-linear-gradient(-45deg, var(--stripe) 0 var(--bar), transparent var(--bar) calc(2 * var(--bar))); background-size:var(--stripe-size) var(--stripe-size); animation:slide var(--loop-t) linear infinite; }
 /* A row's details: what it was sent, what it gave back, and any error; a failed run's bar and box are in the failure color */
