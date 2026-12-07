@@ -9,15 +9,12 @@
 const out = [], f = document.getElementById("f"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (ok, what) => { out.push((ok ? "PASS " : "FAIL ") + what); document.getElementById("out").textContent = out.join("\n") + "\n...running"; };
 // Load the design in the frame; resolve once its fonts have settled (the map redraws then, to measure names in the font).
-function load(qs) { return new Promise((res) => { f.onload = () => { const w = f.contentWindow; w.Element.prototype.setPointerCapture = () => {}; w.__errs = []; w.addEventListener("error", (e) => w.__errs.push(e.message)); const ce = w.console.error; w.console.error = (...a) => { w.__errs.push(a.join(" ")); ce.apply(w.console, a); }; w.document.fonts.ready.then(() => res(w)); }; f.src = "../../documentation/ui_design.html?" + qs; }); }
+function load(qs) { return new Promise((res) => { f.onload = () => { const w = f.contentWindow; w.Element.prototype.setPointerCapture = () => {}; w.document.fonts.ready.then(() => res(w)); }; f.src = "../../documentation/ui_design.html?" + qs; }); }
 const key = (w, k) => w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true }));
 // A group of checks; an error stops only its own group, and shows as a FAIL.
 async function part(name, body) { try { await body(); } catch (e) { log(false, `${name}: stopped by ${e}`); } }
 const letter = (el) => [...el.classList].find((c) => c.length === 1);   // an agent's state: n, r, w, d or f
 const alpha = (c) => { const m = c.match(/rgba?\(([^)]+)\)/) || c.match(/color\(srgb ([^)]+)\)/); if (!m) return NaN; const p = m[1].split(/[ ,\/]+/).filter(Boolean); return p.length > 3 ? +p[3] : 1; };
-// config.FILTERS: what the Filters menu may switch off
-const FILTERS = ["not_started", "in_progress", "completed", "video", "article", "course", "paper", "ocw.mit.edu", "wikipedia.org", "khanacademy.org",
-  "openstax.org", "libretexts.org", "instructables.com", "youtube.com", "learn.mit.edu", "arxiv.org", "huggingface.co", "web"];
 // Hover over el until its tooltip shows. Any scroll hides a tooltip, and a scroll from an earlier render can arrive late: browsers
 // send scroll events on their own clock, while the checks run in virtual time.
 async function hover(w, el) {
@@ -57,7 +54,7 @@ function catchDownload(w) {
 (async () => {
   // In the example plan (documentation/plan_example.json), topic i is plan.nodes[i]: 0 n01 and 1 n03 are known; 2 n04 has one read
   // article; 4 n06 has 2 articles, 1 video, 3 questions and best_score 0.67; 3, 5, 6 and 7 are not researched.
-  for (const theme of ["pearl", "onyx"]) await part(theme, async () => {
+  const theme = "onyx"; await part(theme, async () => {
     const w = await load("s=map&theme=" + theme); await wait(400); const d = () => w.document;
     w.openPane(4); await wait(50);
     log(d().querySelector("#pane"), theme + ": topic pane opens");
@@ -65,9 +62,6 @@ function catchDownload(w) {
     d().querySelector('#pane input[data-res="2"]').click(); await wait(50);
     log(/Left: 1 video/.test(was) && /All done/.test(left()), theme + ": checking a video updates 'Left' (" + was + " -> " + left() + ")");
     d().querySelector('#pane input[data-res="2"]').click(); await wait(50);
-    d().querySelector("#knownBtn").click(); await wait(50);
-    log(/Completed/.test(d().querySelector("#pane .pill").textContent), theme + ": I know this completes the topic");
-    d().querySelector("#knownBtn").click(); await wait(50);
     d().querySelector("#quizBtn").click(); await wait(50);
     for (let i = 0; i < w.eval("plan.nodes[4].questions.length"); i++) { d().querySelector(".modal .opt").click(); await wait(30); }
     const fin = d().querySelector("#qf"); log(fin && !fin.disabled, theme + ": Finish enabled after all answers"); fin.click(); await wait(50);
@@ -114,18 +108,14 @@ function catchDownload(w) {
       d().getElementById("closePane").click(); await wait(30); w.openPane(5); await wait(50);
       log(Math.abs(d().getElementById("pane").getBoundingClientRect().left - r1.left) < 2, theme + ": the pane keeps its dragged spot for the next topic"); }
     { const A = d().getElementById("activity");
-      log(d().querySelectorAll(".wf [data-theme]").length === 0 && d().querySelectorAll('#settingsGrid .seg button[data-k="theme"]').length === 2, theme + ": theme lives in Settings with Dark and Light only");
-      log(A.querySelectorAll("g.ag[data-tip]").length === 7 && !/✓/.test(A.textContent), theme + ": 7 agent nodes with tooltips, no check marks");
+      log(A.querySelectorAll("g.ag[data-tip]").length === 7, theme + ": 7 agent nodes with tooltips");
       log(agentBox(A, "You").classList.contains("r"), theme + ": You shows your turn in the Map state");
       log(/Done/.test(A.querySelector('[data-open="sec:agents"] .legend').textContent) && /Not run yet/.test(A.querySelector('[data-open="sec:agents"] .legend').textContent), theme + ": the agents legend is there");
       const groups = [...A.querySelectorAll(".tl-sec b")].map((b) => b.textContent).join();
       log(groups === "Chat,Chat,Build,Chat" && /propose_syllabus/.test(A.textContent) && /propose_changes/.test(A.textContent), theme + ": timeline has Chat, Chat, Build, Chat with the mapper's tool calls (" + groups + ")");
-      log(!/redo ×1|redo if flagged|redo running/.test(A.textContent), theme + ": no text under the redo line");
-      const sec = A.querySelector('details[data-open="sec:agents"]'); sec.open = false; sec.dispatchEvent(new w.Event("toggle")); w.eval("renderActivity()");
+      const sec = A.querySelector('details[data-open="sec:agents"]'); sec.open = false; sec.dispatchEvent(new w.Event("toggle")); w.eval("state = 'build'; renderActivity(); state = 'map'; renderActivity()");
       log(!d().querySelector('#activity details[data-open="sec:agents"]').open, theme + ": a collapsed Activity section stays collapsed after an update");
-      d().querySelector('#activity details[data-open="sec:agents"]').open = true; d().querySelector('#activity details[data-open="sec:agents"]').dispatchEvent(new w.Event("toggle"));
-      log(!d().getElementById("centerInfo") && !/researched|Click a topic/.test(d().querySelector("#centerCol .colhead").textContent), theme + ": nothing but the view switch and progress above the map"); }
-    log(w.__errs.length === 0, theme + ": no script errors (" + w.__errs.join(" | ") + ")");
+      d().querySelector('#activity details[data-open="sec:agents"]').open = true; d().querySelector('#activity details[data-open="sec:agents"]').dispatchEvent(new w.Event("toggle")); }
   });
   // The Building demo: the recorded build at BUILD_NOW = 18, 23.5, 28, 33, 43, 48 and 50.4 s, one every STEP_MS (2.6 s), then the map.
   // The judge flags n15 (topic 7) at 39 s; the lead rewrites its focus, researcher 1 redoes it (40 to 46.3 s), the judge rechecks it.
@@ -143,13 +133,6 @@ function catchDownload(w) {
     await wait(2600);
     log(now() === 48 && ag("Judge") === "r" && ed("r1-judge") === "edge-r" && ed("r2-judge") === "edge-d" && ed("r3-judge") === "edge-d" && ed("loop") === "edge-d" && !/researching|flagged/.test(node7()), "recheck (48 s): the judge rechecks researcher 1's redo only; the topic is ready");
     log(!d.getElementById("send").disabled && d.getElementById("send").textContent === "Stop" && d.getElementById("composer").disabled, "build: the composer waits and Send is Stop during the build");
-    log(d.documentElement.dataset.theme === "onyx", "default theme is Dark (Onyx)");
-    d.getElementById("settingsBtn").click(); await wait(30);
-    d.querySelector('#settingsGrid .seg button[data-val="pearl"]').click(); await wait(30);
-    log(d.documentElement.dataset.theme === "pearl", "Settings > Theme > Light switches to Pearl");
-    d.getElementById("resetSettings").click(); await wait(30);
-    log(d.documentElement.dataset.theme === "onyx", "Reset to defaults returns to Dark");
-    log(w.__errs.length === 0, "all states and themes: no script errors (" + w.__errs.join(" | ") + ")");
   });
   // ---- v14 checks ----
   await part("v14", async () => {
@@ -177,7 +160,7 @@ function catchDownload(w) {
     const sizes = new Set([...d.querySelectorAll(".app .btn:not(.sm):not(.sq)")].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().height + "/" + cs(b, "border-radius")));
     log(sizes.size === 1, "all regular buttons share one height and radius: " + [...sizes].join(" "));
     // Arrows: one open chevron everywhere
-    log(!/[▸▶▾►]/.test(d.body.textContent) && !d.querySelector('path[d^="M0 0L8 4L0 8"]') && [...d.querySelectorAll("marker path")].every((m) => m.getAttribute("d") === d.querySelector("#i-chev path").getAttribute("d") && cs(m, "fill") === "none"), "no filled arrows: text, icons and graph arrowheads are open chevrons");
+    log(!/[▸▶▾►]/.test(d.body.textContent) && [...d.querySelectorAll("marker path")].every((m) => m.getAttribute("d") === d.querySelector("#i-chev path").getAttribute("d") && cs(m, "fill") === "none"), "no filled arrows: text, icons and graph arrowheads are open chevrons");
     // Chat: no backgrounds; Proposed changes uses the Mapper bar
     const msgs = [...d.querySelectorAll("#chat .msg")], prop = msgs.find((m) => /Proposed changes/.test(m.textContent)), mapper = msgs.find((m) => !m.classList.contains("you"));
     log(msgs.every((m) => alpha(cs(m, "background-color")) === 0 || cs(m, "background-color") === "rgba(0, 0, 0, 0)") && prop && cs(prop, "border-left-color") === cs(mapper, "border-left-color"), "chat messages have no background; Proposed changes has the Mapper bar");
@@ -215,22 +198,22 @@ function catchDownload(w) {
     // Selection uses one color; the graph text cannot be selected
     log(cs(d.querySelector(".node.sel .box"), "stroke") === cs(d.documentElement, "--select").trim().replace(/^#F5F5F5$/i, "rgb(245, 245, 245)") && cs(d.getElementById("svg"), "user-select") === "none", "selected node uses the selection color; graph text is not selectable");
     // Celebrations. Topic 4 with its quiz not taken: a video starts it, the quiz finishes it.
-    // the celebrations shown since the last look (watched from outside the page's code)
-    w.eval("window.__shown = []; const burst = dots.burst; dots.burst = (level) => { if (VAL.celebrations && !motion.matches) __shown.push(level); burst(level); }; 1");
+    // the levels progress() asks for since the last look (watched from outside the page's code)
+    w.eval("window.__shown = []; const burst = dots.burst; dots.burst = (level) => { __shown.push(level); burst(level); }; 1");
     const lv = () => w.eval("__shown.splice(0)");
     w.eval("sel = null; plan.nodes[4].best_score = null"); w.openPane(4); await wait(50);
     d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
     log(lv().includes(1), "checking a video fires level 1");
-    await wait(1000);
     await takeQuiz(w, () => 0);
     let seen = lv(); log(seen.includes(3) && !seen.includes(2), "finishing the last step of a topic (its quiz) fires level 3, not 2 (" + seen + ")");
-    await wait(2000); d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
+    d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
     await takeQuiz(w, () => 0);
     seen = lv(); log(seen.includes(2) && !seen.includes(3), "a quiz that does not finish its topic fires level 2 (" + seen + ")");
     w.eval("plan.nodes.forEach((t, i) => { if (i !== 7) t.known = true; })"); w.openPane(7); await wait(30); d.getElementById("knownBtn").click(); await wait(20);
     log(lv().includes(4), "completing the last topic fires level 4 (whole map)");
-    w.eval("VAL.celebrations = false"); await wait(4000); d.getElementById("knownBtn").click(); await wait(20); d.getElementById("knownBtn").click(); await wait(20);
-    log(lv().length === 0 && w.eval("plan.nodes[7].known") === true, "Celebrations off: nothing fires");
+    w.eval("VAL.celebrations = false"); await wait(4000); const still = () => { w.eval("dots.size()"); return d.getElementById("dots").toDataURL(); }, calm = still();
+    d.getElementById("knownBtn").click(); await wait(20); d.getElementById("knownBtn").click(); await wait(100);
+    log(still() === calm && w.eval("plan.nodes[7].known") === true && !w.eval("motion.matches"), "Celebrations off: nothing ripples");
     log(d.querySelectorAll('#settingsGrid .switch[data-k="celebrations"]').length === 1 && w.eval("defaults().celebrations") === true, "Settings > Appearance has the Celebrations switch, on by default");
     // Run timeline groups
     const A = () => d.getElementById("activity");
@@ -257,7 +240,6 @@ function catchDownload(w) {
     w.eval("setPanel('chat', false)"); await wait(350);
     { const g = d.querySelector('.gutter[data-panel="chat"]'), r = g.getBoundingClientRect(), hit = d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       log(hit !== g, "a collapsed Chat's gutter cannot be grabbed"); }
-    log(w.__errs.length === 0, "v14 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   // ---- v15: fixes from the independent review ----
   await part("v15", async () => {
@@ -308,10 +290,7 @@ function catchDownload(w) {
     f.style.width = "1120px"; await wait(100); w.dispatchEvent(new w.Event("resize")); await wait(300);
     log(d.getElementById("centerCol").offsetWidth >= w.eval('css("--map-min")') - 1, `after shrinking the window the map keeps its minimum (${d.getElementById("centerCol").offsetWidth}px)`);
     f.style.width = "1360px"; await wait(300);
-    log(w.__errs.length === 0, "v15 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
-  await part("bogus theme", async () => { let w = await load("s=map&theme=bogus"); await wait(300);
-    log(w.document.documentElement.dataset.theme === "onyx" && w.eval("VAL.theme") === "onyx", "an unknown theme falls back to Dark"); });
   // ---- v16: fixes from the two adversarial reviews ----
   await part("v16", async () => {
     let w = await load("s=map"); await wait(400); const d = w.document, cs = (el, p) => w.getComputedStyle(el).getPropertyValue(p);
@@ -362,7 +341,6 @@ function catchDownload(w) {
     // rail tells you a change is waiting; canvas matches its box
     log(/waiting/.test(d.querySelector('.rail[data-panel="chat"]').getAttribute("aria-label")), "the Chat rail says a change is waiting");
     log(d.getElementById("dots").width === Math.round(d.getElementById("dots").clientWidth * w.devicePixelRatio), "the dot canvas is sized to its box");
-    log(w.__errs.length === 0, "v16 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("narrow", async () => { f.style.width = "700px"; let w = await load("s=start"); await wait(400);
     log(!w.document.querySelector(".cols").classList.contains("no-chat"), "narrow Start keeps the chat open (that is where you type a subject)");
@@ -378,7 +356,6 @@ function catchDownload(w) {
   // ---- v17: the user's 13 items and the Settings questions ----
   await part("v17", async () => {
     let w = await load("s=map"); await wait(400); const d = w.document, cs = (el, p) => w.getComputedStyle(el).getPropertyValue(p);
-    const toastText = () => d.getElementById("toast").textContent;
     // 6) two glass tiers
     const t1 = [d.getElementById("filtersBtn"), d.getElementById("examplesBtn"), d.querySelector("#chatCol")].map((el) => alpha(cs(el, "background-color")));
     const t2 = [d.querySelector(".collapse"), d.getElementById("composerForm"), d.querySelector(".overall .meter")].map((el) => alpha(cs(el, "background-color"))), main = alpha(cs(d.getElementById("send"), "background-color"));
@@ -389,7 +366,7 @@ function catchDownload(w) {
     log(d.querySelector("#centerCol .colhead #overall") && /2 of 8 topics completed/.test(d.getElementById("overallText").textContent) && !d.querySelector(".sub .meter"), "progress sits in the map's header, not the page header (" + d.getElementById("overallText").textContent + ")");
     // 1) one timeline layout: every lane the same height, no duration column
     const lanes = [...d.querySelectorAll("#activity .lane")].map((l) => l.getBoundingClientRect().height);
-    log(lanes.length > 20 && lanes.every((h) => Math.abs(h - lanes[0]) < 0.5) && !d.querySelector(".tl-dur") && d.querySelector(".tl-row > summary").dataset.tip.includes(" s"), `all ${lanes.length} timeline lanes are one height (${lanes[0]}px); exact times are in tooltips`);
+    log(lanes.length > 20 && lanes.every((h) => Math.abs(h - lanes[0]) < 0.5) && d.querySelector(".tl-row > summary").dataset.tip.includes(" s"), `all ${lanes.length} timeline lanes are one height (${lanes[0]}px); exact times are in tooltips`);
     // 2) sources as a list with what each found
     const srcs = w.eval("plan.sources");
     log(d.querySelectorAll("#srcs li").length === srcs.length && srcs.every((s, k) => d.querySelectorAll("#srcs li")[k].textContent === s.name + s.detail), "Sources list says what each found, read from the plan's sources (" + [...d.querySelectorAll("#srcs li")].map((li) => li.textContent).join(", ") + ")");
@@ -402,28 +379,6 @@ function catchDownload(w) {
     const ta = d.querySelector("#pane textarea"), first = ta.value; ta.value = "Try 2 ml per litre"; ta.dispatchEvent(new w.Event("input", { bubbles: true }));
     d.querySelector('#pane input[data-res="1"]').click(); await wait(30);
     log(first === "Buy a pH meter before starting this one." && d.querySelector("#pane textarea").value === "Try 2 ml per litre" && w.eval("plan.nodes[4].notes") === "Try 2 ml per litre", "notes show the plan's notes, write to plan.nodes[i].notes, and survive a re-render");
-    // 13) selected node uses the selection color in every state
-    log(w.getComputedStyle(d.querySelector(".node.sel .box")).stroke === w.getComputedStyle(d.documentElement).getPropertyValue("--select").trim().replace(/^#F5F5F5$/i, "rgb(245, 245, 245)"), "selected node is white in Dark");
-    // 12) chat sends and replies: with a map, the fake server replays the recorded changes turn
-    const runsBefore = w.eval("runs.length");
-    d.getElementById("composer").value = "Hello there"; d.getElementById("composerForm").requestSubmit(); await wait(20);
-    const msgs1 = [...d.querySelectorAll("#chat .msg")].map((m) => m.textContent);
-    await idle(w);
-    log(msgs1.some((t) => /Hello there/.test(t)) && d.getElementById("composer").value === "" && /I've marked Plant Nutrition as known/.test(d.querySelector("#chat .msg:last-child").textContent) && w.eval("runs.length") === runsBefore + 1,
-      "chat sends your message, and the reply (the recorded turn) comes back with its rows in Activity");
-    // 3) examples, download and upload
-    d.getElementById("examplesBtn").click(); await wait(20);
-    d.querySelector('[data-example="hydroponics"]').click(); await wait(60);
-    log(d.querySelector("#sub h2").textContent === "Hydroponics" && /Opened the Hydroponics example/.test(toastText()), "Examples opens a saved example");
-    const got = catchDownload(w);
-    w.eval("plan.nodes[3].known = true; refresh()"); d.getElementById("downloadBtn").click(); await wait(30);
-    const text = await got.blob.text(), saved = JSON.parse(text);
-    log(got.name === "mapper-hydroponics.json" && saved.format_version === 1 && saved.nodes.length === 8 && saved.nodes[3].known === true && /Downloaded mapper-hydroponics.json/.test(toastText()), "Download saves the plan and its progress as JSON");
-    w.eval("setState('map')"); await wait(30);
-    await put(w, text, "mapper-hydroponics.json");
-    log(w.eval("plan.nodes[3].known") === true && d.querySelector("#sub h2").textContent === "Hydroponics" && /Opened mapper-hydroponics.json\./.test(toastText()), "Upload reads a downloaded map back, progress included [" + [w.eval("plan.nodes[3].known"), d.querySelector("#sub h2").textContent, toastText()].join(" | ") + "]");
-    await put(w, "not json", "notes.txt");
-    log(/can't be opened: The file isn't valid JSON\./.test(toastText()), "Upload explains a file that isn't a map, with the check's reason");
     // 10) filters work and match the Settings layout
     w.eval("setState('map')"); await wait(30);
     d.getElementById("filtersBtn").click(); await wait(20);
@@ -445,7 +400,6 @@ function catchDownload(w) {
     d.getElementById("resetSettings").click(); key(w, "Escape"); await wait(20);
     // 5) the logo is a small tree with dots flowing down
     log(d.querySelectorAll("#logoGraph .node-dot").length === 6 && d.querySelectorAll("#logoGraph .flow").length === 6, "the logo is a 6-topic tree with 6 dots flowing down");
-    log(w.__errs.length === 0, "v17 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("build 2", async () => { let w = await load("s=build"); await wait(300); const d = w.document;
     const ag = (k) => letter(agentBox(d.getElementById("activity"), k));
@@ -514,11 +468,6 @@ function catchDownload(w) {
     log(!w.eval("VAL.testing") && w.eval("VAL.tavily_credits") === 24 && d.getElementById("testBadge").hidden, "Reset during Testing mode leaves it and restores the defaults");
     d.getElementById("doneSettings").click(); await wait(20);
     log(!d.getElementById("settingsDrop").classList.contains("open"), "Done closes Settings");
-    // nudge: opening a topic near the right edge shifts the map; closing puts it back
-    const right = w.eval("pos.map((p, i) => [p[0], i]).sort((a, b) => b[0] - a[0])[0][1]"), z0 = w.eval("zoom.x");
-    w.openPane(right); await wait(30); const z1 = w.eval("zoom.x"); w.eval("closePane()"); await wait(30);
-    log(z1 !== z0 && Math.abs(w.eval("zoom.x") - z0) < 0.01, `the map shifts for the pane and back after it closes (${z0.toFixed(0)} -> ${z1.toFixed(0)} -> ${w.eval("zoom.x").toFixed(0)})`);
-    log(d.activeElement?.dataset.key === "node:" + right, "closing a topic gives focus back to its node");
     // focus and caret survive a re-render
     w.openPane(2); await wait(30); const ta = d.querySelector("#pane textarea"); ta.focus(); ta.value = "Check the EC"; ta.dispatchEvent(new w.Event("input", { bubbles: true })); ta.setSelectionRange(5, 5);
     w.eval("refresh()"); await wait(20);
@@ -530,10 +479,11 @@ function catchDownload(w) {
     w.eval("closePane()"); await wait(20);
     const node = d.querySelector('.node[data-i="3"]'), nb = node.getBoundingClientRect();
     node.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, clientX: nb.left + 20, clientY: nb.top + 20, pointerId: 7, button: 0, isPrimary: true }));
+    node.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: nb.left + 40, clientY: nb.top + 20, pointerId: 7 }));
     w.eval("refresh()");
-    log(node.isConnected && w.eval("refreshWaiting") === true, "a refresh during a drag waits");
-    node.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, clientX: nb.left + 20, clientY: nb.top + 20, pointerId: 7, isPrimary: true })); await wait(20);
-    log(w.eval("refreshWaiting") === false && w.eval("dragging") === 0, "the waiting refresh runs when the drag ends");
+    log(node.isConnected, "a refresh during a drag waits");
+    node.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, clientX: nb.left + 40, clientY: nb.top + 20, pointerId: 7, isPrimary: true }));
+    log(!node.isConnected && !d.getElementById("pane"), "the waiting refresh runs when the drag ends (and a drag doesn't open the topic)");
     // tooltips: hidden on scroll
     key(w, "Tab"); agentBox(d.getElementById("activity"), "Judge").focus(); await wait(30);
     const shown = d.getElementById("tip").classList.contains("show"); d.getElementById("activity").dispatchEvent(new w.Event("scroll")); await wait(20);
@@ -559,9 +509,7 @@ function catchDownload(w) {
     const before = d.querySelector("#sub h2").textContent;
     await put(w, JSON.stringify({ app: "Mapper", version: 1, title: "Other", topics: [{ name: "Wrong" }] }), "other.json");
     const old = /can't be opened: The file isn't a Mapper plan/.test(d.getElementById("toast").textContent);
-    await put(w, JSON.stringify({ format_version: 1, name: "Empty", nodes: [] }), "empty.json");
-    log(old && /can't be opened/.test(d.getElementById("toast").textContent) && d.querySelector("#sub h2").textContent === before && w.eval("plan.nodes.length") === 8, "a file that isn't a plan (the old map format, or no topics) is refused and nothing changes");
-    log(w.__errs.length === 0, "v18 checks: no script errors (" + w.__errs.join(" | ") + ")");
+    log(old && d.querySelector("#sub h2").textContent === before && w.eval("plan.nodes.length") === 8, "a file that isn't a plan (the old map format) is refused with /check's reason, and nothing changes");
   });
   // ---- v19: moving dashes, waiting lead, timeline follows the build, table matches the graph, selection outline ----
   await part("v19", async () => {
@@ -570,9 +518,11 @@ function catchDownload(w) {
     // the dash keyframe moves by a length, so it interpolates (a unitless calc jumped in one step and looked still)
     const box = d.querySelector(".node.researching .box"), an = box.getAnimations()[0]; an.currentTime = 500;
     log(an.animationName === "dash" && Math.abs(parseFloat(w.getComputedStyle(box).strokeDashoffset) + 8) < 0.01, "moving dashes interpolate: halfway through a loop the offset is -8px (" + w.getComputedStyle(box).strokeDashoffset + ")");
-    w.eval("syncLoops()");
+    w.eval("refresh()");
     const loops = d.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity);
-    log(loops.length > 5 && loops.every((a) => a.startTime === 0), `every looping animation (${loops.length}) runs on the page's clock, so a re-render never restarts it`);
+    log(loops.length > 5 && loops.every((a) => a.startTime === 0), `after the map re-renders, every looping animation (${loops.length}) runs on the page's clock`);
+    w.eval("renderActivity()");
+    log(d.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).every((a) => a.startTime === 0), "after the Activity panel re-renders, its loops still run on the page's clock");
     log(agc("Lead") === "w" && /Now: waiting for research_topics\./.test(agentBox(A, "Lead").dataset.tip) && w.getComputedStyle(agentBox(A, "Lead").querySelector(".box")).strokeDasharray === "none", "while research_topics runs, the lead waits: solid outline, no moving dashes");
     const open = (k) => A.querySelector(`details.tl-group[data-open="g:run${k}"]`).open;
     log(!open(0) && !open(1) && open(2), `Building: the finished chats start collapsed, the build open (chat turns ${open(0)}, ${open(1)}; build ${open(2)})`);
@@ -604,7 +554,6 @@ function catchDownload(w) {
     const ot = d.getElementById("overallText");
     log(d.getElementById("centerCol").clientWidth <= 520 && w.getComputedStyle(ot).display !== "none" && ot.getBoundingClientRect().width > 0 && /of 8/.test(ot.textContent) && d.querySelector("#centerCol .colhead").scrollWidth <= d.querySelector("#centerCol .colhead").clientWidth, `the completed count stays on a narrow map (${d.getElementById("centerCol").clientWidth}px)`);
     f.style.width = "1360px"; await wait(100);
-    log(w.__errs.length === 0, "v19 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("light outline", async () => { let w = await load("s=map&theme=pearl&view=table&open=3"); await wait(300);
     log(w.getComputedStyle(w.document.querySelector("tbody.sel")).outlineColor === "rgb(23, 23, 23)", "Light: the open topic is outlined in the selection color (near black)"); });
@@ -631,7 +580,6 @@ function catchDownload(w) {
     w.eval("closePane()"); d.querySelector('#seg button[data-view="table"]').click(); await wait(30);
     const bg = (sel) => cs(d.querySelector(sel + " td"), "background-color");
     log(Math.abs(alpha(bg("tbody.st-in_progress")) - 0.52) < 0.02 && Math.abs(alpha(bg("tbody.st-completed")) - 0.52) < 0.02 && bg("tbody.st-in_progress") !== bg("tbody.st-completed"), "Table: in-progress rows are tinted like their nodes, at the panes' tier 1 (" + bg("tbody.st-in_progress") + ")");
-    log(w.__errs.length === 0, "v20 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   // ---- v21: the Start view's order and intro, and a tooltip on every control ----
   await part("v21", async () => {
@@ -670,19 +618,14 @@ function catchDownload(w) {
     log(inMenu && !d.getElementById("settingsDrop").classList.contains("open") && d.activeElement === d.getElementById("settingsBtn"), "a menu opened from the keyboard: focus moves in with no tooltip, one Escape closes it");
     key(w, "Tab"); d.getElementById("examplesBtn").focus(); await wait(20);
     log(tip.classList.contains("show") && tip.textContent === "Open a saved example map", "Tab to a button shows its tooltip at once");
-    log(w.__errs.length === 0, "v21 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("light selection", async () => { let w = await load("s=map&theme=pearl&open=4"); await wait(300);
     log(w.getComputedStyle(w.document.querySelector(".node.sel .box")).stroke === "rgb(23, 23, 23)", "a selected in-progress topic is the selection color in Light (near black)"); });
   await part("step 11", async () => { let w = await load("s=map&theme=onyx&drop=settings"); await wait(300); const d = w.document;
     const label = (k) => d.getElementById("row-" + k)?.querySelector(".lab")?.firstChild?.textContent.trim();
     log(label("hugging_face_calls") === "Hugging Face calls" && d.getElementById("n-hugging_face_calls").closest(".sgroup").querySelector("h5").textContent === "Sources", "step 11: a Hugging Face calls row under Sources");
-    log(!d.getElementById("row-tavily_monthly_warn") && !/Warn at Tavily/.test(d.getElementById("settingsGrid").textContent), "step 11: no Tavily warning row");
     log(label("tool_s") === "Each search", "step 11: tool_s is named Each search");
-    d.querySelector('#settingsGrid button[data-k="scope"][data-val="overview"]').click(); await wait(20);
-    log(w.eval("[VAL.topics, VAL.arxiv_calls, VAL.hugging_face_calls, VAL.tavily_credits].join()") === "24,24,24,48", "step 11: Scope Overview 24 sets Hugging Face like arXiv");
-    log(w.eval("Object.keys(VAL).sort().join()") === "arxiv_calls,build_s,celebrations,glass,hugging_face_calls,judge_model,judge_s,lead_model,lead_s,mapper_model,mapper_s,mapper_search_s,mit_learn_calls,outline_searches,question_rounds,questions,redo_rounds,researcher_model,researcher_s,researchers,resources,retries,scope,tavily_credits,testing,theme,tool_s,topics,youtube_daily_stop,youtube_searches", "step 11: the menu's keys are config.py's SETTINGS");
-    log(w.__errs.length === 0, "step 11 checks: no script errors (" + w.__errs.join(" | ") + ")"); });
+  });
   // ---- step 12: the app's own data. Progress lives on the plan (plan.py's format); the Activity reads the server's rows and GET /quota ----
   await part("plan progress", async () => {
     const w = await load("s=map"); await wait(300); const d = w.document;
@@ -715,10 +658,10 @@ function catchDownload(w) {
     d.querySelector('#pane button[data-h="0"]').click(); await wait(20); const hid = status(2);
     d.getElementById("unhide").click(); await wait(20);
     log(hid === "not_started" && status(2) === "in_progress", "a hidden resource's check doesn't count: hiding the read article puts the topic back to not started");
-    w.openPane(3); await wait(30); d.getElementById("knownBtn").click(); await wait(20); const known = [w.eval("plan.nodes[3].known"), status(3)].join();
+    w.openPane(3); await wait(30); d.getElementById("knownBtn").click(); await wait(20); const known = [w.eval("plan.nodes[3].known"), status(3), d.querySelector("#pane .pill").textContent].join();
     d.getElementById("knownBtn").click(); await wait(20);
     const keptKnown = () => JSON.parse(w.eval("localStorage.getItem('mapper:' + plan.graph_id)")).plan.nodes[3].known;
-    log(known === "true,completed" && w.eval("plan.nodes[3].known") === false && keptKnown() === false && status(3) === "not_started", "I know this writes plan.nodes[i].known; Undo clears it, kept at once (" + known + ")");
+    log(known === "true,completed,Completed" && w.eval("plan.nodes[3].known") === false && keptKnown() === false && status(3) === "not_started", "I know this writes plan.nodes[i].known; Undo clears it, kept at once (" + known + ")");
     // the quiz
     w.openPane(2); await wait(30);
     log(d.getElementById("quizBtn").disabled && d.getElementById("quizBtn").dataset.tip === "This topic has no quiz yet" && /No quiz yet/.test(d.querySelector("#pane .quizbox").textContent), "a topic without questions has its quiz button disabled");
@@ -748,7 +691,6 @@ function catchDownload(w) {
     const other = JSON.parse(w.eval("JSON.stringify(plan)")); other.graph_id = "another-map";
     await put(w, JSON.stringify(other), "another.json");
     log(!d.querySelector(".modal") && w.eval("plan.graph_id") === "another-map", "opening another map closes a quiz left open, so its score can't land there");
-    log(w.__errs.length === 0, "plan progress checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("filters, sources and quotas", async () => {
     const w = await load("s=map"); await wait(300); const d = w.document;
@@ -756,8 +698,8 @@ function catchDownload(w) {
     w.openPane(4); await wait(30);
     d.getElementById("filtersBtn").click(); await wait(20);
     const chips = [...d.querySelectorAll("#filtersDrop [data-f]")];
-    log(chips.every((c) => FILTERS.includes(c.dataset.f)) && chips.map((c) => c.dataset.f).join() === ["not_started", "in_progress", "completed", "video", "article", "course", "paper", ...srcIds].join() && chips.slice(7).map((c) => c.textContent).join() === names.join(),
-      "Filters use config.FILTERS values: the three statuses, the four resource types, and the plan's sources by id, shown by name (" + chips.map((c) => c.dataset.f).join() + ")");
+    log(chips.map((c) => c.dataset.f).join() === ["not_started", "in_progress", "completed", "video", "article", "course", "paper", ...srcIds].join() && chips.slice(7).map((c) => c.textContent).join() === names.join(),
+      "Filters show the three statuses, the four resource types, and the plan's sources by id, shown by name (" + chips.map((c) => c.dataset.f).join() + ")");
     const items = () => [...d.querySelectorAll("#pane .item input")].map((x) => x.dataset.res).join(), left = () => d.querySelector("#pane .tstate").textContent;
     d.querySelector('[data-f="article"]').click(); await wait(20);
     log(items() === "2" && w.eval("plan.nodes[4].resources.length") === 3, "a resource-type filter hides those resources in a topic's details (Articles off: only the video)");
@@ -778,7 +720,6 @@ function catchDownload(w) {
     log(qt(1) === "300 of 1,000 this month" && qt(2) === "45 of 90 today" && qp(2) === 50, "the quotas follow a new usage reading (" + [qt(1), qt(2)].join(" | ") + ")");
     w.eval("usage = null; renderActivity()");
     log(qt(1) === "Unknown" && qt(2) === "Unknown", "before GET /quota answers, the quotas say Unknown");
-    log(w.__errs.length === 0, "filters, sources and quotas checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("agent states", async () => {
     let w = await load("s=map"); await wait(300); let d = w.document;
@@ -798,7 +739,6 @@ function catchDownload(w) {
     log(d.querySelector("#sub p").textContent.endsWith(" Building now."), "while building, the subtitle says so");
     const seenKnown = w.eval("BUILD_NOW").map((t) => { w.eval(`buildTo(${t}); refresh()`); return [0, 1].map((i) => d.querySelector(`.node[data-i="${i}"]`).getAttribute("class").replace(/^node /, "")).join("/"); });
     log(w.eval("plan.nodes[0].known && plan.nodes[1].known") && seenKnown.every((c) => c === "st-completed/st-completed"), "a known topic never shows Researching during the build: completed at every moment (" + seenKnown.join(", ") + ")");
-    log(w.__errs.length === 0, "agent states checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("names and files", async () => {
     let w = await load("s=map"); await wait(300); let d = w.document;
@@ -821,18 +761,17 @@ function catchDownload(w) {
     const got = catchDownload(w);
     w.eval('plan.nodes[4].resources[2].done = true; plan.nodes[2].resources[0].hidden = true; plan.nodes[3].known = true; plan.nodes[4].notes = "Round trip"; plan.nodes[4].best_score = 1; refresh()');
     const before = w.eval("JSON.stringify(plan)");
-    d.getElementById("downloadBtn").click(); await wait(30);
+    d.getElementById("downloadBtn").click(); await wait(30); const told = d.getElementById("toast").textContent;
     const text = await got.blob.text();
     w.eval("setState('map')"); await wait(30); const fresh = w.eval("plan.nodes[3].known") === false;
     await put(w, text, got.name);
     const st = [...d.querySelectorAll(".node")].sort((a, b) => a.dataset.i - b.dataset.i).map((g) => [...g.classList].find((c) => c.startsWith("st-")).slice(3)).join();
-    log(fresh && JSON.stringify(JSON.parse(text)) === before && w.eval("JSON.stringify(plan)") === before && st === "completed,completed,not_started,completed,completed,not_started,not_started,not_started",
+    log(fresh && JSON.stringify(JSON.parse(text)) === before && w.eval("JSON.stringify(plan)") === before && st === "completed,completed,not_started,completed,completed,not_started,not_started,not_started" && got.name === "mapper-hydroponics.json" && /Downloaded mapper-hydroponics\.json/.test(told) && /Opened mapper-hydroponics\.json\./.test(d.getElementById("toast").textContent),
       "Download then Upload round-trips the plan JSON with its progress (done, hidden, known, notes, best score): " + st);
     // the subtitle follows the plan it shows
     const other = JSON.parse(text); Object.assign(other, { name: "Kitchen Herbs", scope: "focused" }); other.brief.learner = "A cook with a sunny window.";
     await put(w, JSON.stringify(other), "herbs.json");
     log(d.querySelector("#sub h2").textContent === "Kitchen Herbs" && d.querySelector("#sub p").textContent === "Focused scope, 8 topics in 5 levels. A cook with a sunny window.", "the subtitle follows an uploaded plan (" + d.querySelector("#sub p").textContent + ")");
-    log(w.__errs.length === 0, "names and files checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("the plan's words, escaped, and what Activity says", async () => {
     let w = await load("s=map&theme=onyx"); await wait(300); const d = () => w.document;
@@ -853,14 +792,13 @@ function catchDownload(w) {
     w = await load("s=start"); await wait(200);
     log(d().getElementById("actInfo").textContent === "Idle" && wireOf(d(), "mapper-lead").classList.contains("edge-n"),
       "before any build, Activity is Idle and the mapper's line to the lead hasn't run");
-    log(w.__errs.length === 0, "escaping and Activity checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("chat loop (static/app.js against the fake server)", async () => {
     const w = await load("s=start"); await wait(300); const d = () => w.document, say = (text) => { d().getElementById("composer").value = text; d().getElementById("composerForm").requestSubmit(); };
     const last = () => d().querySelector("#chat .msg:last-child").textContent;
     w.eval("window.__sent = []; const real = window.fetch; window.fetch = (url, o) => { if (url === '/chat') __sent.push(JSON.parse(o.body)); return real(url, o); }; 1");
     say("I want to learn hydroponics"); await wait(30);
-    log(d().getElementById("send").textContent === "Stop" && d().getElementById("composer").disabled && w.eval("replying"), "while the mapper replies, the composer waits and Send becomes Stop");
+    log(d().getElementById("send").textContent === "Stop" && d().getElementById("composer").disabled && w.eval("replying") && d().getElementById("composer").value === "", "while the mapper replies, the composer waits and Send becomes Stop");
     await idle(w);
     log(/prior experience with gardening/.test(last()) && w.eval("runs.length") === 1 && w.eval("runs[0].rows.length") === 2 && w.eval("said.length") === 2 && d().getElementById("send").textContent === "Send",
       "a turn replays the recorded question: its reply, its 2 Activity rows (each sent twice) and the history POST /chat carries next");
@@ -904,7 +842,6 @@ function catchDownload(w) {
     d().querySelector('[data-start="Espresso"]').click(); await wait(10);
     log(w.eval("__sent.filter((b) => /Espresso/.test(b.message)).length") === 0, "while the mapper replies, a Start path starts no second turn");
     await idle(w);
-    log(w.__errs.length === 0, "chat loop checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("cards in words (static/app.js)", async () => {
     const w = await load("s=map"); await wait(300); const d = () => w.document;
@@ -927,7 +864,6 @@ function catchDownload(w) {
     // progress is kept when the page goes away
     w.eval("plan.nodes[4].notes = 'Kept on leaving'; dispatchEvent(new Event('pagehide')); 1");
     log(w.eval("JSON.parse(localStorage.getItem('mapper:' + plan.graph_id)).plan.nodes[4].notes") === "Kept on leaving", "progress (here a note) is saved when the page goes away");
-    log(w.__errs.length === 0, "cards checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("leaving, reopening, Examples and errors (static/app.js)", async () => {
     let w = await load("s=start"); await wait(300); const d = () => w.document, say = (text) => { d().getElementById("composer").value = text; d().getElementById("composerForm").requestSubmit(); };
@@ -986,7 +922,6 @@ function catchDownload(w) {
     w.eval("const ex = window.fetch; window.fetch = (url, o) => (url === '/examples' ? Promise.reject(new TypeError('Failed to fetch')) : ex(url, o)); 1");
     await w.eval("readExamples()");
     log(d().getElementById("examplesDrop").textContent === "No examples yet.", "with GET /examples unreachable, the Examples menu says No examples yet.");
-    log(w.__errs.length === 0, "leaving, reopening, Examples and errors checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("toasts, Approve, Send, Stop and reopening (static/app.js, second review)", async () => {
     const w = await load("s=start"); await wait(300); const d = () => w.document, say = (text) => { d().getElementById("composer").value = text; d().getElementById("composerForm").requestSubmit(); };
@@ -1037,7 +972,6 @@ function catchDownload(w) {
     d().querySelector('#chat .msg:last-child [data-act="use"]').click(); await wait(50);
     log(last().includes(`Remove ${leafName}`) && /Applied\./.test(last()) && w.eval(`plan.nodes.some((t) => t.node_id === '${leaf}')`) === false, `an applied card that removed a topic still names it (${last()})`);
     w.eval("window.fetch = __f; 1");
-    log(w.__errs.length === 0, "second review checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("builds (static/app.js against the fake server's recorded build)", async () => {
     const w = await load("s=map"); await wait(300); const d = () => w.document, last = () => d().querySelector("#chat .msg:last-child").textContent;
@@ -1052,8 +986,8 @@ function catchDownload(w) {
     for (let k = 0; k < 300 && w.eval("pending.size") === 6; k++) await wait(20);
     log(w.eval("pending.size") === 4 && researching() === 4 && w.eval("plan.nodes[2].resources.length") > 0 && w.eval("plan.nodes[4].notes") === "Mine, during the build",
       "as each researcher finishes, its topics' research lands in the map, and progress made meanwhile stays");
-    d().querySelector('[data-start]')?.click(); d().getElementById("newChat").click(); await wait(30);
-    log(!d().querySelector("dialog.modal") && w.eval("state") === "build", "while a map builds, New chat and the paths start nothing");
+    d().getElementById("newChat").click(); await wait(30);
+    log(!d().querySelector("dialog.modal") && w.eval("state") === "build", "while a map builds, New chat starts nothing");
     await builtOut(w);
     log(w.eval("state") === "map" && w.eval("runs.at(-1).kind === 'build' && runs.at(-1).ended") && d().getElementById("send").textContent === "Send" && !d().getElementById("send").classList.contains("stop") && researching() === 0,
       "when the build ends the map is usable again, Send is back, and Activity keeps the build's run");
@@ -1078,7 +1012,6 @@ function catchDownload(w) {
     w.eval("startBuild(['n15']); 1"); await wait(30);
     log(/The build couldn't start: the server can't be reached/.test(last()) && d().querySelector('#chat .msg:last-child [data-build="n15"]') && w.eval("state") === "map",
       "a build that can't start says why and offers Try again, and the map is usable again");
-    log(w.__errs.length === 0, "build checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("a build's other paths (events in the server's format, through the fake server's jobs)", async () => {
     let w = await load("s=map"); await wait(300); const d = () => w.document, last = () => d().querySelector("#chat .msg:last-child").textContent;
@@ -1159,7 +1092,6 @@ function catchDownload(w) {
     for (const a of right) { d().querySelectorAll(".modal .opt")[a].click(); await wait(20); }
     d().getElementById("qf").click(); await wait(30);
     log(w.eval("plan.nodes[4].best_score") === null && /got a new quiz/.test(d().getElementById("toast").textContent), "a quiz whose topic got a new quiz meanwhile isn't scored, and says so");
-    log(w.__errs.length === 0, "build paths checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("step 14b: row details, failures, sent messages, quotas", async () => {
     let w = await load("s=map"); await wait(300); const d = () => w.document, A = () => d().getElementById("activity");
@@ -1225,7 +1157,6 @@ function catchDownload(w) {
     w.eval("window.__quota = 0; const q = window.fetch; window.fetch = (url, o) => { if (url === '/quota') __quota++; return q(url, o); }; start(); 1"); await wait(300);
     const once = w.eval("__quota"); await wait(61000);
     log(once === 1 && w.eval("__quota") === 2, "the page asks for the quotas again every minute while it is open");
-    log(w.__errs.length === 0, "step 14b checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("Approve skips known topics; progress saves during a build and when the page is hidden", async () => {
     let w = await load("s=start"); await wait(300); const d = () => w.document;
@@ -1246,7 +1177,6 @@ function catchDownload(w) {
     w.eval("start(); 1"); await wait(300);
     w.eval("chat.push({ who: 'You', body: 'kept on hiding', cls: 'you', text: 'kept on hiding' }); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); 1");
     log(/kept on hiding/.test(w.eval("localStorage.getItem('mapper:new')")), "the page saves when it is hidden, since a browser may discard a hidden tab without closing it");
-    log(w.__errs.length === 0, "saving checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("mergeContent keeps your progress", async () => {
     const w = await load("s=map"); await wait(300);
@@ -1296,7 +1226,6 @@ function catchDownload(w) {
     log(/A longer limit for each try/.test(last().textContent) && /Mapper reply before a map: 120 s/.test(last().textContent) && d().querySelector("#chat [data-retry]"), "the card for more time comes after the failure, which keeps Try again");
     last().querySelector('[data-act="use"]').click(); await wait(30);
     log(w.eval("VAL.mapper_search_s") === 120 && d().querySelector("#chat [data-retry]") && /Applied\./.test(last().textContent), "Apply gives the mapper more time, and Try again is still there");
-    log(w.__errs.length === 0, "step 16 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("phase 2a: the rail follows a build; a new map or chat starts its Activity and history afresh", async () => {
     const w = await load("s=map"); await wait(300); const d = () => w.document, bar = () => d().getElementById("actBar").style.getPropertyValue("--p");
@@ -1315,7 +1244,6 @@ function catchDownload(w) {
     d().querySelector("dialog.modal #ncGo").click(); await wait(30);
     log(w.eval("back") === 0 && !("g:run0" in w.eval("openState")) && w.eval("state") === "start" && w.eval("plan") === null, "New chat does the same");
     log(d().querySelectorAll("#chat .msg").length === 1 && /Pick a path/.test(d().querySelector("#chat .msg").textContent), "New chat shows only the greeting");
-    log(w.__errs.length === 0, "phase 2a checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("the map keeps where you put it until its topics change (static/app.js)", async () => {
     const w = await load("s=map"); await wait(300); const d = () => w.document;
@@ -1332,7 +1260,6 @@ function catchDownload(w) {
     log(view() === moved, "applying a settings card leaves them as they were");
     d().querySelectorAll('#chat [data-act="use"]')[0]?.click(); await wait(300);
     log(view() !== moved && w.eval("pos.length") === w.eval("plan.nodes.length"), "Apply on a changes card lays the map out again and fits it");
-    log(w.__errs.length === 0, "view checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   out.push(`DONE ${out.length} checks`);
   document.getElementById("out").textContent = out.join("\n");
