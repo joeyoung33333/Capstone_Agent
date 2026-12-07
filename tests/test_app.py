@@ -80,6 +80,12 @@ def test_the_page_and_its_static_files_are_served(client):
     assert client.get("/static/mapper.css").headers["content-type"].startswith("text/css")
 
 
+def test_the_page_and_its_files_are_never_kept_by_the_browser(client):
+    """Cloud Run dates every file 1980, so a browser would otherwise keep an old copy for years after a deploy."""
+    for path in ("/", "/static/app.js", "/static/mapper.css"):
+        assert client.get(path).headers["cache-control"] == "no-store"
+
+
 # ---- a chat turn and its stream
 
 def test_a_chat_turn_runs_as_a_job_whose_stream_ends_with_it(client, monkeypatch):
@@ -344,4 +350,5 @@ def test_the_examples_menu_lists_only_files_that_open(client, monkeypatch, tmp_p
     monkeypatch.setattr(server, "EXAMPLES", tmp_path)
     assert client.get("/examples").json() == [{"id": "hydroponics", "name": EXAMPLE["name"], "topics": 8}]
     assert client.get("/examples/hydroponics").json() == EXAMPLE
+    assert client.get("/examples/hydroponics").headers["cache-control"] == "no-store"
     assert client.get("/examples/espresso").status_code == 404

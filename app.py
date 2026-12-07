@@ -29,8 +29,23 @@ from workflow.events import Job, get_job, start_job
 HERE = Path(__file__).parent
 EXAMPLES = HERE / "examples"
 
+# The page and the files it loads are never kept by the browser (12/7). The build dates every file 1980, so without
+# this a browser reuses an old copy for years after a deploy; and Starlette's ETag (that date and the size) would
+# call a same-size edit unchanged, so revalidating isn't enough.
+FRESH = {"Cache-Control": "no-store"}
+
+
+class FreshFiles(StaticFiles):
+    """StaticFiles whose responses say FRESH."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers.update(FRESH)
+        return response
+
+
 app = FastAPI()
-app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")   # the page's shared code and styles
+app.mount("/static", FreshFiles(directory=HERE / "static"), name="static")   # the page's shared code and styles
 google = google_requests.Request()   # fetches IAP's public keys
 
 
@@ -68,7 +83,7 @@ def own_job(job_id: str, person: str) -> Job:
 
 @app.get("/")
 def index():
-    return FileResponse(HERE / "index.html")
+    return FileResponse(HERE / "index.html", headers=FRESH)
 
 
 @app.get("/health")
@@ -205,7 +220,7 @@ def example(name: str):
     """One example's plan file, which the page then opens through /check."""
     if name not in example_plans():
         raise HTTPException(404, "No such example.")
-    return FileResponse(EXAMPLES / f"{name}.json")
+    return FileResponse(EXAMPLES / f"{name}.json", headers=FRESH)
 
 
 if __name__ == "__main__":
