@@ -233,9 +233,10 @@ def allowed(rule: Num | Choice | Flag) -> str:
 async def propose_settings(ctx: RunContextWrapper[Context], card: SettingsCard) -> str:
     """Propose changes to the settings and filters, shown together on one card with Apply, when the learner asks:
     for example, when YouTube's daily stop or Tavily's monthly plan is near, a lower youtube_searches or
-    tavily_credits for each build, or 0 to turn a source off. Filters only change what the map shows for now: topics by
-    status, resources by type or by source (to hide a source in the map itself, use propose_changes). If any change
-    can't be made, you get the problems instead.
+    tavily_credits for each build, or 0 to turn a source off; or the look (theme, glass, celebrations). scope is a
+    preset that also sets topics and each source's calls per build to its size. Filters only change what the map
+    shows for now: topics by status, resources by type or by source (to hide a source in the map itself, use
+    propose_changes). If any change can't be made, you get the problems instead.
 
     Args:
         card: the settings, each with a value inside its range, and the filters, each shown or hidden.
@@ -256,7 +257,7 @@ async def propose_settings(ctx: RunContextWrapper[Context], card: SettingsCard) 
         fitted = fit(rule, change.value)
         if fitted != change.value or type(fitted) is not type(change.value):
             problems.append(f"{change.setting} takes {allowed(rule)}, not {json.dumps(change.value)}.")
-        elif testing and change.setting in TESTING:
+        elif testing and (change.setting in TESTING or change.setting == "scope"):   # the menu locks Scope too
             problems.append(f"{change.setting} is locked while Testing mode is on.")
     for change in card.filters:
         if change.filter not in FILTERS:

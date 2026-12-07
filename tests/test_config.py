@@ -16,7 +16,7 @@ SPEC = {
     "youtube_daily_stop": (90, 0, 90, 5), "researchers": (3, 1, 3, 1), "redo_rounds": (1, 0, 2, 1),
     "retries": (1, 0, 1, 1), "build_s": (240, 60, 240, 10), "mapper_s": (60, 10, 60, 5),
     "mapper_search_s": (90, 30, 120, 5), "lead_s": (45, 10, 60, 5), "researcher_s": (90, 30, 90, 5),
-    "judge_s": (60, 15, 60, 5), "tool_s": (30, 10, 30, 5),
+    "judge_s": (60, 15, 60, 5), "tool_s": (30, 10, 30, 5), "glass": (60, 0, 100, 10),
 }
 
 
@@ -38,12 +38,21 @@ def test_the_settings_menu_offers_the_same_settings_and_ranges():
                re.findall(r'num\("(\w+)", "[^"]*", (\d+), (\d+), (\d+), (\d+)', js)}
     models = dict(re.findall(r'seg\("(\w+_model)", "[^"]*", MODELS, "([\w-]+)"', js))
     testing = re.search(r"const TESTING = \{([^}]*)\}", js).group(1)
-    assert numbers == SPEC
+    assert numbers == {key: spec for key, spec in SPEC.items() if key != "glass"}
+    glass = re.search(r'range\("glass", "Glass", .*?, (\d+), (\d+), (\d+), "%"', js).groups()   # a slider, not a number
+    css = (Path(__file__).parent.parent / "static" / "mapper.css").read_text()
+    default = round(float(re.search(r"--glass-user:([\d.]+)", css).group(1)) * 100)   # the menu takes it from the CSS
+    assert (default, *map(int, glass)) == SPEC["glass"]
+    assert re.search(r'seg\("theme", .*\]\], "(\w+)"\)', js).group(1) == SETTINGS["theme"].default
+    themes = re.search(r'seg\("theme", "Theme", \[\["Dark", "(\w+)".*?\["Light", "(\w+)"', js).groups()
+    assert themes == SETTINGS["theme"].options
+    assert re.search(r'toggle\("celebrations", .*, (\w+)\)', js).group(1) == "true" and SETTINGS["celebrations"].default
+    assert re.search(r'seg\("scope", .*, "(\w+)"\)', js).group(1) == SETTINGS["scope"].default
     assert models == {f"{role}_model": SETTINGS[f"{role}_model"].default for role in ROLES}
     assert 'toggle("testing", ' in js
     assert {key: int(n) for key, n in re.findall(r"(\w+): (\d+)", testing)} == TESTING
-    scopes = re.search(r'\[\["Focused", (\d+)\], \["Standard", (\d+)\], \["Overview", (\d+)\]\]', js).groups()
-    assert [int(n) for n in scopes] == list(SCOPES.values())
+    scopes = re.search(r"const SCOPES = \{ ([^}]*) \}", js).group(1)
+    assert {name: int(n) for name, n in re.findall(r"(\w+): (\d+)", scopes)} == SCOPES
     paths = re.search(r"const PATHS = \[(.*?)\];", js, re.S).group(1)   # the Start view's suggestions
     assert {int(n) for n in re.findall(r"topics: (\d+)", paths)} <= set(SCOPES.values())
     per_topic = re.search(r"const scopeValues = \(n\) => \(\{ ([^}]*) \}\)", js).group(1)
@@ -60,7 +69,7 @@ def test_no_settings_gives_every_default():
 
 def test_unknown_keys_are_dropped():
     out = clamp({"theme": "pearl", "not_a_setting": 1})
-    assert "theme" not in out and "not_a_setting" not in out
+    assert out["theme"] == "pearl" and "not_a_setting" not in out   # the look is a setting too (user 12/7)
 
 
 @pytest.mark.parametrize("key, value, expected", [

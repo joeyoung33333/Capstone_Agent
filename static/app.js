@@ -1,9 +1,10 @@
 /* Mapper's page flow, run by index.html, and by documentation/ui_design.html against a fake server. A chat turn is POST /chat,
-   then its job's event stream: rows for Activity, cards, the reply, then the end. A build is POST /build, then its stream:
+   then its job's event stream: rows for Activity, cards, the reply (or why it failed), then the end. A build is POST /build,
+   then its stream:
    rows, the plan after each researcher's write (merged with your progress), the topics being redone, then what it did.
    Also Stop and Try again, the cards (Approve a syllabus, which builds it; Apply changes through POST /apply, which builds
-   the topics that need research; or settings in the menu), New chat, Download, Upload and Examples, and the map and
-   chat kept in this browser's local storage by graph_id. Every map that opens (an upload, an example or one saved here)
+   the topics that need research; or settings in the menu), New chat, Download, Upload and Examples, the map and chat
+   kept in this browser's local storage by graph_id, and the settings kept there for the next visit. Every map that opens (an upload, an example or one saved here)
    goes through POST /check. Drawing is mapper.js's. */
 
 const STORE = "mapper:";   // local storage: mapper:current names the open map (its graph_id, or "new" before there is one)
@@ -68,6 +69,12 @@ function show() {
 async function start() {
   dots.size();
   buildSettings();
+  const kept = JSON.parse(localStorage.getItem(STORE + "settings"));   // the settings you left
+  if (kept) {
+    VAL = { ...defaults(), ...kept.VAL };   // a setting added since starts at its default
+    beforeTesting = kept.beforeTesting;
+    $("testBadge").hidden = !VAL.testing;
+  }
   applyTheme();
   applyGlass();
   const current = localStorage.getItem(STORE + "current") || "new";
@@ -118,7 +125,6 @@ async function send(message, again = false) {
   replying = true;   // from the moment you send, so a second message can't start a second turn
   stopAsked = false;
   renderChat();
-  // The server drops the browser's own settings (theme, glass, ...)
   const res = await post("/chat", { message, history: said, plan, settings: VAL }).catch(() => null);
   if (!res?.ok) {
     replying = false;
@@ -156,6 +162,17 @@ function followTurn(job, message) {
   source.addEventListener("card", (e) => {
     cards.push(JSON.parse(e.data));
     turnCards.push(cards.length - 1);
+  });
+  // The mapper gave up: the chat it reads keeps that, and a card offers it more time when its limit can go higher
+  source.addEventListener("failed", (e) => {
+    const f = JSON.parse(e.data);
+    said.push({ role: "user", text: message, asks_question: false, cards: "" });
+    said.push({ role: "mapper", text: f.text, asks_question: false, cards: f.cards });
+    if (f.card) {
+      cards.push(f.card);
+      const m = { who: "Mapper", text: "", cards: [cards.length - 1] };
+      addMsg({ ...m, body: replyBody(m) });
+    }
   });
   source.addEventListener("reply", (e) => {
     const r = JSON.parse(e.data);
@@ -218,7 +235,7 @@ $("center").addEventListener("click", (e) => {
   if (!path || busy()) return;
   if (!VAL.testing) {
     const n = PATHS.find((p) => p.subjects.includes(path.dataset.start)).topics;
-    Object.assign(VAL, scopeValues(n), { scope: n });
+    setSetting("scope", Object.keys(SCOPES).find((s) => SCOPES[s] === n));
     syncSettings();
   }
   send(`I want to learn ${path.dataset.start}.`);
@@ -258,6 +275,7 @@ function filterText(f) {
 function settingText(s) {
   const r = ROWS[s.setting];
   let value = `${s.value}${r.unit ? " " + r.unit : ""}`;
+  if (r.kind === "range") value = s.value + r.unit;   // 30%, as the slider shows it
   if (r.kind === "toggle") value = s.value ? "on" : "off";
   if (r.kind === "seg") value = r.options.find(([, v]) => v === s.value)[0];
   return `${r.label}: ${value}`;
@@ -313,13 +331,17 @@ async function useCard(k) {
   } else {
     const testing = c.settings.find((s) => s.setting === "testing");   // first: turning Testing mode off puts its values back
     if (testing && VAL.testing !== testing.value) toggleSetting("testing");
-    for (const s of c.settings) {
-      if (s.setting !== "testing") VAL[s.setting] = s.value;
+    // then a scope, a preset, so the card's own topics or budgets win over it; each as the menu would, so a row it shows
+    // locked stays as it is
+    const scopeFirst = [...c.settings].sort((a, b) => (b.setting === "scope") - (a.setting === "scope"));
+    for (const s of scopeFirst) {
+      if (s.setting !== "testing" && !rowLock(ROWS[s.setting])) setSetting(s.setting, s.value);
     }
     for (const f of c.filters) {
       if (f.shown) filtered.delete(f.filter);
       else filtered.add(f.filter);
     }
+    if (c.filters.length && plan) renderFilters();   // the Filters button's count (it waits for a map)
     c.used = "Applied.";
   }
   afterCard();
@@ -370,7 +392,6 @@ async function startBuild(ids) {
   stopAsked = false;
   ids.forEach((id) => pending.add(id));
   show();
-  // The server drops the browser's own settings (theme, glass, ...)
   const res = await post("/build", { plan, topic_ids: ids, settings: VAL }).catch(() => null);
   if (!res?.ok) {
     state = "map";

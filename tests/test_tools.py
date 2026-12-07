@@ -334,6 +334,8 @@ def test_settings_and_filters_that_fit_become_one_card():
     ({}, {"setting": "testing", "value": "yes"}, 'testing takes true or false, not "yes".'),
     ({}, {"setting": "mapper_model", "value": "gpt"}, 'mapper_model takes one of flash-lite, flash, not "gpt".'),
     ({"testing": True}, {"setting": "topics", "value": 12}, "topics is locked while Testing mode is on."),
+    ({"testing": True}, {"setting": "scope", "value": "standard"}, "scope is locked while Testing mode is on."),
+    ({}, {"setting": "theme", "value": "blue"}, 'theme takes one of onyx, pearl, not "blue".'),
 ])
 def test_settings_that_dont_fit_get_their_problems_back_and_no_card(settings, change, problem):
     ctx = context(**settings)
@@ -350,6 +352,13 @@ def test_testing_mode_locks_its_settings_as_the_card_leaves_it(testing, changes,
     card = {"settings": [{"setting": name, "value": value} for name, value in changes], "filters": []}
     answer = call(tools.propose_settings, context(testing=testing), card=card)
     assert answer.get("problems") == problems
+
+
+def test_the_look_and_the_scope_can_be_proposed():
+    ctx = context()
+    look = [("theme", "pearl"), ("glass", 30), ("celebrations", False), ("scope", "standard")]
+    card = {"settings": [{"setting": name, "value": value} for name, value in look], "filters": []}
+    assert "shown" in call(tools.propose_settings, ctx, card=card) and ctx.cards[0]["settings"] == card["settings"]
 
 
 def test_a_filter_that_isnt_one_gets_the_list_of_filters_back():

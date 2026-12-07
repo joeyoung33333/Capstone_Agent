@@ -216,7 +216,7 @@ function catchDownload(w) {
     log(cs(d.querySelector(".node.sel .box"), "stroke") === cs(d.documentElement, "--select").trim().replace(/^#F5F5F5$/i, "rgb(245, 245, 245)") && cs(d.getElementById("svg"), "user-select") === "none", "selected node uses the selection color; graph text is not selectable");
     // Celebrations. Topic 4 with its quiz not taken: a video starts it, the quiz finishes it.
     // the celebrations shown since the last look (watched from outside the page's code)
-    w.eval("window.__shown = []; const burst = dots.burst; dots.burst = (level) => { if (VAL.fx && !motion.matches) __shown.push(level); burst(level); }; 1");
+    w.eval("window.__shown = []; const burst = dots.burst; dots.burst = (level) => { if (VAL.celebrations && !motion.matches) __shown.push(level); burst(level); }; 1");
     const lv = () => w.eval("__shown.splice(0)");
     w.eval("sel = null; plan.nodes[4].best_score = null"); w.openPane(4); await wait(50);
     d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
@@ -229,9 +229,9 @@ function catchDownload(w) {
     seen = lv(); log(seen.includes(2) && !seen.includes(3), "a quiz that does not finish its topic fires level 2 (" + seen + ")");
     w.eval("plan.nodes.forEach((t, i) => { if (i !== 7) t.known = true; })"); w.openPane(7); await wait(30); d.getElementById("knownBtn").click(); await wait(20);
     log(lv().includes(4), "completing the last topic fires level 4 (whole map)");
-    w.eval("VAL.fx = false"); await wait(4000); d.getElementById("knownBtn").click(); await wait(20); d.getElementById("knownBtn").click(); await wait(20);
+    w.eval("VAL.celebrations = false"); await wait(4000); d.getElementById("knownBtn").click(); await wait(20); d.getElementById("knownBtn").click(); await wait(20);
     log(lv().length === 0 && w.eval("plan.nodes[7].known") === true, "Celebrations off: nothing fires");
-    log(d.querySelectorAll('#settingsGrid .switch[data-k="fx"]').length === 1 && w.eval("defaults().fx") === true, "Settings > Appearance has the Celebrations switch, on by default");
+    log(d.querySelectorAll('#settingsGrid .switch[data-k="celebrations"]').length === 1 && w.eval("defaults().celebrations") === true, "Settings > Appearance has the Celebrations switch, on by default");
     // Run timeline groups
     const A = () => d.getElementById("activity");
     log(A().querySelectorAll("details.tl-group").length === 4 && !/in parallel/.test(A().textContent), "timeline: 4 collapsible groups (3 chat turns and the build), no parallel summary");
@@ -267,9 +267,9 @@ function catchDownload(w) {
     log(d.activeElement === plus && d.querySelector("#n-tavily_credits input").value === "26", "Settings keeps focus on the + you pressed (updates in place)");
     const inp = d.querySelector("#n-youtube_searches input"); inp.focus(); inp.value = "999"; inp.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(20);
     log(d.activeElement === inp && inp.value === "24" && /Capped/.test(d.getElementById("h-youtube_searches").textContent), "typing past the limit caps it and keeps focus in the field");
-    const sw = d.querySelector('.switch[data-k="fx"]');
+    const sw = d.querySelector('.switch[data-k="celebrations"]');
     log(sw.tagName === "BUTTON" && sw.getAttribute("role") === "switch" && sw.getAttribute("aria-checked") === "true", "switches are buttons with role=switch and aria-checked");
-    sw.click(); await wait(20); log(sw.getAttribute("aria-checked") === "false" && w.eval("VAL.fx") === false, "a switch toggles and reports its state"); sw.click(); await wait(20);
+    sw.click(); await wait(20); log(sw.getAttribute("aria-checked") === "false" && w.eval("VAL.celebrations") === false, "a switch toggles and reports its state"); sw.click(); await wait(20);
     d.querySelector('.switch[data-k="testing"]').click(); await wait(20);
     d.querySelector('#settingsGrid .seg button[data-val="pearl"]').click(); await wait(20);
     d.querySelector('.switch[data-k="testing"]').click(); await wait(20);
@@ -434,8 +434,8 @@ function catchDownload(w) {
     key(w, "Escape"); await wait(20);
     // Settings: scope preset, custom, testing locks, per-agent models
     d.getElementById("settingsBtn").click(); await wait(20);
-    d.querySelector('#settingsGrid button[data-k="scope"][data-val="18"]').click(); await wait(20);
-    log(w.eval("[VAL.topics, VAL.youtube_searches, VAL.tavily_credits].join()") === "18,18,36" && d.querySelector('button[data-k="scope"][data-val="18"]').classList.contains("on"), "Scope Standard 18 sets topics 18, YouTube 18, Tavily 36");
+    d.querySelector('#settingsGrid button[data-k="scope"][data-val="standard"]').click(); await wait(20);
+    log(w.eval("[VAL.topics, VAL.youtube_searches, VAL.tavily_credits].join()") === "18,18,36" && d.querySelector('button[data-k="scope"][data-val="standard"]').classList.contains("on"), "Scope Standard 18 sets topics 18, YouTube 18, Tavily 36");
     d.querySelector('#n-topics [data-d="1"]').click(); await wait(20);
     log(!d.querySelector('button[data-k="scope"].on') && /Custom/.test(d.getElementById("h-scope").textContent), "changing topics by hand makes the scope Custom");
     d.querySelector('.switch[data-k="testing"]').click(); await wait(20);
@@ -647,7 +647,7 @@ function catchDownload(w) {
     log(untipped().length === 0 && /Available when the build finishes/.test(d.getElementById("uploadBtn").dataset.tip) && d.getElementById("send").dataset.tip === "Stop the build", "Building: every control has a tooltip; Upload says why it is off and Send that it stops the build");
     w = await load("s=map"); await wait(300); d = w.document; w.openPane(4); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
     log(untipped().length === 0 && d.getElementById("downloadBtn").dataset.tip === "Save this map and your progress as a file", "Map: every control has a tooltip, with the topic pane open (" + untipped().join() + ")");
-    log(/In progress\. Left: 1 video$/.test(d.querySelector('.node[data-i="4"]').dataset.tip) && d.querySelector('[data-tip="Lower by 2"][data-k="tavily_credits"]') && /12 topics, 24 Tavily credits, 12 YouTube searches/.test(d.querySelector('#settingsGrid button[data-k="scope"][data-val="12"]').dataset.tip), "tooltips carry what the label doesn't: a topic's progress, a stepper's step, what a scope sets");
+    log(/In progress\. Left: 1 video$/.test(d.querySelector('.node[data-i="4"]').dataset.tip) && d.querySelector('[data-tip="Lower by 2"][data-k="tavily_credits"]') && /12 topics, 24 Tavily credits, 12 YouTube searches/.test(d.querySelector('#settingsGrid button[data-k="scope"][data-val="focused"]').dataset.tip), "tooltips carry what the label doesn't: a topic's progress, a stepper's step, what a scope sets");
     d.querySelector('[data-f="completed"]').click(); await wait(20);
     log(d.querySelector('[data-f="completed"]').dataset.tip === "Show topics that are completed", "a filter chip's tooltip follows its state (Hide, then Show)");
     // the tooltip is a popover, so it shows above the quiz; Escape hides it and keeps the quiz open
@@ -679,9 +679,9 @@ function catchDownload(w) {
     log(label("hugging_face_calls") === "Hugging Face calls" && d.getElementById("n-hugging_face_calls").closest(".sgroup").querySelector("h5").textContent === "Sources", "step 11: a Hugging Face calls row under Sources");
     log(!d.getElementById("row-tavily_monthly_warn") && !/Warn at Tavily/.test(d.getElementById("settingsGrid").textContent), "step 11: no Tavily warning row");
     log(label("tool_s") === "Each search", "step 11: tool_s is named Each search");
-    d.querySelector('#settingsGrid button[data-k="scope"][data-val="24"]').click(); await wait(20);
+    d.querySelector('#settingsGrid button[data-k="scope"][data-val="overview"]').click(); await wait(20);
     log(w.eval("[VAL.topics, VAL.arxiv_calls, VAL.hugging_face_calls, VAL.tavily_credits].join()") === "24,24,24,48", "step 11: Scope Overview 24 sets Hugging Face like arXiv");
-    log(w.eval("Object.keys(VAL).filter((k) => !['theme', 'glass', 'fx', 'scope'].includes(k)).sort().join()") === "arxiv_calls,build_s,hugging_face_calls,judge_model,judge_s,lead_model,lead_s,mapper_model,mapper_s,mapper_search_s,mit_learn_calls,outline_searches,question_rounds,questions,redo_rounds,researcher_model,researcher_s,researchers,resources,retries,tavily_credits,testing,tool_s,topics,youtube_daily_stop,youtube_searches", "step 11: the menu's keys are config.py's SETTINGS");
+    log(w.eval("Object.keys(VAL).sort().join()") === "arxiv_calls,build_s,celebrations,glass,hugging_face_calls,judge_model,judge_s,lead_model,lead_s,mapper_model,mapper_s,mapper_search_s,mit_learn_calls,outline_searches,question_rounds,questions,redo_rounds,researcher_model,researcher_s,researchers,resources,retries,scope,tavily_credits,testing,theme,tool_s,topics,youtube_daily_stop,youtube_searches", "step 11: the menu's keys are config.py's SETTINGS");
     log(w.__errs.length === 0, "step 11 checks: no script errors (" + w.__errs.join(" | ") + ")"); });
   // ---- step 12: the app's own data. Progress lives on the plan (plan.py's format); the Activity reads the server's rows and GET /quota ----
   await part("plan progress", async () => {
@@ -865,7 +865,7 @@ function catchDownload(w) {
     log(/prior experience with gardening/.test(last()) && w.eval("runs.length") === 1 && w.eval("runs[0].rows.length") === 2 && w.eval("said.length") === 2 && d().getElementById("send").textContent === "Send",
       "a turn replays the recorded question: its reply, its 2 Activity rows (each sent twice) and the history POST /chat carries next");
     const keys = w.eval("Object.keys(__sent[0].settings).sort().join()");
-    log(/tavily_credits/.test(keys) && /question_rounds/.test(keys) && w.eval("__sent[0].history.length") === 0 && w.eval("__sent[0].plan") === null, "POST /chat carries the menu's settings, no history and no plan at first (the server drops the browser's own)");
+    log(/tavily_credits/.test(keys) && /question_rounds/.test(keys) && w.eval("__sent[0].history.length") === 0 && w.eval("__sent[0].plan") === null, "POST /chat carries the menu's settings, no history and no plan at first");
     say("A beginner. Go ahead."); await wait(30); await idle(w);
     log(d().querySelector('#chat [data-act="use"]')?.textContent === "Approve" && d().getElementById("chatInd").classList.contains("new"), "the next turn brings the syllabus card with Approve, and the Chat rail shows it waiting");
     say("Another one, please"); await wait(30); await idle(w);
@@ -887,10 +887,10 @@ function catchDownload(w) {
     say("offline now"); await wait(30); await idle(w);
     log(/can't be reached/.test(last()) && !w.eval("replying") && !d().getElementById("composer").disabled, "with the server unreachable, the message says so and the composer works again");
     say("please fail"); await wait(30); await idle(w);
-    const told = last(), you = d().querySelectorAll("#chat .msg.you").length;
+    const told = d().querySelector("#chat [data-retry]").closest(".msg").textContent, you = d().querySelectorAll("#chat .msg.you").length;
     d().querySelector("#chat [data-retry]").click(); await wait(30); await idle(w);
-    log(/couldn't answer/.test(told) && d().querySelectorAll("#chat .msg.you").length === you && w.eval("said.length") === before && d().querySelector("#chat [data-retry]"),
-      "a failed turn says why and offers Try again, which sends the message again without repeating it or adding the failed turn to the history");
+    log(/couldn't answer/.test(told) && d().querySelectorAll("#chat .msg.you").length === you && w.eval("said.length") === before + 4 && d().querySelector("#chat [data-retry]"),
+      "a failed turn says why and offers Try again, which sends the message again without repeating it; the history the mapper reads keeps each failure");
     d().getElementById("newChat").click(); await wait(30);
     log(d().querySelector("dialog.modal #ncSave") && /clears the chat and the map/.test(d().querySelector("dialog.modal").textContent), "New chat asks first, and offers Download when there is a map");
     w.eval("VAL.topics = 6; VAL.theme = 'pearl'; applyTheme(); 1"); d().getElementById("ncReset").click(); await wait(30);
@@ -1260,6 +1260,43 @@ function catchDownload(w) {
     log(r(1, "done") === true && r(2, "hidden") === true && r(0, "done") === false && w.eval("plan.nodes[3].known") === true,
       "a build's plan merges in: done and hidden stay by link, and known stays");
     log(w.eval("plan.nodes[4].best_score") === null && w.eval("plan.nodes[2].best_score") === 0.5, "a quiz score stays while the quiz is the same, and goes with a new quiz");
+  });
+  await part("step 16: settings kept, the look and scope by card, a failed turn (static/app.js)", async () => {
+    const w = await load("s=map"); await wait(300); const d = () => w.document, last = () => d().querySelector("#chat .msg:last-child");
+    const card = (settings, filters = []) => w.eval(`cards.push({ kind: 'settings', settings: ${JSON.stringify(settings)}, filters: ${JSON.stringify(filters)}, note: '' }); addMsg({ who: 'Mapper', text: 'Here.', cards: [cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1`);
+    // a card changes the look and the scope as the menu would
+    card([{ setting: "theme", value: "pearl" }, { setting: "glass", value: 30 }, { setting: "celebrations", value: false }, { setting: "scope", value: "standard" }], [{ filter: "video", shown: false }]);
+    const words = last().textContent;
+    last().querySelector('[data-act="use"]').click(); await wait(30);
+    log(/Theme: Light/.test(words) && /Glass: 30%/.test(words) && /Celebrations: off/.test(words) && /Scope: Standard 18/.test(words), "a card names the look and the scope as the menu does (" + words + ")");
+    log(d().documentElement.dataset.theme === "pearl" && d().documentElement.style.getPropertyValue("--glass-user") === "0.3" && w.eval("VAL.celebrations") === false && w.eval("[VAL.scope, VAL.topics, VAL.tavily_credits].join()") === "standard,18,36",
+      "Apply shows the theme and glass at once, turns celebrations off, and a scope sets its topics and budgets");
+    log(d().getElementById("filterCount").textContent === "1" && !d().getElementById("filterCount").hidden, "a filters card updates the Filters button's count");
+    card([{ setting: "topics", value: 20 }, { setting: "scope", value: "overview" }]);
+    last().querySelector('[data-act="use"]').click(); await wait(30);
+    log(w.eval("[VAL.scope, VAL.topics, VAL.tavily_credits].join()") === "overview,20,48", "a card's scope is set first, so its own topic count wins whatever their order");
+    w.eval("window.__keep = plan; plan = null; state = 'start'; show(); 1"); card([{ setting: "theme", value: "onyx" }], [{ filter: "video", shown: true }]);
+    last().querySelector('[data-act="use"]').click(); await wait(30);
+    log(w.eval("VAL.theme") === "onyx" && /Applied\./.test(last().textContent) && JSON.parse(w.eval("localStorage.getItem('mapper:settings')")).VAL.theme === "onyx", "a filters card applies before there is a map, and its settings are kept");
+    w.eval("plan = __keep; state = 'map'; setSetting('theme', 'pearl'); setSetting('scope', 'standard'); show(); 1");
+    // a row the menu shows locked stays as it is
+    w.eval("toggleSetting('testing'); syncSettings(); 1"); card([{ setting: "scope", value: "overview" }]);
+    last().querySelector('[data-act="use"]').click(); await wait(30);
+    log(w.eval("[VAL.scope, VAL.topics].join()") === "standard,4", "a card can't change a row Testing mode locks (Scope)");
+    // the settings are kept for the next visit, Testing mode with what it will put back
+    w.eval("VAL = defaults(); beforeTesting = null; start(); 1"); await wait(300);
+    log(w.eval("[VAL.theme, VAL.glass, VAL.celebrations, VAL.testing, VAL.topics].join()") === "pearl,30,false,true,4" && !d().getElementById("testBadge").hidden && d().documentElement.dataset.theme === "pearl" && d().querySelector('.switch[data-k="testing"]').classList.contains("on"),
+      "settings are kept across a reload, the look and Testing mode included");
+    d().querySelector('.switch[data-k="testing"]').click(); await wait(20);
+    log(w.eval("[VAL.topics, VAL.tavily_credits].join()") === "18,36", "turning Testing mode off after a reload puts back the values it replaced");
+    // a failed turn: the history the mapper reads keeps it, and a card offers more time
+    w.eval("send('please fail'); 1"); await wait(30); await idle(w);
+    const said = w.eval("said.slice(-2)");
+    log(said[0].text === "please fail" && /^I couldn't answer that message \(it took too long\)/.test(said[1].text) && /settings card/.test(said[1].cards), "a failed turn goes into the history the mapper reads, with its card in words");
+    log(/A longer limit for each try/.test(last().textContent) && /Mapper reply before a map: 120 s/.test(last().textContent) && d().querySelector("#chat [data-retry]"), "the card for more time comes after the failure, which keeps Try again");
+    last().querySelector('[data-act="use"]').click(); await wait(30);
+    log(w.eval("VAL.mapper_search_s") === 120 && d().querySelector("#chat [data-retry]") && /Applied\./.test(last().textContent), "Apply gives the mapper more time, and Try again is still there");
+    log(w.__errs.length === 0, "step 16 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   out.push(`DONE ${out.length} checks`);
   document.getElementById("out").textContent = out.join("\n");

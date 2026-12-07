@@ -114,7 +114,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="cols">
 <div><div class="grp">static/app.js (the page's flow; ui_design.html runs it against a fake server)</div><ul>
 <li><code>send(message)</code> POST /chat; <code>followTurn(job, message)</code> its EventSource, which reconnects on its own</li>
-<li><code>useCard(k)</code> Approve, Apply (POST /apply) or settings; <code>cardHtml(k)</code> a card in words</li>
+<li><code>useCard(k)</code> Approve, Apply (POST /apply) or settings (through <code>setSetting(k, v)</code>, as the menu); <code>cardHtml(k)</code> a card in words; the settings kept in local storage too</li>
 <li><code>start()</code>, <code>save()</code> local storage by graph_id (progress at once: <code>progress()</code> in mapper.js saves); <code>checkPlan(text)</code> through POST /check</li>
 <li><code>openMap(text)</code> Upload and Examples (GET /examples); <code>download()</code>, New chat</li>
 <li><code>startBuild(ids)</code> POST /build (Approve, Apply, Research again); <code>followBuild(job)</code> its rows, plan writes (<code>mergeContent</code> keeps your progress), redos; <code>afterBuild</code> a toast, or a message with a settings card</li></ul></div>
@@ -146,7 +146,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <li><code>count_question_rounds(history)</code> the mapper's questions so far</li>
 <li><code>describe_cards(cards)</code> a reply's cards in words, kept with it in the browser's chat</li>
 <li><code>topics_to_research(plan, cards)</code> the topics the cards would send to research</li>
-<li><code>near_limit_card(settings, snapshot, topics)</code> lowers YouTube or Tavily when that research won't fit</li></ul>
+<li><code>near_limit_card(settings, snapshot, topics)</code> lowers YouTube or Tavily when that research won't fit</li><li><code>failed_turn(settings, limit, failure, timed_out)</code> a failed turn in words for the chat, with a card for more time</li></ul>
 <div class="imp">Imports team.mapper, tools.tools (Context), tools.budget, workflow.events, plan, config</div></div>
 
 <div class="card" style="--b:#2563eb;--t:#1d4ed8"><h2>workflow/build.py<span class="layer">Workflow</span></h2>

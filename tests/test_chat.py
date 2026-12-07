@@ -297,6 +297,23 @@ def test_with_no_answer_and_no_card_the_turn_fails_with_the_reason(monkeypatch):
                                               "error": "it took too long"}
 
 
+@pytest.mark.parametrize("plan, last, card", [
+    (None, asyncio.TimeoutError(), {"setting": "mapper_search_s", "value": 120}),   # 90 s before a map can go higher
+    (EXAMPLE, asyncio.TimeoutError(), None),   # 60 s with a map is already its most
+    (None, RuntimeError("Vertex 503"), None),  # the last try didn't run out of time
+    (None, MaxTurnsExceeded("Max turns (6) exceeded"), None),   # nor here: it ran out of turns
+])
+def test_a_failed_turn_is_told_in_words_with_a_card_for_more_time_when_its_limit_can_go_higher(monkeypatch, plan,
+                                                                                                 last, card):
+    got, _ = run_chat(monkeypatch, fails(asyncio.TimeoutError()), fails(last), plan=plan)
+    failed = dict(got)["failed"]
+    assert got[-1][0] == "end" and failed["text"].startswith("I couldn't answer that message (")
+    if card:
+        assert failed["card"]["settings"] == [card] and failed["cards"].startswith("A settings card")
+    else:
+        assert failed["card"] is None and failed["cards"] == ""
+
+
 def test_the_retries_setting_can_turn_the_retry_off(monkeypatch):
     got, calls = run_chat(monkeypatch, fails(RuntimeError("Vertex 503")), reply(), settings={"retries": 0})
     assert len(calls) == 1 and got[-1][1]["status"] == "failed"

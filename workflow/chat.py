@@ -4,7 +4,8 @@ The browser keeps the chat and sends all of it with each message; nothing about 
 back with its cards described in words, which the browser keeps with it, so the mapper still knows a syllabus it
 proposed before it is approved. Python tells the mapper the settings, the usage and, before a map exists, how many
 questions are left; it retries a failed reply once, and adds a card lowering YouTube or Tavily when the build that
-the mapper's cards would start won't fit what they have left.
+the mapper's cards would start won't fit what they have left. A turn that fails anyway says why in words the browser
+keeps in the chat, with a card for more time when that ran out and can go higher.
 """
 
 import asyncio
@@ -17,7 +18,7 @@ from typing import Literal
 from agents import Agent, Runner
 from agents.exceptions import MaxTurnsExceeded
 
-from config import LIMITS, MODEL_ARGS, TEMPERATURE, TIMEOUTS, clamp, model_for
+from config import LIMITS, MODEL_ARGS, SETTINGS, TEMPERATURE, TIMEOUTS, clamp, model_for
 from plan import Plan, Strict, apply_changes
 from team.mapper import NO_CARD, NO_CARD_LAST, MapperOutput, mapper
 from tools.budget import Keeper
@@ -117,9 +118,22 @@ def near_limit_card(settings: dict, snapshot: dict, topics: int) -> dict | None:
     return {"kind": "settings", "settings": changes, "filters": [], "note": "; ".join(notes) + "."}
 
 
+def failed_turn(settings: dict, limit: str, failure: str, timed_out: bool) -> dict:
+    """A turn the mapper couldn't answer, in words the page keeps in the chat the mapper reads (user 12/7), with a
+    settings card giving it more time when its limit ran out and can go higher.
+    """
+    card = None
+    if timed_out and settings[limit] < SETTINGS[limit].max:
+        card = {"kind": "settings", "settings": [{"setting": limit, "value": SETTINGS[limit].max}], "filters": [],
+                "note": "A longer limit for each try at the mapper's reply."}
+    return {"text": f"I couldn't answer that message ({failure}).", "card": card,
+            "cards": describe_cards([card]) if card else ""}
+
+
 async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Plan | None, settings: dict) -> None:
     """Answer one message (the route has checked the chat and the plan): the mapper's cards, then its reply, as
-    events. If it fails twice without making a card, the job fails, and the chat offers Try again.
+    events. If it fails twice without making a card, it sends why (failed_turn), the job fails, and the chat offers
+    Try again.
     """
     settings = clamp(settings)
     if any(m.role == "mapper" for m in history):   # after its first reply, fewer outline searches per message
@@ -129,7 +143,8 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
     ctx = Context(settings=settings, keeper=Keeper(settings), plan=plan)
     snapshot = await ctx.keeper.snapshot()
     items = turn_input(ctx, message, history, snapshot)
-    limit = settings["mapper_s"] if ctx.plan else settings["mapper_search_s"]   # the first syllabus searches
+    limit_key = "mapper_s" if ctx.plan else "mapper_search_s"   # the first syllabus searches
+    limit = settings[limit_key]
     hooks = TraceHooks(job)
     started = time.monotonic()
 
@@ -142,6 +157,7 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
 
     base = mapper(settings)
     output = None
+    timed_out = False
     for attempt in range(1 + min(settings["retries"], LIMITS["retries"]["mapper"])):
         seed = MODEL_ARGS["seed"] + attempt   # a retry gets another seed, so it isn't the same answer again
         extra_args = {**base.model_settings.extra_args, "seed": seed}
@@ -152,16 +168,19 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
             break
         except MaxTurnsExceeded:   # out of turns: no retry
             failure = "it ran out of turns"
+            timed_out = False
             hooks.end_open_rows(error=failure)
             break
         except Exception as e:   # a timeout, a Vertex error or an answer that doesn't fit
             failure = why(e)
+            timed_out = isinstance(e, TimeoutError)
             hooks.end_open_rows(error=failure)
             if ctx.cards:   # a retry could repeat the card
                 break
         finally:
             hooks.end_open_rows()   # rows a stopped try left open
     if output is None and not ctx.cards:
+        job.emit("failed", failed_turn(settings, limit_key, failure, timed_out))
         raise RuntimeError(failure)   # the page says "The mapper couldn't answer (...)"
     if ctx.plan is None and not ctx.cards and not output.asks_question:
         # It sometimes says a map is proposed without calling propose_syllabus (12/6): one more go, told so

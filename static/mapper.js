@@ -188,7 +188,7 @@ const dots = (() => {
   return {
     theme, size,
     burst(level) {
-      if (!VAL.fx || motion.matches) return;
+      if (!VAL.celebrations || motion.matches) return;
       const [x, y] = middle($("centerCol"));
       live.push({ level, x, y, t0: performance.now() }); if (!raf) raf = requestAnimationFrame(tick);
     },
@@ -1002,17 +1002,18 @@ const seg = (key, label, options, def, { inline = false } = {}) => ({ kind: "seg
 const toggle = (key, label, help, def = false) => ({ kind: "toggle", key, label, help, def });
 const MODELS = [["Flash", "flash", "Stronger; costs more"], ["Flash-Lite", "flash-lite", "The default: cheaper and faster"]];   // [name, value, tooltip]
 // Scope is a preset: it sets the topic count and the per-build source budgets (1 search per topic, 2 Tavily credits per topic).
+const SCOPES = { focused: 12, standard: 18, overview: 24 };   // topics per scope, as config.SCOPES
 const scopeValues = (n) => ({ topics: n, youtube_searches: n, mit_learn_calls: n, arxiv_calls: n, hugging_face_calls: n, tavily_credits: 2 * n });
 const scopeTip = (n) => { const v = scopeValues(n); return `${v.topics} topics, ${v.tavily_credits} Tavily credits, ${v.youtube_searches} YouTube searches`; };
 const SETTINGS = [
   { group: "Appearance", note: "How Mapper looks.", rows: [
     seg("theme", "Theme", [["Dark", "onyx", "Light text on black"], ["Light", "pearl", "Dark text on white"]], "onyx"),
     range("glass", "Glass", Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--glass-user")) * 100), 0, 100, 10, "%", "How see-through panels and buttons are. 0 is solid."),   // its default is the CSS one
-    toggle("fx", "Celebrations", "Background dots ripple when you check a video, finish a quiz, a topic or the map", true)] },
+    toggle("celebrations", "Celebrations", "Background dots ripple when you check a video, finish a quiz, a topic or the map", true)] },
   { group: "Mode", note: "For trying the app without using quota.", rows: [
     toggle("testing", "Testing mode", "4 topics, no Tavily or YouTube searches; locks those values")] },
   { group: "Map", note: "Scope sets the topic count and the source budgets; change any of them for a custom size.", rows: [
-    seg("scope", "Scope", [["Focused", 12], ["Standard", 18], ["Overview", 24]].map(([n, v]) => [`${n} ${v}`, v, scopeTip(v)]), 12),
+    seg("scope", "Scope", Object.entries(SCOPES).map(([s, n]) => [`${s[0].toUpperCase()}${s.slice(1)} ${n}`, s, scopeTip(n)]), "focused"),
     num("topics", "Topics", 12, 4, 24, 1),
     num("question_rounds", "Clarifying rounds", 3, 0, 3, 1),
     num("resources", "Resources per topic", 6, 1, 6, 1),
@@ -1053,7 +1054,7 @@ function clamp(k, v) {
 }
 const pct = (k) => ((VAL[k] - ROWS[k].min) / (ROWS[k].max - ROWS[k].min)) * 100 + "%";
 const rangeText = (r) => `${r.min} to ${r.max}${r.unit ? " " + r.unit : ""}`;
-const customScope = () => Object.entries(scopeValues(VAL.scope)).some(([k, v]) => VAL[k] !== v);
+const customScope = () => Object.entries(scopeValues(SCOPES[VAL.scope])).some(([k, v]) => VAL[k] !== v);
 // A running build uses the current values, so every group but Appearance is locked until it ends (said once, in each group's note).
 const buildLocked = (group) => state === "build" && group !== "Appearance";
 // A row's own reason it can't change: Testing mode owns it, or the system asks for less transparency (Glass).
@@ -1087,8 +1088,10 @@ function settingRow(r) {
 function buildSettings() {
   $("settingsGrid").innerHTML = SETTINGS.map((g) => `<div class="sgroup inset" data-group="${g.group}"><h5>${g.group}</h5><p></p>${g.rows.map(settingRow).join("")}</div>`).join("");
 }
-// Write VAL into the controls in place, with each row's limit, lock or note.
+// Write VAL into the controls in place, with each row's limit, lock or note, and keep it for the next visit (one set of
+// settings per browser; app.js's start() reads it back).
 function syncSettings() {
+  localStorage.setItem(STORE + "settings", JSON.stringify({ VAL, beforeTesting }));
   const g = $("settingsGrid");
   for (const grp of SETTINGS) {
     const box = g.querySelector(`[data-group="${grp.group}"]`);
@@ -1145,16 +1148,21 @@ function toggleSetting(k) {
   $("testBadge").hidden = !VAL.testing;
   measureCols();
 }
+// A setting changes, from the menu or an applied card, with what it drives: the theme and glass show at once, and a scope
+// sets its topic count and source budgets.
+function setSetting(k, v) {
+  VAL[k] = v;
+  if (k === "theme") applyTheme();
+  if (k === "glass") applyGlass();
+  if (k === "scope") Object.assign(VAL, scopeValues(SCOPES[v]));
+}
 $("settingsGrid").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-k]");
   if (!b || b.disabled) return;
   const k = b.dataset.k, r = ROWS[k];
   if (r.kind === "toggle") toggleSetting(k);
-  else if (r.kind === "seg") {
-    VAL[k] = r.options.find(([, v]) => String(v) === b.dataset.val)[1];
-    if (k === "theme") applyTheme();
-    if (k === "scope") Object.assign(VAL, scopeValues(VAL.scope));
-  } else VAL[k] = clamp(k, VAL[k] + b.dataset.d * r.step);   // a number's minus or plus
+  else if (r.kind === "seg") setSetting(k, r.options.find(([, v]) => String(v) === b.dataset.val)[1]);
+  else VAL[k] = clamp(k, VAL[k] + b.dataset.d * r.step);   // a number's minus or plus
   syncSettings();
 });
 $("settingsGrid").addEventListener("change", (e) => {
@@ -1178,9 +1186,8 @@ $("settingsGrid").addEventListener("change", (e) => {
 $("settingsGrid").addEventListener("input", (e) => {   // the slider updates live while you drag
   if (!e.target.matches(".range input")) return;
   const k = e.target.dataset.k;
-  VAL[k] = clamp(k, e.target.value);
+  setSetting(k, clamp(k, e.target.value));
   syncSettings();
-  if (k === "glass") applyGlass();
 });
 // Every value you can change now back to its default, leaving Testing mode first so its values unlock (Settings' Reset to
 // defaults, and the New chat dialog's Reset settings).

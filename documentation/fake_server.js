@@ -13,7 +13,9 @@ function turnFor(body) {
   if (body.history.some((m) => m.role === "mapper")) return RECORDED.chats[1].events;
   return RECORDED.chats[0].events;
 }
-const failed = [{ kind: "end", data: { status: "failed", error: "it took too long" } }];
+const failed = [{ kind: "failed", data: { text: "I couldn't answer that message (it took too long).", cards: "A settings card: {}.",
+  card: { kind: "settings", settings: [{ setting: "mapper_search_s", value: 120 }], filters: [], note: "A longer limit for each try at the mapper's reply." } } },
+  { kind: "end", data: { status: "failed", error: "it took too long" } }];
 // One shipped example: the example plan. The app's own check is plan.py's; here a file opens if it looks like a plan.
 const EXAMPLE = { id: "hydroponics", name: RECORDED.plan.name, topics: RECORDED.plan.nodes.length };
 function check(text) {

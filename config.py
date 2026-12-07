@@ -52,11 +52,17 @@ TEMPERATURE = 1.0   # never sent, so every call uses Gemini's default: Flash-Lit
 # The Scope preset: topics for each scope a syllabus may have (the browser's Scope menu sets the same counts)
 SCOPES = {"focused": 12, "standard": 18, "overview": 24}
 
-# The settings a request may carry, by Settings menu group (Appearance and the Scope preset stay in the browser)
+# The settings a request may carry, by Settings menu group. The browser applies Appearance and the Scope preset itself;
+# the server keeps them so the mapper sees them and may propose them (user 12/7).
 SETTINGS = {
+    # Appearance
+    "theme": Choice("onyx", ("onyx", "pearl")),
+    "glass": Num(60, 0, 100, 10),   # % see-through; the default is mapper.css's --glass-user
+    "celebrations": Flag(True),
     # Mode
     "testing": Flag(),
     # Map
+    "scope": Choice("focused", tuple(SCOPES)),   # a preset: it sets topics and each source's calls per build
     "topics": Num(12, 4, 24),
     "question_rounds": Num(3, 0, 3),
     "resources": Num(6, 1, 6),
