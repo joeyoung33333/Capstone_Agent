@@ -13,6 +13,7 @@ import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from google.auth.exceptions import TransportError
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from pydantic import Field, StringConstraints
@@ -44,6 +45,8 @@ def signed_in(request: Request) -> str:
                                        audience=IAP_AUDIENCE, certs_url=IAP_KEYS)
     except ValueError:   # missing, forged, expired, or for another app
         raise HTTPException(401, "Open Mapper at its own address and sign in.") from None
+    except TransportError:   # Google's keys couldn't be fetched to check the sign-in
+        raise HTTPException(503, "The sign-in couldn't be checked just now. Try again in a moment.") from None
     return claims["email"]
 
 

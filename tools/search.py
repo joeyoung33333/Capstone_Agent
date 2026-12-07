@@ -15,6 +15,7 @@ from urllib.parse import unquote, urlparse
 import httpx
 
 from config import GO_TO_SITES, LIMITS, TAVILY_API_KEY, TIMEOUTS, WIKIPEDIA_NOT_ARTICLES, YOUTUBE_API_KEY
+from plan import LINK
 
 YOUTUBE = "https://youtube.googleapis.com/youtube/v3"
 ATOM = {"atom": "http://www.w3.org/2005/Atom"}
@@ -247,7 +248,7 @@ def clean(results: list[Result]) -> list[Result]:
     articles = set()
     for r in results:
         title = " ".join(r.title.split())
-        if not title or not r.url or r.url in urls:
+        if not title or not re.match(LINK, r.url) or r.url in urls:   # a link a plan can't hold would sink its topic
             continue
         if r.source_id == "wikipedia.org":
             name = title.removesuffix(" - Wikipedia").casefold()   # redirects reach one article by other links

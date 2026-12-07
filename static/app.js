@@ -69,6 +69,8 @@ async function start() {
   setInterval(() => { if (document.visibilityState === "visible") readUsage(); }, USAGE_MS);   // Tavily's count moves late
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("preload")));
   addEventListener("pagehide", leave);   // only now: a page left while the map reopens can't save over it
+  // Progress saves whenever the page is hidden too: a browser may discard a hidden tab without a pagehide
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
 }
 async function readUsage() {   // the quotas stay Unknown if the server can't say
   const res = await fetch("/quota").catch(() => null);

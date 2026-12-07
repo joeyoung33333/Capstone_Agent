@@ -34,6 +34,9 @@ Time = Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]
 Score = Annotated[int | float, Field(ge=0, le=1)]   # a whole 0 or 1 stays whole when the file is written back
 
 
+LINK = r"^https?://\S+$"   # every resource's link: http or https, no spaces
+
+
 class Strict(BaseModel):
     """Every part of a plan has all its fields, no others, and values of exactly the right type (no "yes" for
     true, no "26" for 26, no NaN), so a file that isn't a Mapper plan fails early and nothing is silently changed.
@@ -60,7 +63,7 @@ class Resource(Strict):
     type: Literal["video", "article", "course", "paper"]
     source_id: str
     name: str = Field(min_length=1, pattern=r"\S")
-    url: str = Field(pattern=r"^https?://\S+$")
+    url: str = Field(pattern=LINK)
     description: str
     hidden: bool
     done: bool
@@ -631,7 +634,7 @@ class NewResource(Strict):
     type: Literal["video", "article", "course", "paper"]
     source_id: str
     name: Name
-    url: str = Field(pattern=r"^https?://\S+$")
+    url: str = Field(pattern=LINK)
     description: str
 
 

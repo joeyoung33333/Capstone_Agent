@@ -163,6 +163,7 @@ class Build:
         before = len(self.researched)
         self.failed = {}
         self.ctx.research_started = False
+        self.ctx.to_research = set(node_ids)   # a topic outside the round is never researched (and its quiz reset)
         # A redo searches again, keeping what worked for when a search fails or the build's budget is used up
         self.ctx.earlier.update({key: answer for key, answer in self.ctx.searched.items() if "error" not in answer})
         self.ctx.searched = {}

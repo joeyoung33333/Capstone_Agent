@@ -387,10 +387,25 @@ def test_research_topics_splits_the_leads_topics_in_order_among_the_researchers(
 
     ctx = context(researchers=researchers)
     ctx.research_all = research_all
+    ctx.to_research = {n for group in groups for n in group}   # the round: a garbled id is no topic of it
     topics = [{"node_id": n, "focus": f"focus on {n}"} for n in ids]
     assert call(tools.research_topics, ctx, topics=topics) == {"researched": ids}
     assert [[b.node_id for b in g] for g in ran[0]] == groups
     assert ran[0][0][0] == TopicBrief(node_id=ids[0], focus=f"focus on {ids[0]}")
+
+
+def test_research_topics_researches_only_the_rounds_topics():
+    ran = []
+
+    async def research_all(given):
+        ran.append([b.node_id for g in given for b in g])
+        return json.dumps({"researched": ran[0]})
+
+    ctx = context()
+    ctx.research_all = research_all
+    ctx.to_research = {"n05"}   # the lead also names n04, which a redo would wipe
+    call(tools.research_topics, ctx, topics=[{"node_id": "n04", "focus": "x"}, {"node_id": "n05", "focus": "y"}])
+    assert ran == [["n05"]]
 
 
 @pytest.mark.parametrize("topics", [[], [{"node_id": "n1", "focus": "an id not in the map"}]])
@@ -417,5 +432,6 @@ def test_research_topics_asked_twice_at_once_runs_once():
 
     ctx = context()
     ctx.research_all = research_all
+    ctx.to_research = {"n04"}
     first, second = asyncio.run(two_calls(ctx))
     assert first == {"researched": ["n04"]} and "already ran this round" in second["error"] and len(ran) == 1

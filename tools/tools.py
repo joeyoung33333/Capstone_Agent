@@ -69,6 +69,7 @@ class Context:
     built_with: dict | None = None                  # the model settings a new plan records
     research_all: Callable[..., Awaitable[str]] | None = None   # workflow.build's, which research_topics runs
     research_started: bool = False                  # research_topics ran this round; build clears it before a redo
+    to_research: set[str] = field(default_factory=set)          # the topics this round may research (build sets it)
     found: dict[str, Result] = field(default_factory=dict)      # every search result, by its id
     searched: dict[tuple[str, str], dict] = field(default_factory=dict)   # (tool, topic) → this round's answer,
                                                                           # reused free within the round
@@ -297,10 +298,9 @@ async def research_topics(ctx: RunContextWrapper[Context], topics: list[TopicBri
     c = ctx.context
     if c.research_started:   # Gemini may ask for two calls at once: LiteLLM doesn't pass on parallel_tool_calls
         return json.dumps({"error": "research_topics already ran this round; it runs once, with every topic."})
-    in_plan = {t.node_id for t in c.plan.nodes}
-    unique = list({t.node_id: t for t in topics if t.node_id in in_plan}.values())   # each real topic once
+    unique = list({t.node_id: t for t in topics if t.node_id in c.to_research}.values())   # each topic asked for, once
     if not unique:
-        return json.dumps({"error": "Give every topic to research, by its id in the map, each with its focus."})
+        return json.dumps({"error": "Give every topic you were given, by its id, each with its focus."})
     c.research_started = True
     size = math.ceil(len(unique) / c.settings["researchers"])
     groups = [unique[start:start + size] for start in range(0, len(unique), size)]

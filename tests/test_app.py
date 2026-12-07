@@ -15,6 +15,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from google.auth import crypt, jwt
+from google.auth.exceptions import TransportError
 
 import app as server
 from config import IAP_AUDIENCE, IAP_KEYS
@@ -217,6 +218,16 @@ def test_a_missing_or_bad_header_is_refused(on_cloud_run, header):
     assert refused.value.status_code == 401
 
 
+def test_if_googles_keys_cant_be_fetched_the_sign_in_check_says_so(on_cloud_run, monkeypatch):
+    def unreachable(url, method="GET", **kwargs):
+        raise TransportError("connection reset")
+
+    monkeypatch.setattr(server, "google", unreachable)
+    with pytest.raises(HTTPException) as refused:
+        server.signed_in(asking(token()))
+    assert refused.value.status_code == 503
+
+
 def test_a_chat_turn_without_the_header_is_refused_on_cloud_run(client, monkeypatch, on_cloud_run):
     assert start(client, monkeypatch).status_code == 401 and events.JOBS == {}
 
@@ -286,6 +297,20 @@ def test_a_video_youtube_no_longer_has_is_removed_with_its_quiz_link(client, mon
     topic = n06(response)
     assert "n06-r22" not in [r["resource_id"] for r in topic["resources"]]
     assert topic["questions"][-1]["resource_id"] is None
+    assert response.json()["note"] == "Videos removed because YouTube no longer has them: 1."
+
+
+def test_when_some_old_videos_are_gone_only_those_are_removed(client, monkeypatch):
+    plan = with_video_checked("2026-01-01T00:00:00Z")
+    topic = next(t for t in plan["nodes"] if t["node_id"] == "n06")
+    old_video = next(r for r in topic["resources"] if r["resource_id"] == "n06-r22")
+    second = {**old_video, "resource_id": "n06-r99", "url": "https://www.youtube.com/watch?v=abcdefghijk"}
+    topic["resources"].append(second)
+    plan["next_number"] = 100
+    youtube_says(monkeypatch, {"abcdefghijk": Video(usable=True, seconds=600, title="Still here", description="")})
+    response = client.post("/check", content=json.dumps(plan))
+    ids = [r["resource_id"] for r in n06(response)["resources"]]
+    assert "n06-r22" not in ids and "n06-r99" in ids
     assert response.json()["note"] == "Videos removed because YouTube no longer has them: 1."
 
 

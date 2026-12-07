@@ -1195,6 +1195,27 @@ function catchDownload(w) {
     log(once === 1 && w.eval("__quota") === 2, "the page asks for the quotas again every minute while it is open");
     log(w.__errs.length === 0, "step 14b checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
+  await part("Approve skips known topics; progress saves during a build and when the page is hidden", async () => {
+    let w = await load("s=start"); await wait(300); const d = () => w.document;
+    w.eval("window.__built = []; const f = window.fetch; window.fetch = (url, o) => { if (url === '/build') __built.push(JSON.parse(o.body)); return f(url, o); }; 1");
+    const syllabus = JSON.parse(w.eval("JSON.stringify(RECORDED.plan)")); syllabus.graph_id = "with-known";
+    w.eval(`cards.push({ kind: "syllabus", plan: ${JSON.stringify(syllabus)} }); addMsg({ who: "Mapper", text: "Here.", cards: [cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1`);
+    d().querySelector('#chat .msg:last-child [data-act="use"]').click(); await wait(30);
+    log(w.eval("__built[0].topic_ids.join()") === "n04,n05,n06,n08,n10,n15", "Approve builds only the topics you don't know yet (" + w.eval("__built[0].topic_ids.join()") + ")");
+    await builtOut(w);
+    w = await load("s=map"); await wait(300);
+    const id = w.eval("plan.graph_id");
+    w.eval("startBuild(RECORDED.build.topic_ids); 1");
+    for (let k = 0; k < 300 && w.eval("pending.size") === 6; k++) await wait(20);
+    const kept = JSON.parse(w.eval(`localStorage.getItem('mapper:${id}')`));
+    log(w.eval("state") === "build" && kept?.plan.nodes[2].resources?.[0]?.url === w.eval("plan.nodes[2].resources[0].url"), "each researcher's write is saved as it lands, during the build");
+    await builtOut(w);
+    w = await load("s=start"); await wait(300);
+    w.eval("start(); 1"); await wait(300);
+    w.eval("chat.push({ who: 'You', body: 'kept on hiding', cls: 'you', text: 'kept on hiding' }); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); 1");
+    log(/kept on hiding/.test(w.eval("localStorage.getItem('mapper:new')")), "the page saves when it is hidden, since a browser may discard a hidden tab without closing it");
+    log(w.__errs.length === 0, "saving checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
   await part("mergeContent keeps your progress", async () => {
     const w = await load("s=map"); await wait(300);
     const fresh = JSON.parse(w.eval("JSON.stringify(plan)"));
