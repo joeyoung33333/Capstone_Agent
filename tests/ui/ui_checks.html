@@ -1298,6 +1298,23 @@ function catchDownload(w) {
     log(w.eval("VAL.mapper_search_s") === 120 && d().querySelector("#chat [data-retry]") && /Applied\./.test(last().textContent), "Apply gives the mapper more time, and Try again is still there");
     log(w.__errs.length === 0, "step 16 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
+  await part("the map keeps where you put it until its topics change (static/app.js)", async () => {
+    const w = await load("s=map"); await wait(300); const d = () => w.document;
+    const view = () => w.eval("JSON.stringify([pos[2], zoom])");
+    w.eval("pos[2] = [pos[2][0] + 40, pos[2][1] + 30]; zoom = { x: zoom.x + 25, y: zoom.y - 15, k: zoom.k * 1.2 }; refresh(); 1");
+    const moved = view();
+    w.eval("startBuild(['n15']); 1"); await wait(30); await builtOut(w);
+    log(view() === moved, "a build, start to end, leaves a dragged topic, the pan and the zoom as they were");
+    w.eval("cards.push({ kind: 'settings', settings: [{ setting: 'topics', value: 8 }], filters: [], note: '' }); addMsg({ who: 'Mapper', text: 'Here.', cards: [cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1");
+    d().querySelector('#chat .msg:last-child [data-act="dismiss"]').click(); await wait(30);
+    log(view() === moved, "Dismiss leaves them as they were");
+    w.eval("cards.push({ kind: 'settings', settings: [{ setting: 'topics', value: 8 }], filters: [], note: '' }); addMsg({ who: 'Mapper', text: 'Here.', cards: [cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1");
+    d().querySelector('#chat .msg:last-child [data-act="use"]').click(); await wait(30);
+    log(view() === moved, "applying a settings card leaves them as they were");
+    d().querySelectorAll('#chat [data-act="use"]')[0]?.click(); await wait(300);
+    log(view() !== moved && w.eval("pos.length") === w.eval("plan.nodes.length"), "Apply on a changes card lays the map out again and fits it");
+    log(w.__errs.length === 0, "view checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
   out.push(`DONE ${out.length} checks`);
   document.getElementById("out").textContent = out.join("\n");
 })().catch((e) => { document.getElementById("out").textContent = out.join("\n") + "\nPROBE ERROR " + e + "\n" + e.stack; });

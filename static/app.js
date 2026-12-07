@@ -53,12 +53,13 @@ async function checkPlan(text, openedText = "") {
   if (told) toast(told);
   return out.plan;
 }
-// Draw everything for the state the page is in.
-function show() {
-  if (plan) layout();
+// Draw everything for the state the page is in; newTopics lays the map out again and fits it, which loses where you
+// panned, zoomed or dragged it, so only a new or changed set of topics asks for it.
+function show(newTopics = false) {
+  if (newTopics && plan) layout();
   renderSub();
   measureCols();
-  fitGraph();
+  if (newTopics) fitGraph();
   renderChat();
   refresh();
   renderActivity();
@@ -91,7 +92,7 @@ async function start() {
   canSave = !saved?.plan || plan !== null;
   state = plan ? "map" : "start";
   autoFit();
-  show();
+  show(true);
   drawLogo();
   readUsage();
   showExamples();
@@ -344,14 +345,14 @@ async function useCard(k) {
     if (c.filters.length && plan) renderFilters();   // the Filters button's count (it waits for a map)
     c.used = "Applied.";
   }
-  afterCard();
+  afterCard(c.kind !== "settings");   // a syllabus or changes card can change the topics
   if (toBuild.length) startBuild(toBuild);
 }
-function afterCard() {
+function afterCard(newTopics = false) {
   chat.forEach((m, i) => {
     if (m.cards) setMsg(i, replyBody(m));
   });
-  show();
+  show(newTopics);
   save();
 }
 $("chat").addEventListener("click", (e) => {
@@ -515,7 +516,7 @@ async function openMap(text, openedText) {
   state = "map";
   sel = null;
   runs = [];
-  show();
+  show(true);
   save();
 }
 $("uploadBtn").onclick = () => { if (!busy()) $("uploadInput").click(); };

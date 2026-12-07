@@ -165,7 +165,7 @@ function setState(s) {
   if (s === "start") plan = null;
   else if (s === "build") buildTo(BUILD_NOW[0]);
   else plan = structuredClone(RECORDED.plan);
-  show();
+  show(true);
   $("notes").innerHTML = NOTES[s].map((n) => `<li>${n}</li>`).join("");
   document.querySelectorAll(".wf button[data-s]").forEach((b) => b.classList.toggle("on", b.dataset.s === s));
   // The Building demo steps through BUILD_NOW, then becomes the finished map.
