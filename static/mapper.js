@@ -806,12 +806,14 @@ $("settingsGrid").addEventListener("input", (e) => {   // the slider updates liv
   const k = e.target.dataset.k; VAL[k] = clamp(k, e.target.value); syncSettings(); if (k === "glass") applyGlass();
 });
 // Reset puts back the defaults of what can change right now (leaving Testing mode first, so its values unlock).
-$("resetSettings").onclick = () => {
+// Every value you can change now back to its default (Settings' Reset to defaults, and the New chat dialog's Reset settings).
+function resetToDefaults() {
   if (VAL.testing && !buildLocked("Mode")) toggleSetting("testing");
   const d = defaults();
   for (const r of Object.values(ROWS)) if (!rowLock(r) && !buildLocked(r.group)) VAL[r.key] = d[r.key];
   setTheme(VAL.theme); applyGlass(); syncSettings();
-};
+}
+$("resetSettings").onclick = resetToDefaults;
 $("doneSettings").onclick = () => toggleDrop(null);   // changes apply as you make them
 lessGlass.addEventListener("change", syncSettings);
 // Dark (Onyx) by default; Settings > Appearance switches to Light (Pearl) and sets the glass.

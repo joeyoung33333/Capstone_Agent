@@ -242,12 +242,13 @@ $("newChat").onclick = () => {
   const d = document.createElement("dialog");
   d.className = "modal float"; d.setAttribute("aria-label", "Start a new chat");
   d.innerHTML = `<header><b>Start a new chat?</b></header><p>This clears the chat${plan ? " and the map" : ""} from the page.${plan ? " Download the map first to keep a copy you can upload later." : ""}</p>
-    <div class="foot"><button class="btn" id="ncCancel">Cancel</button>${plan ? '<button class="btn" id="ncSave">Download first</button>' : ""}<button class="btn primary" id="ncGo">New chat</button></div>`;
+    <div class="foot"><button class="btn" id="ncCancel">Cancel</button><button class="btn" id="ncReset" data-tip="Put every setting back to its default">Reset settings</button>${plan ? '<button class="btn" id="ncSave">Download first</button>' : ""}<button class="btn primary" id="ncGo">New chat</button></div>`;
   document.body.append(d); d.showModal();
   const close = () => { d.close(); d.remove(); };
   d.addEventListener("cancel", close);
   d.querySelector("#ncCancel").onclick = close;
   d.querySelector("#ncSave")?.addEventListener("click", download);
+  d.querySelector("#ncReset").onclick = () => { resetToDefaults(); toast("Settings reset to defaults."); };
   d.querySelector("#ncGo").onclick = () => {
     close(); save();   // the map keeps its progress under its graph_id
     canSave = true;

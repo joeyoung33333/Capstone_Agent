@@ -866,6 +866,9 @@ function catchDownload(w) {
       "a failed turn says why and offers Try again, which sends the message again without repeating it or adding the failed turn to the history");
     d().getElementById("newChat").click(); await wait(30);
     log(d().querySelector("dialog.modal #ncSave") && /clears the chat and the map/.test(d().querySelector("dialog.modal").textContent), "New chat asks first, and offers Download when there is a map");
+    w.eval("VAL.topics = 6; VAL.theme = 'pearl'; setTheme('pearl'); 1"); d().getElementById("ncReset").click(); await wait(30);
+    log(w.eval("VAL.topics === defaults().topics && VAL.theme === defaults().theme") && d().documentElement.dataset.theme !== "pearl" && d().querySelector("dialog.modal") && /Settings reset to defaults\./.test(d().getElementById("toast").textContent),
+      "New chat's Reset settings puts the settings back to their defaults, and the dialog stays open");
     d().getElementById("ncGo").click(); await wait(30);
     log(w.eval("state") === "start" && w.eval("plan") === null && w.eval("chat.length") === 1 && w.eval("said.length") === 0 && !d().querySelector("dialog.modal") && w.eval("localStorage.getItem('mapper:current')") === "new",
       "New chat clears the chat and the map, and the page opens to the new chat next time");
