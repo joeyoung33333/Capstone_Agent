@@ -69,10 +69,11 @@ class Context:
     built_with: dict | None = None                  # the model settings a new plan records
     research_all: Callable[..., Awaitable[str]] | None = None   # workflow.build's, which research_topics runs
     research_started: bool = False                  # research_topics ran this round; build clears it before a redo
-    researched: list[str] = field(default_factory=list)         # topics this build researched: each needs results
     found: dict[str, Result] = field(default_factory=dict)      # every search result, by its id
-    searched: dict[tuple[str, str], dict] = field(default_factory=dict)   # (tool, topic) → its answer, reused free;
-                                                                          # build empties it before a redo round
+    searched: dict[tuple[str, str], dict] = field(default_factory=dict)   # (tool, topic) → this round's answer,
+                                                                          # reused free within the round
+    earlier: dict[tuple[str, str], dict] = field(default_factory=dict)    # answers that worked in earlier rounds, used
+                                                                          # when a redo's search fails or is refused
     cards: list[dict] = field(default_factory=list)             # proposals the user sees, to Approve or Apply
 
     def shown(self, results: list[Result]) -> list[dict]:
@@ -116,12 +117,13 @@ def joined(first, second):
 
 async def each_topic(ctx: Context, tool: str, topics: list[TopicQuery], search_new) -> str:
     """A search tool's answer, one entry per topic. search_new(topics) searches the topics this tool hasn't searched
-    yet this round and returns what each found; a topic searched before gets its earlier answer again, free.
+    yet this round and returns what each found; a topic it already searched this round gets that answer again, free,
+    and a search that fails or is refused on a redo keeps the answer that worked before (round one may use the budget).
     """
     new = list({t.node_id: t for t in topics if (tool, t.node_id) not in ctx.searched}.values())
     for t, found in zip(new, await search_new(new)):
         if isinstance(found, str):
-            ctx.searched[(tool, t.node_id)] = {"node_id": t.node_id, "error": found}
+            ctx.searched[(tool, t.node_id)] = ctx.earlier.get((tool, t.node_id), {"node_id": t.node_id, "error": found})
         else:
             ctx.searched[(tool, t.node_id)] = {"node_id": t.node_id, "results": ctx.shown(found)}
     return json.dumps([ctx.searched[(tool, t.node_id)] for t in topics])
@@ -295,14 +297,14 @@ async def research_topics(ctx: RunContextWrapper[Context], topics: list[TopicBri
     c = ctx.context
     if c.research_started:   # Gemini may ask for two calls at once: LiteLLM doesn't pass on parallel_tool_calls
         return json.dumps({"error": "research_topics already ran this round; it runs once, with every topic."})
-    if not topics:
-        return json.dumps({"error": "Give every topic to research, each with its focus."})
-    c.research_started = True
     in_plan = {t.node_id for t in c.plan.nodes}
     unique = list({t.node_id: t for t in topics if t.node_id in in_plan}.values())   # each real topic once
+    if not unique:
+        return json.dumps({"error": "Give every topic to research, by its id in the map, each with its focus."})
+    c.research_started = True
     size = math.ceil(len(unique) / c.settings["researchers"])
     groups = [unique[start:start + size] for start in range(0, len(unique), size)]
-    return await c.research_all(c, groups)
+    return await c.research_all(groups)
 
 
 # ---- the researchers' tools

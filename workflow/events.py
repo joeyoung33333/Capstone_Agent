@@ -151,10 +151,13 @@ class TraceHooks(RunHooks):
         """Send the row again, ended now."""
         self.job.emit("row", {**self.open.pop(key), "to": self.job.seconds()})
 
-    def end_open_rows(self) -> None:
-        """End the rows a run left open when it failed or timed out, so none stays running on the page."""
-        for key in list(self.open):
-            self.finish(key)
+    def end_open_rows(self, agent_id: str = "") -> None:
+        """End the rows a run left open when it failed or timed out, so none stays running on the page: one agent's
+        (its row id, such as r2) while others still run, or every row.
+        """
+        for key, row in list(self.open.items()):
+            if not agent_id or row["id"] == agent_id:
+                self.finish(key)
 
     async def on_agent_start(self, context, agent) -> None:
         self.begin(agent.name, agent.name, "agent", agent.name)

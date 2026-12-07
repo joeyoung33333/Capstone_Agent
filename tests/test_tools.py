@@ -381,7 +381,7 @@ def test_read_plan_gives_the_topics_with_their_ids_status_and_resources():
 def test_research_topics_splits_the_leads_topics_in_order_among_the_researchers(researchers, ids, groups):
     ran = []
 
-    async def research_all(ctx, given):
+    async def research_all(given):
         ran.append(given)
         return json.dumps({"researched": ids})
 
@@ -393,16 +393,17 @@ def test_research_topics_splits_the_leads_topics_in_order_among_the_researchers(
     assert ran[0][0][0] == TopicBrief(node_id=ids[0], focus=f"focus on {ids[0]}")
 
 
-def test_research_topics_with_no_topics_researches_nothing():
+@pytest.mark.parametrize("topics", [[], [{"node_id": "n1", "focus": "an id not in the map"}]])
+def test_research_topics_with_no_topic_of_the_map_researches_nothing_and_can_be_called_again(topics):
     ctx = context()
-    assert "Give every topic" in call(tools.research_topics, ctx, topics=[])["error"]
+    assert "Give every topic" in call(tools.research_topics, ctx, topics=topics)["error"]
     assert not ctx.research_started
 
 
 def test_research_topics_asked_twice_at_once_runs_once():
     ran = []
 
-    async def research_all(ctx, groups):
+    async def research_all(groups):
         ran.append(groups)
         await asyncio.sleep(0.01)
         return json.dumps({"researched": ["n04"]})

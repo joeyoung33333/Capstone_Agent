@@ -15,11 +15,11 @@ You are the lead. The learner has approved the map below, and your job is to han
 {map}
 
 You get the topics to research, each with its id, name, prerequisites and a one-sentence description the mapper wrote
-for this learner; on a redo, also the judge's note on what to fix in each.
+for this learner; on a redo, also why each is redone: the judge's note on what to fix, or that its research failed.
 
 For each topic, write its focus: one or two sentences telling its researcher what this learner needs from it, at the
 level its description sets, and what to leave to neighbouring topics. On a redo, the focus must say how to fix what
-the judge noted.
+the note says.
 
 Then call research_topics with every topic and its focus, in the order given.
 """
