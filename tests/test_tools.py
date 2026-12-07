@@ -142,7 +142,7 @@ def test_arguments_that_dont_fit_are_reported_to_the_agent():
 
 def test_the_time_limits_set_on_tools():
     assert tools.search_syllabi.timeout_seconds == TIMEOUTS["search_syllabi_s"]
-    assert tools.research_topics.timeout_seconds == TIMEOUTS["research_topics_s"]
+    assert tools.research_topics.timeout_seconds is None   # each researcher's limit and the build's bound it
 
 
 # ---- researchers: videos, courses, papers

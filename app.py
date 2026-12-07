@@ -18,9 +18,9 @@ from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from pydantic import Field, StringConstraints
 
-from config import IAP_AUDIENCE, IAP_KEYS, LIMITS, ON_CLOUD_RUN, clamp
+from config import IAP_AUDIENCE, IAP_KEYS, LIMITS, ON_CLOUD_RUN
 from plan import Plan, PlanError, Strict, apply_changes, old_videos, parse_plan, refresh_videos
-from tools.budget import Keeper
+from tools.budget import usage
 from tools.search import SearchError, youtube_check
 from workflow.build import run_build
 from workflow.chat import ChatMessage, run_turn
@@ -191,9 +191,7 @@ async def quota() -> dict:
     """The month's Tavily credits and the day's YouTube searches, for the page's Quotas meters, which ask after each
     job and every minute (None if unread).
     """
-    usage = await Keeper(clamp({})).snapshot()
-    return {"tavily_month": usage["tavily_month"], "tavily_monthly_credits": LIMITS["tavily_monthly_credits"],
-            "youtube_today": usage["youtube_today"]}
+    return {**await usage(), "tavily_monthly_credits": LIMITS["tavily_monthly_credits"]}
 
 
 def example_plans() -> dict[str, Plan]:

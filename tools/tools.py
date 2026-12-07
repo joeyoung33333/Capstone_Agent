@@ -291,7 +291,7 @@ async def read_plan(ctx: RunContextWrapper[Context]) -> str:
 
 # ---- the lead's tool
 
-@function_tool(timeout=TIMEOUTS["research_topics_s"], failure_error_function=tool_error)
+@function_tool(failure_error_function=tool_error)
 async def research_topics(ctx: RunContextWrapper[Context], topics: list[TopicBrief]) -> str:
     """Research the topics, each with the focus you wrote: Python splits them in order among the researchers, who
     work at the same time. Call it once, with every topic.

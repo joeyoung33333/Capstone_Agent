@@ -20,7 +20,6 @@ from google.auth.exceptions import TransportError
 import app as server
 from config import IAP_AUDIENCE, IAP_KEYS
 from plan import now
-from tools.budget import Keeper
 from tools.search import SearchError, Video
 from workflow import events
 
@@ -336,10 +335,10 @@ def test_a_file_that_isnt_a_plan_is_refused_with_why(client, content, problem):
 # ---- usage and examples
 
 def test_quota_gives_the_months_tavily_credits_and_the_days_youtube_searches(client, monkeypatch):
-    async def fake_snapshot(self):
+    async def fake_usage():
         return {"tavily_month": 220, "youtube_today": None}
 
-    monkeypatch.setattr(Keeper, "snapshot", fake_snapshot)
+    monkeypatch.setattr(server, "usage", fake_usage)
     assert client.get("/quota").json() == {"tavily_month": 220, "tavily_monthly_credits": 1000, "youtube_today": None}
 
 

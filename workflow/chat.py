@@ -21,7 +21,7 @@ from agents.exceptions import MaxTurnsExceeded
 from config import LIMITS, MODEL_ARGS, SETTINGS, TEMPERATURE, TIMEOUTS, clamp, model_for
 from plan import Plan, Strict, apply_changes
 from team.mapper import NO_CARD, NO_CARD_LAST, MapperOutput, mapper
-from tools.budget import Keeper
+from tools.budget import Keeper, usage
 from tools.tools import Context
 from workflow.events import Job, TraceHooks, why
 
@@ -111,11 +111,17 @@ def near_limit_card(settings: dict, snapshot: dict, topics: int) -> dict | None:
         left = max(0, LIMITS["tavily_monthly_credits"] - snapshot["tavily_month"])
         needed = min(settings["tavily_credits"], topics * LIMITS["tavily_credits_per_topic"])
         if needed > left:
-            changes.append({"setting": "tavily_credits", "value": left - left % 2})   # the setting moves in 2s
+            changes.append({"setting": "tavily_credits", "value": left - left % SETTINGS["tavily_credits"].step})
             notes.append(f"Tavily has {left} credits left this month")
     if not changes:
         return None
     return {"kind": "settings", "settings": changes, "filters": [], "note": "; ".join(notes) + "."}
+
+
+def more_time_card(settings: dict, limits: list[str], note: str) -> dict | None:
+    """A settings card raising each time limit that ran out to its most; None when none can go higher."""
+    raised = [{"setting": k, "value": SETTINGS[k].max} for k in limits if settings[k] < SETTINGS[k].max]
+    return {"kind": "settings", "settings": raised, "filters": [], "note": note} if raised else None
 
 
 def failed_turn(settings: dict, limit: str, failure: str, timed_out: bool) -> dict:
@@ -123,9 +129,8 @@ def failed_turn(settings: dict, limit: str, failure: str, timed_out: bool) -> di
     settings card giving it more time when its limit ran out and can go higher.
     """
     card = None
-    if timed_out and settings[limit] < SETTINGS[limit].max:
-        card = {"kind": "settings", "settings": [{"setting": limit, "value": SETTINGS[limit].max}], "filters": [],
-                "note": "A longer limit for each try at the mapper's reply."}
+    if timed_out:
+        card = more_time_card(settings, [limit], "A longer limit for each try at the mapper's reply.")
     return {"text": f"I couldn't answer that message ({failure}).", "card": card,
             "cards": describe_cards([card]) if card else ""}
 
@@ -141,7 +146,7 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
                                                         LIMITS["outline_searches_later"])}
     built_with = {"model": model_for("mapper", settings).split("/")[-1], "temperature": TEMPERATURE}
     ctx = Context(settings=settings, keeper=Keeper(settings), plan=plan)
-    snapshot = await ctx.keeper.snapshot()
+    snapshot = await usage()
     items = turn_input(ctx, message, history, snapshot)
     limit_key = "mapper_s" if ctx.plan else "mapper_search_s"   # the first syllabus searches
     limit = settings[limit_key]

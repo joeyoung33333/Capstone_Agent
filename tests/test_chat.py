@@ -86,11 +86,11 @@ def run_chat(monkeypatch, *answers, history=(), plan=None, settings=None, snapsh
         calls.append({"agent": agent, "items": items, "ctx": context, "built_with": dict(context.built_with)})
         return SimpleNamespace(final_output=await answers[len(calls) - 1](agent, items, context, hooks))
 
-    async def fake_snapshot(self):
+    async def fake_usage():
         return snapshot
 
     monkeypatch.setattr(chat.Runner, "run", fake_run)
-    monkeypatch.setattr(Keeper, "snapshot", fake_snapshot)
+    monkeypatch.setattr(chat, "usage", fake_usage)
 
     async def main():
         parsed = None if plan is None else parse_plan(plan)

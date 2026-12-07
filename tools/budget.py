@@ -59,19 +59,20 @@ class Keeper:
                 return USED_UP
         return None
 
-    async def snapshot(self) -> dict:
-        """The Quotas meters: the month's Tavily credits and the day's YouTube searches (None for one that couldn't be
-        read).
-        """
-        try:
-            youtube = await youtube_today()
-        except Exception:   # the stored counts couldn't be read
-            youtube = None
-        try:
-            tavily = await tavily_month()
-        except Exception:   # the stored counts couldn't be read or saved
-            tavily = None
-        return {"tavily_month": tavily, "youtube_today": youtube}
+
+async def usage() -> dict:
+    """The Quotas meters: the month's Tavily credits and the day's YouTube searches (None for one that couldn't be
+    read).
+    """
+    try:
+        youtube = await youtube_today()
+    except Exception:   # the stored counts couldn't be read
+        youtube = None
+    try:
+        tavily = await tavily_month()
+    except Exception:   # the stored counts couldn't be read or saved
+        tavily = None
+    return {"tavily_month": tavily, "youtube_today": youtube}
 
 
 def today() -> str:

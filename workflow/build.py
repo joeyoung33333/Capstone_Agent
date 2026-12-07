@@ -1,5 +1,6 @@
 """One build: the lead writes each topic's focus, the researchers search at the same time, and the judge reviews their
-work; the topics it flags (and any the round couldn't research) are redone while a redo round and the time allow.
+work; the topics it flags (and any the round couldn't research or left without resources) are redone while a redo
+round and the time allow.
 
 Python runs every stage, each within its own limit and the build's (build_s), and writes each researcher's topics into
 the plan as it finishes, so the page redraws them. Events, besides the Activity rows: "plan" after each write (the
@@ -15,14 +16,14 @@ from collections import Counter, defaultdict
 
 from agents import Runner
 
-from config import GO_TO_SITES, LIMITS, SETTINGS, TIMEOUTS, clamp
+from config import GO_TO_SITES, LIMITS, TIMEOUTS, clamp
 from plan import Plan, PlanError, check_plan, find_topic, now, write_research
 from team.judge import judge
 from team.lead import lead
 from team.researcher import ResearchedTopic, researcher
 from tools.budget import USED_UP, Keeper
 from tools.tools import Context, TopicBrief
-from workflow.chat import describe_cards
+from workflow.chat import describe_cards, more_time_card
 from workflow.events import Job, TraceHooks, why
 
 # Each source the researchers search: the tool that searches it (as in Context.searched) and the setting that turns
@@ -60,15 +61,9 @@ def after_build(plan: Plan, settings: dict, flagged: dict[str, str], unchecked: 
         parts.append("Searches failed: " + "; ".join(failed) + ".")
     if not parts:
         return {}
-    more_time = []
-    for what in sorted(out_of_time):
-        limit = TIME_LIMITS[what]
-        if settings[limit] < SETTINGS[limit].max:
-            more_time.append({"setting": limit, "value": SETTINGS[limit].max})
-    if not more_time:
-        return {"message": " ".join(parts), "card": None, "cards": ""}
-    card = {"kind": "settings", "settings": more_time, "filters": [], "note": "More time for what ran out of it."}
-    return {"message": " ".join(parts), "card": card, "cards": describe_cards([card])}
+    ran_out = [TIME_LIMITS[what] for what in sorted(out_of_time)]
+    card = more_time_card(settings, ran_out, "More time for what ran out of it.")
+    return {"message": " ".join(parts), "card": card, "cards": describe_cards([card]) if card else ""}
 
 
 def lead_input(plan: Plan, node_ids: list[str], notes: dict[str, str]) -> str:
@@ -145,10 +140,13 @@ class Build:
                     flagged = self.failed
                 break
             verdict = await self.judge_round(written, first)
+            unchecked = [n for n in unchecked if n not in written]   # a topic written again is judged again
             if verdict is None:
                 unchecked += written
                 verdict = {}
-            flagged = {**self.failed, **verdict}
+            # Python's safety net (12/6): a topic left with no resources needs work, whatever the judge said
+            empty = {n: "No resources were found." for n in written if not find_topic(self.ctx.plan, n).resources}
+            flagged = {**self.failed, **empty, **verdict}
             if not flagged or not rounds_left or self.left() < LIMITS["redo_needs_s"]:
                 break
             self.job.emit("flagged", {"topics": flagged})

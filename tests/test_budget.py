@@ -122,19 +122,19 @@ def test_youtubes_day_starts_at_midnight_pacific(monkeypatch, utc_hour, minute, 
 
 # ---- per month, and the meters
 
-def test_snapshot_gives_the_days_and_months_totals(monkeypatch):
-    async def usage():
+def test_usage_gives_the_days_and_months_totals(monkeypatch):
+    async def tavily_says():
         return 236
 
-    monkeypatch.setattr(budget, "tavily_usage", usage)
+    monkeypatch.setattr(budget, "tavily_usage", tavily_says)
     k = keeper()
     takes(k, "tavily_credits", 2)
     takes(k, "youtube_searches", 3)
     # the first read can't say whether it shows the 2 credits taken before it, so they are added (never too few)
-    assert asyncio.run(k.snapshot()) == {"tavily_month": 238, "youtube_today": 3}
+    assert asyncio.run(budget.usage()) == {"tavily_month": 238, "youtube_today": 3}
 
 
-def test_snapshot_shows_none_for_totals_it_could_not_read(monkeypatch):
+def test_usage_shows_none_for_totals_it_could_not_read(monkeypatch):
     async def odd_reply():
         raise KeyError("account")
 
@@ -143,8 +143,8 @@ def test_snapshot_shows_none_for_totals_it_could_not_read(monkeypatch):
 
     monkeypatch.setattr(budget, "tavily_usage", odd_reply)
     monkeypatch.setattr(budget, "load_counts", unreadable)
-    snapshot = asyncio.run(keeper().snapshot())
-    assert snapshot["tavily_month"] is None and snapshot["youtube_today"] is None
+    meters = asyncio.run(budget.usage())
+    assert meters["tavily_month"] is None and meters["youtube_today"] is None
 
 
 def test_tavily_usage_is_read_at_most_every_two_minutes_and_a_failed_read_keeps_the_last_count(monkeypatch):

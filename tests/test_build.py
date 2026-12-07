@@ -434,8 +434,9 @@ def test_each_stage_has_its_own_limit_and_a_redo_its_shorter_ones(monkeypatch):
     monkeypatch.setattr(build, "time", SimpleNamespace(monotonic=lambda: 0.0))
     limits = recorded_limits(monkeypatch)
     run(monkeypatch, Team(researcher=keeps_nothing, judge=in_turn(flags({"n01": "No results."}), passes)))
-    # lead 45, three researchers 90, judge 60; then lead 30, researcher 90, judge 45
-    assert limits == [45, 90, 90, 90, 60, 30, 90, 45]
+    # lead 45, three researchers 90, judge 60; then (every topic is empty, so all are redone) lead 30, researchers 90,
+    # judge 45
+    assert limits == [45, 90, 90, 90, 60, 30, 90, 90, 90, 45]
 
 
 def test_a_redo_never_gets_longer_than_the_settings_give(monkeypatch):
@@ -443,7 +444,7 @@ def test_a_redo_never_gets_longer_than_the_settings_give(monkeypatch):
     limits = recorded_limits(monkeypatch)
     run(monkeypatch, Team(researcher=keeps_nothing, judge=in_turn(flags({"n01": "No results."}), passes)),
         settings={"lead_s": 20, "judge_s": 30})
-    assert limits == [20, 90, 90, 90, 30, 20, 90, 30]
+    assert limits == [20, 90, 90, 90, 30, 20, 90, 90, 90, 30]
 
 
 def test_no_stage_outlasts_the_build(monkeypatch):
@@ -563,6 +564,25 @@ def test_if_the_judge_fails_the_plan_is_kept_unchecked_with_no_row_running(monke
         "researched": ALL, "flagged": {}, "unchecked": ALL, "out_of_time": ["judge"]}
     assert built(got)["message"] == "The judge couldn't check Topic 1, Topic 2, Topic 3, Topic 4, Topic 5, Topic 6."
     assert built(got)["card"] is None and built(got)["cards"] == ""   # the judge's limit is already at its most
+
+
+def test_a_topic_left_with_no_resources_needs_work_even_if_the_judge_passes_it(monkeypatch):
+    team = Team(researcher=in_turn(keeps_nothing, researches, researches, researches), judge=passes)
+    got = run(monkeypatch, team)
+    assert of(got, "flagged") == [{"topics": {"n01": "No resources were found.", "n02": "No resources were found."}}]
+    written = [n for p in of(got, "plan") for n in p["written"]]
+    assert written.count("n01") == written.count("n02") == 2 and built(got)["flagged"] == {}   # empty, then redone
+    team = Team(researcher=keeps_nothing, judge=passes)
+    got = run(monkeypatch, team, settings={"redo_rounds": 0})
+    assert built(got)["flagged"] == {n: "No resources were found." for n in ALL}
+    assert built(got)["message"].startswith("These topics still need work: Topic 1, Topic 2,")
+
+
+def test_a_topic_the_judge_couldnt_check_leaves_that_list_once_it_is_written_again(monkeypatch):
+    team = Team(researcher=in_turn(keeps_nothing, researches, researches, researches),
+                judge=in_turn(fails(RuntimeError("Vertex 503")), fails(RuntimeError("Vertex 503")), passes))
+    got = run(monkeypatch, team)
+    assert built(got)["unchecked"] == ["n03", "n04", "n05", "n06"] and built(got)["flagged"] == {}
 
 
 def test_topics_the_judge_couldnt_check_add_up_over_rounds(monkeypatch):

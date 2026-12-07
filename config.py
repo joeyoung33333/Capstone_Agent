@@ -168,7 +168,6 @@ TIMEOUTS = {
                                # sometimes takes 30 to 140 s to answer one while the other model answers in seconds
                                # (12/7: calls that answered took up to 23 s)
     "search_syllabi_s": 15,    # per call
-    "research_topics_s": 100,  # all researchers together
     "mapper_total_s": 120,     # one message, retry included
     "lead_redo_s": 30,
     "judge_recheck_s": 45,
