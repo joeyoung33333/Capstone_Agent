@@ -76,7 +76,7 @@ async def usage() -> dict:
 
 
 def today() -> str:
-    """The date where YouTube's day starts (midnight Pacific)."""
+    """Today's date as YouTube counts days (they start at midnight Pacific)."""
     return datetime.now(ZoneInfo(YOUTUBE_DAY)).date().isoformat()
 
 
@@ -106,8 +106,8 @@ async def tavily_month() -> int | None:
     stored = await asyncio.to_thread(load_counts)
     used = None
     age = time.monotonic() - tavily_read_at
-    waiting = stored.get("tavily_pending", 0) + tavily_unsaved
-    if age > LIMITS["tavily_usage_cache_s"] or (waiting and age > LIMITS["tavily_usage_reread_s"]):
+    pending = stored.get("tavily_pending", 0) + tavily_unsaved
+    if age > LIMITS["tavily_usage_cache_s"] or (pending and age > LIMITS["tavily_usage_reread_s"]):
         tavily_read_at = time.monotonic()   # set first, so calls made meanwhile don't ask again
         try:
             used = await tavily_usage()

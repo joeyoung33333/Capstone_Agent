@@ -103,7 +103,7 @@ async def guarded(ctx: Context, budget: str | None, search, *args):
         return await asyncio.wait_for(take_then_search(), ctx.settings["tool_s"])
     except SearchError as e:
         return str(e)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return "timed out"
     except Exception:   # a reply in a shape the service doesn't document, or the stored counts unreachable
         return "failed"
@@ -118,8 +118,9 @@ def joined(first, second):
 
 async def each_topic(ctx: Context, tool: str, topics: list[TopicQuery], search_new) -> str:
     """A search tool's answer, one entry per topic. search_new(topics) searches the topics this tool hasn't searched
-    yet this round and returns what each found; a topic it already searched this round gets that answer again, free,
-    and a search that fails or is refused on a redo keeps the answer that worked before (round one may use the budget).
+    yet this round and returns what each found; a topic it already searched this round gets that answer again, free.
+    On a redo, a search that fails or is refused (an earlier round may have used up the budget) keeps the answer that
+    worked before.
     """
     unsearched = {t.node_id: t for t in topics if (tool, t.node_id) not in ctx.searched}   # each topic once
     new = list(unsearched.values())
@@ -141,9 +142,9 @@ def tool_error(ctx: ToolContext[Context], error: Exception) -> str:
     SDK doesn't say what doesn't fit, so a proposal's arguments are checked again by plan.py, which does.
     """
     if ctx.tool_name in PROPOSALS:
-        name, kind = PROPOSALS[ctx.tool_name]
+        argument, schema = PROPOSALS[ctx.tool_name]
         try:
-            parse_as(kind, json.loads(ctx.tool_arguments)[name], name)
+            parse_as(schema, json.loads(ctx.tool_arguments)[argument], argument)
         except PlanError as e:
             return json.dumps({"problems": e.problems})
         except (ValueError, KeyError, TypeError):   # not JSON, or not an object with that argument

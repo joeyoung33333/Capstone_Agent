@@ -246,7 +246,8 @@ def clean(results: list[Result]) -> list[Result]:
     articles = set()
     for r in results:
         title = " ".join(r.title.split())
-        if not title or not re.fullmatch(LINK, r.url) or r.url in urls:   # a link a plan can't hold would sink its topic
+        # a link a plan can't hold would sink its topic
+        if not title or not re.fullmatch(LINK, r.url) or r.url in urls:
             continue
         if r.source_id == "wikipedia.org":
             name = title.removesuffix(" - Wikipedia").casefold()   # redirects reach one article by other links

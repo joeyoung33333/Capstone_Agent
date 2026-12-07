@@ -47,7 +47,7 @@ class Strict(BaseModel):
 
 
 class Source(Strict):
-    """A place research looks: a go-to site's domain, youtube.com, or "web" for the open web."""
+    """A place research looks: a site's domain, or "web" for the open web."""
 
     source_id: str = Field(pattern=r"^(web|[a-z0-9-]+(\.[a-z0-9-]+)+)$")
     name: str = Field(min_length=1, pattern=r"\S")
@@ -191,10 +191,10 @@ def field_problems(e: ValidationError, what: str) -> list[str]:
     return problems
 
 
-def parse_as(kind, data, what: str = "plan"):
+def parse_as(schema, data, what: str = "plan"):
     """data checked as one of this module's models (or a TypeAdapter for a list of them); PlanError if it isn't."""
     try:
-        return kind.validate_python(data) if isinstance(kind, TypeAdapter) else kind.model_validate(data)
+        return schema.validate_python(data) if isinstance(schema, TypeAdapter) else schema.model_validate(data)
     except ValidationError as e:
         raise PlanError(field_problems(e, what)) from None
 
@@ -675,7 +675,7 @@ def write_research(plan: Plan, node_id: str, resources: list, questions: list) -
             listed.add(r.source_id)
 
     before = {r.url: r for r in t.resources or []}
-    kept = {}   # url → its resource; a URL kept twice is kept once
+    kept = {}   # url → its resource
     for r in resources:
         if r.url in kept:
             continue

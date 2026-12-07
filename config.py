@@ -135,7 +135,6 @@ LIMITS = {
     "few_articles": 3,                 # go-to sites finding fewer articles than this add an open-web search
     "tavily_max_results": 20,          # per search; 20 costs the same 1 credit as 10
     "youtube_searches_per_topic": 1,
-    "videos_list_per_group": 1,        # one check of a researcher's group of videos, per 50 of them (1 unit each)
     "mit_learn_calls_per_topic": 1,
     "arxiv_calls_per_topic": 1,        # only for topics where papers fit
     "hugging_face_calls_per_topic": 1,  # only for AI subjects, besides arXiv
@@ -177,7 +176,7 @@ TIMEOUTS = {
 PRICES = {"flash-lite": (0.30, 2.50), "flash": (1.50, 9.00)}
 
 BUCKET = "ieor-e4570-agai-mapper"
-COUNTS = "counts.json"                    # YouTube's daily count: this object in the bucket, or this file locally
+COUNTS = "counts.json"                    # YouTube and Tavily counts: this object in the bucket, or this file locally
 YOUTUBE_DAY = "America/Los_Angeles"       # YouTube's daily quota resets at midnight Pacific
 ON_CLOUD_RUN = "K_SERVICE" in os.environ   # Cloud Run sets K_SERVICE in every instance
 # Who is signed in: IAP's signed header, for IAP on this Cloud Run service (Google's "Securing your app with signed

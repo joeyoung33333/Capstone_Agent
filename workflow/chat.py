@@ -118,26 +118,26 @@ def near_limit_card(settings: dict, snapshot: dict, topics: int) -> dict | None:
     return {"kind": "settings", "settings": changes, "filters": [], "note": "; ".join(notes) + "."}
 
 
-def more_time_card(settings: dict, limits: list[str], note: str) -> dict | None:
+def more_time_card(settings: dict, limit_keys: list[str], note: str) -> dict | None:
     """A settings card raising each time limit that ran out to its most; None when none can go higher."""
-    raised = [{"setting": k, "value": SETTINGS[k].max} for k in limits if settings[k] < SETTINGS[k].max]
+    raised = [{"setting": k, "value": SETTINGS[k].max} for k in limit_keys if settings[k] < SETTINGS[k].max]
     return {"kind": "settings", "settings": raised, "filters": [], "note": note} if raised else None
 
 
-def failed_turn(settings: dict, limit: str, failure: str, timed_out: bool) -> dict:
+def failed_turn(settings: dict, limit_key: str, failure: str, timed_out: bool) -> dict:
     """A turn the mapper couldn't answer, in words the page keeps in the chat the mapper reads (user 12/7), with a
     settings card giving it more time when its limit ran out and can go higher.
     """
     card = None
     if timed_out:
-        card = more_time_card(settings, [limit], "A longer limit for each try at the mapper's reply.")
+        card = more_time_card(settings, [limit_key], "A longer limit for each try at the mapper's reply.")
     return {"text": f"I couldn't answer that message ({failure}).", "card": card,
             "cards": describe_cards([card]) if card else ""}
 
 
 async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Plan | None, settings: dict) -> None:
     """Answer one message (the route has checked the chat and the plan): the mapper's cards, then its reply, as
-    events. If it fails twice without making a card, it sends why (failed_turn), the job fails, and the chat offers
+    events. If every try fails without making a card, it sends why (failed_turn), the job fails, and the chat offers
     Try again.
     """
     settings = clamp(settings)

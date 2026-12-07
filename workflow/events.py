@@ -126,13 +126,13 @@ def why(e: Exception) -> str:
 
 
 def row_text(value) -> str:
-    """What a row shows of a prompt, input or output: text as it is, anything else as JSON, cut to
-    LIMITS["row_chars"].
+    """What a row shows of a prompt, input or output, cut to LIMITS["row_chars"]: text as it is, unless it is JSON
+    (a tool's answer or arguments); that and anything else as indented JSON.
     """
     if isinstance(value, BaseModel):
         value = value.model_dump()
     if isinstance(value, str):
-        try:   # a tool's answer or arguments: JSON, shown indented
+        try:
             value = json.loads(value)
         except ValueError:
             pass
@@ -155,13 +155,13 @@ class TraceHooks(RunHooks):
         self.open = {}       # rows not ended yet, by agent name or tool call id
         self.asked_at = {}   # agent name → when its current model call started
 
-    def begin(self, key: str, agent: str, kind: str, label: str, arguments: str = "") -> None:
+    def begin(self, key: str, agent_name: str, kind: str, label: str, arguments: str = "") -> None:
         """Send a new row, started now, with a tool's arguments."""
-        if agent.startswith("Researcher"):   # "Researcher 2": inside the lead's research_topics
-            agent_id = "r" + agent.split()[-1]
+        if agent_name.startswith("Researcher"):   # "Researcher 2": inside the lead's research_topics
+            agent_id = "r" + agent_name.split()[-1]
             depth = 2
         else:
-            agent_id = agent.lower()
+            agent_id = agent_name.lower()
             depth = 0
         if kind == "tool":
             depth += 1

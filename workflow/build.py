@@ -133,7 +133,7 @@ class Build:
         first = True
         while True:
             written = await self.research_round(todo, flagged, first)
-            if written is None:   # the lead failed: on a redo, the first round's results stand
+            if written is None:   # the lead failed: on a redo, the results so far stand
                 if first:
                     flagged = self.failed
                 break
@@ -309,10 +309,10 @@ class Build:
             failures = [e for e in errors if e != USED_UP]
             if self.settings[budget] == 0:
                 status, detail = "off", ""
-            elif not answers[tool]:
-                if not (done and self.researched and s.status == "pending" and tool == "papers"):
-                    continue
+            elif not answers[tool] and done and self.researched and tool == "papers" and s.status == "pending":
                 status, detail = "not_needed", ""
+            elif not answers[tool]:
+                continue
             elif len(errors) == len(answers[tool]) and s.source_id not in INSIDE_ANOTHER:
                 if failures:
                     status, detail = "failed", failures[0]
