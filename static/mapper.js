@@ -24,6 +24,7 @@ const AGENTS = [
 const colorOf = (id) => AGENTS.find((a) => a.id === id).k;
 const TOAST_MS = 3500;
 const USAGE_MS = 60000;   // the page asks GET /quota again this often while it is in view
+const SCROLL_PAUSE_MS = 150;   // the Activity pane waits this long after your last scroll before it redraws
 const PANE_COVERS = 0.6;   // above this share of the map, the pane covers it and the view doesn't shift
 
 /* =========================================================================
@@ -793,7 +794,7 @@ const remembered = (key, byDefault) => `data-open="${key}"${(openState[key] ?? b
 const secs = (s) => `${s.toFixed(1)} s`;
 // A row's details once it is open (long, so not drawn for closed rows): any error, what it was sent and what it gave back.
 const io = (title, text, cls = "") => text ? `<div class="io ${cls}"><b>${title}</b><pre>${esc(text)}</pre></div>` : "";
-const rowIo = (r) => io("Error", r.error, "fail") + io("Sent", r.input) + io("Gave back", r.output);
+const rowIo = (r) => io("Error", r.error, "fail") + io("Sent", r.input) + io("Return", r.output);
 // One timeline group (a chat turn or a build): a header with its time so far, an axis, and one row per agent run or tool call.
 // Every lane runs to the panel's edge; the row's tooltip and details give the exact times.
 function section(key, title, rows, { now, open }) {
@@ -822,7 +823,16 @@ function timeline() {
 // A source's dot (ok, warn or off) and its words when it has no detail of its own, by its status in the plan.
 const SOURCE_DOT = { ok: "ok", nothing_found: "warn", failed: "warn", pending: "off", not_needed: "off", skipped: "off", off: "off" };
 const SOURCE_WORD = { ok: "found results", nothing_found: "nothing found", failed: "failed", pending: "not searched yet", not_needed: "not needed", skipped: "skipped", off: "turned off" };
+// A redraw waits for a scroll in the pane to finish (momentum included): it replaces the boxes being scrolled
+let scrolledAt = -Infinity, redrawTimer = 0;
+$("activity").addEventListener("wheel", () => { scrolledAt = performance.now(); }, { passive: true });
 function renderActivity() {
+  const wait = scrolledAt + SCROLL_PAUSE_MS - performance.now();
+  if (wait > 0) {
+    clearTimeout(redrawTimer);
+    redrawTimer = setTimeout(renderActivity, wait);
+    return;
+  }
   const a = $("activity"), block = (key, title, body) => `<details class="block" ${remembered("sec:" + key, true)}><summary><h4>${title}</h4>${icon("chev", "disc")}</summary>${body}</details>`;
   if (a.dataset.state !== state) {
     a.dataset.state = state; delete a.dataset.followed;
@@ -910,6 +920,7 @@ function renderChat() {
   $("composer").disabled = busy();
   $("chat").querySelectorAll("button").forEach((b) => (b.disabled = busy()));   // Apply, Approve, Try again wait too
   $("send").textContent = busy() ? "Stop" : "Send";
+  $("send").classList.toggle("stop", busy());
   $("send").dataset.tip = paused ? "Stop the build" : replying ? "Stop the mapper" : "Send to the mapper (Enter)";
 }
 // Add a message to the chat and the page; its number, for setMsg

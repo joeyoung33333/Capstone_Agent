@@ -1026,7 +1026,7 @@ function catchDownload(w) {
     w.eval("plan.nodes[4].notes = 'Mine, during the build'; 1");
     w.eval(`startBuild(${JSON.stringify(ids)})`); await wait(30);
     const during = [w.eval("state"), d().getElementById("send").textContent, d().getElementById("send").disabled, d().getElementById("composer").disabled, researching()].join();
-    log(during === "build,Stop,false,true,6", "during a build the composer waits, Send is Stop, and its 6 topics show Researching (" + during + ")");
+    log(during === "build,Stop,false,true,6" && d().getElementById("send").classList.contains("stop"), "during a build the composer waits, Send is Stop (tinted red), and its 6 topics show Researching (" + during + ")");
     log(d().querySelector(`#chat [data-act="use"]`).disabled && d().querySelector(`#chat [data-act="dismiss"]`).disabled, "during a build the chat's buttons wait too (Apply, Dismiss)");
     log(w.eval("__built[0].topic_ids.join()") === ids.join() && w.eval("__built[0].plan.graph_id === plan.graph_id") && w.eval("'tavily_credits' in __built[0].settings"), "POST /build carries the map, the topics and the settings");
     for (let k = 0; k < 300 && w.eval("pending.size") === 6; k++) await wait(20);
@@ -1035,7 +1035,7 @@ function catchDownload(w) {
     d().querySelector('[data-start]')?.click(); d().getElementById("newChat").click(); await wait(30);
     log(!d().querySelector("dialog.modal") && w.eval("state") === "build", "while a map builds, New chat and the paths start nothing");
     await builtOut(w);
-    log(w.eval("state") === "map" && w.eval("runs.at(-1).kind === 'build' && runs.at(-1).ended") && d().getElementById("send").textContent === "Send" && researching() === 0,
+    log(w.eval("state") === "map" && w.eval("runs.at(-1).kind === 'build' && runs.at(-1).ended") && d().getElementById("send").textContent === "Send" && !d().getElementById("send").classList.contains("stop") && researching() === 0,
       "when the build ends the map is usable again, Send is back, and Activity keeps the build's run");
     const redone = "RECORDED.build.events.filter((e) => e.kind === 'plan' && e.data.written.includes('n15')).at(-1).data.plan.nodes[7].resources[0].url";
     log(d().getElementById("toast").textContent === "The map is built: 6 topics researched." && w.eval(`plan.nodes[7].resources[0].url === ${redone}`),
@@ -1166,6 +1166,13 @@ function catchDownload(w) {
     w.eval(`runs.at(-1).rows[0].input = "line\\n".repeat(200); renderActivity(); 1`);
     row(0).querySelector(".io pre").scrollTop = 60; w.eval("renderActivity()");
     log(row(0).querySelector(".io pre").scrollTop === 60, "an open row's text keeps where you scrolled it through an update");
+    log([...row(0).querySelectorAll(".io b")].map((b) => b.textContent).join() === "Sent,Return", "an open row's texts are called Sent and Return");
+    // a redraw waits until a scroll in the pane has finished, then happens
+    const before = row(0).querySelector(".io pre");
+    A().dispatchEvent(new w.WheelEvent("wheel", { deltaY: 40, bubbles: true })); w.eval("renderActivity()");
+    const waited = row(0).querySelector(".io pre") === before;
+    await wait(400);
+    log(waited && row(0).querySelector(".io pre") !== before, "a redraw waits while the Activity pane is being scrolled, then happens");
     // a row of an earlier run opens with its own details
     w.eval(`runs.push({ kind: "chat", ended: true, now: 2, rows: [{ row: 1, d: 0, kind: "agent", id: "mapper", label: "Mapper", from: 0, to: 2, detail: "", input: "", output: "later", error: "" }] }); renderActivity(); 1`);
     const earlier = [...A().querySelectorAll('[data-open^="g:run"]')].at(-2).querySelectorAll(".tl-row")[2];
