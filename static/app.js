@@ -91,7 +91,8 @@ async function start() {
   setInterval(() => { if (document.visibilityState === "visible") readUsage(); }, USAGE_MS);   // Tavily's count moves late
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("preload")));
   addEventListener("pagehide", leave);   // only now: a page left while the map reopens can't save over it
-  // Progress saves whenever the page is hidden too: a browser may discard a hidden tab without a pagehide
+  // The page saves whenever it is hidden too (the chat during a reply or build): a browser may discard a hidden tab
+  // without a pagehide
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
 }
 async function readUsage() {   // the quotas stay Unknown if the server can't say
@@ -484,6 +485,7 @@ async function openMap(text, openedText) {
     return;
   }
   save();   // the map that was open keeps its chat
+  closeQuiz?.();   // a quiz left open belongs to that map, so its score can't land in this one
   const kept = JSON.parse(localStorage.getItem(STORE + opening.graph_id));
   said = kept ? kept.said : [];
   chat = kept ? kept.chat : [GREETING];

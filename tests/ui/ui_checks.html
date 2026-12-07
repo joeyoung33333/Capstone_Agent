@@ -695,13 +695,21 @@ function catchDownload(w) {
     d.querySelector('#pane input[data-res="1"]').click(); await wait(20); const on = res(4, 1, "done");
     d.querySelector('#pane input[data-res="1"]').click(); await wait(20);
     log(on === true && res(4, 1, "done") === false && d.querySelector('#pane input[data-res="0"]').checked === res(4, 0, "done"), "a resource's checkbox shows and writes plan.nodes[i].resources[k].done");
+    const kept = () => JSON.parse(w.eval("localStorage.getItem('mapper:' + plan.graph_id)")).plan.nodes[4];
+    const stamp = res(4, 1, "updated_at");
+    d.querySelector('#pane input[data-res="1"]').click(); await wait(20);
+    log(kept().resources[1].done === true && res(4, 1, "updated_at") === stamp, "a check is kept at once, before the page closes, and never changes the resource's updated_at");
+    d.querySelector('#pane input[data-res="1"]').click(); await wait(20);
     d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
     log(res(4, 2, "done") === true && status(4) === "completed", "with its quiz taken, checking a topic's last video completes it");
     d.querySelector('#pane input[data-res="2"]').click(); await wait(20); const back = status(4);
     d.querySelector('#pane button[data-h="2"]').click(); await wait(20);
-    log(back === "in_progress" && res(4, 2, "hidden") === true && !d.querySelector('#pane input[data-res="2"]') && status(4) === "completed", "Hide writes resources[k].hidden; a hidden video stops counting, so the quiz-taken topic is completed");
+    log(back === "in_progress" && res(4, 2, "hidden") === true && kept().resources[2].hidden === true && !d.querySelector('#pane input[data-res="2"]') && status(4) === "completed", "Hide writes resources[k].hidden, kept at once; a hidden video stops counting, so the quiz-taken topic is completed");
     d.getElementById("unhide").click(); await wait(20);
     log(res(4, 2, "hidden") === false && d.querySelectorAll("#pane .item").length === 3 && !d.getElementById("unhide") && status(4) === "in_progress", "Show hidden puts every hidden resource back, and the video counts again");
+    log(kept().resources[2].hidden === false, "Show hidden is kept at once");
+    const notes = d.getElementById("notes-4"); notes.value = "Check the pH weekly"; notes.dispatchEvent(new w.Event("input")); await wait(20);
+    log(kept().notes === "Check the pH weekly", "notes are kept as you type");
     w.openPane(2); await wait(30);
     log(res(2, 0, "done") === true && status(2) === "in_progress", "an article starts a topic but never completes it (Plant Nutrition: its only resource read, no quiz)");
     d.querySelector('#pane button[data-h="0"]').click(); await wait(20); const hid = status(2);
@@ -709,7 +717,8 @@ function catchDownload(w) {
     log(hid === "not_started" && status(2) === "in_progress", "a hidden resource's check doesn't count: hiding the read article puts the topic back to not started");
     w.openPane(3); await wait(30); d.getElementById("knownBtn").click(); await wait(20); const known = [w.eval("plan.nodes[3].known"), status(3)].join();
     d.getElementById("knownBtn").click(); await wait(20);
-    log(known === "true,completed" && w.eval("plan.nodes[3].known") === false && status(3) === "not_started", "I know this writes plan.nodes[i].known; Undo clears it (" + known + ")");
+    const keptKnown = () => JSON.parse(w.eval("localStorage.getItem('mapper:' + plan.graph_id)")).plan.nodes[3].known;
+    log(known === "true,completed" && w.eval("plan.nodes[3].known") === false && keptKnown() === false && status(3) === "not_started", "I know this writes plan.nodes[i].known; Undo clears it, kept at once (" + known + ")");
     // the quiz
     w.openPane(2); await wait(30);
     log(d.getElementById("quizBtn").disabled && d.getElementById("quizBtn").dataset.tip === "This topic has no quiz yet" && /No quiz yet/.test(d.querySelector("#pane .quizbox").textContent), "a topic without questions has its quiz button disabled");
@@ -721,13 +730,24 @@ function catchDownload(w) {
     const q1 = w.eval("plan.nodes[4].questions[1]"), opts1 = [...d.querySelectorAll(".modal .opt")].map((o) => o.textContent);
     log(firstOk && d.querySelector(".modal .qtext").textContent === q1.question && opts1.join("|") === q1.options.join("|") && /Question 2 of 3/.test(d.querySelector(".modal header").textContent), "the quiz asks the topic's own questions in order, with their options (" + q0.question + " / " + q1.question + ")");
     key(w, "Escape"); await wait(20);
+    w.eval("plan.nodes[4].best_score = 0.5; openPane(4)"); await wait(30); d.getElementById("quizBtn").click(); await wait(30);
+    for (let k = 0; k < 3; k++) { d.querySelector(".modal .opt").click(); await wait(20); }
+    const finishable = !d.getElementById("qf").disabled; d.getElementById("qx").click(); await wait(20);
+    log(finishable && w.eval("plan.nodes[4].best_score") === 0.5 && !d.querySelector(".modal"), "Close without saving, with every question answered, leaves the score as it was");
+    w.eval("plan.nodes[4].best_score = null; openPane(4)"); await wait(30);
     const right = w.eval("plan.nodes[4].questions.map((q) => q.answer_index)"), wrong = w.eval("plan.nodes[4].questions.map((q) => (q.answer_index + 1) % q.options.length)");
     await takeQuiz(w, (k) => (k < 2 ? right[k] : wrong[k]));
     const first = w.eval("plan.nodes[4].best_score");
     log(Math.abs(first - 2 / 3) < 1e-9 && /Best score 67%/.test(d.querySelector("#pane .quizbox").textContent) && /67%/.test(d.querySelector('.node[data-i="4"]').textContent), "Finish writes the score to best_score (2 of 3 right: 67%)");
+    log(Math.abs(kept().best_score - 2 / 3) < 1e-9, "a finished quiz's score is kept at once");
     await takeQuiz(w, (k) => right[k]); const best = w.eval("plan.nodes[4].best_score");
     await takeQuiz(w, (k) => wrong[k]);
     log(best === 1 && w.eval("plan.nodes[4].best_score") === 1 && /Best score 100%/.test(d.querySelector("#pane .quizbox").textContent), "best_score keeps the best: a perfect retake raises it, a worse one leaves it");
+    // a quiz left open while another map opens closes with its map
+    d.getElementById("quizBtn").click(); await wait(30);
+    const other = JSON.parse(w.eval("JSON.stringify(plan)")); other.graph_id = "another-map";
+    await put(w, JSON.stringify(other), "another.json");
+    log(!d.querySelector(".modal") && w.eval("plan.graph_id") === "another-map", "opening another map closes a quiz left open, so its score can't land there");
     log(w.__errs.length === 0, "plan progress checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("filters, sources and quotas", async () => {

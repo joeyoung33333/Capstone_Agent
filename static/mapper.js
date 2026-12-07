@@ -661,10 +661,9 @@ function wirePane(c) {
   for (const b of c.querySelectorAll("button[data-h]")) {
     b.onclick = () => progress(() => { t.resources[+b.dataset.h].hidden = true; }, 0);
   }
-  c.querySelector("#unhide")?.addEventListener("click", () => {
+  c.querySelector("#unhide")?.addEventListener("click", () => progress(() => {
     for (const r of t.resources) r.hidden = false;
-    refresh();
-  });
+  }, 0));
   for (const b of c.querySelectorAll("[data-go]")) {
     b.onclick = () => {   // a prerequisite or unlocked topic opens in its place
       const j = +b.dataset.go;
@@ -674,7 +673,10 @@ function wirePane(c) {
   }
   c.querySelector("#knownBtn").onclick = () => progress(() => { t.known = !t.known; }, 0);
   c.querySelector("#quizBtn").onclick = quiz;
-  c.querySelector(`#notes-${sel}`).oninput = (e) => { t.notes = e.target.value; };
+  c.querySelector(`#notes-${sel}`).oninput = (e) => {
+    t.notes = e.target.value;
+    save();
+  };
 }
 // The table's Show everything, wired once rather than per render.
 $("center").addEventListener("click", (e) => {
@@ -702,6 +704,7 @@ function progress(change, level) {
   if (after.every((s) => s === "completed") && !before.every((s) => s === "completed")) level = 4;
   else if (after.some((s, i) => s === "completed" && before[i] !== "completed")) level = 3;
   if (level) dots.burst(level);
+  save();   // app.js keeps it in local storage at once; last, so the page has updated even if storage is full
 }
 
 /* =========================================================================
