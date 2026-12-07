@@ -28,9 +28,13 @@ from workflow.events import Job, TraceHooks, why
 # Each source the researchers search: the tool that searches it (as in Context.searched) and the setting that turns
 # it off. The open web and Hugging Face are searched only sometimes, inside another search, so that search's answer
 # can't say they found nothing or failed.
-SEARCHED_BY = {**{site: ("articles", "tavily_credits") for site in (*GO_TO_SITES, "web")},
-               "youtube.com": ("videos", "youtube_searches"), "learn.mit.edu": ("courses", "mit_learn_calls"),
-               "arxiv.org": ("papers", "arxiv_calls"), "huggingface.co": ("papers", "hugging_face_calls")}
+SEARCHED_BY = {
+    **{site: ("articles", "tavily_credits") for site in (*GO_TO_SITES, "web")},
+    "youtube.com": ("videos", "youtube_searches"),
+    "learn.mit.edu": ("courses", "mit_learn_calls"),
+    "arxiv.org": ("papers", "arxiv_calls"),
+    "huggingface.co": ("papers", "hugging_face_calls"),
+}
 INSIDE_ANOTHER = {"web", "huggingface.co"}
 TIME_LIMITS = {"lead": "lead_s", "researcher": "researcher_s", "judge": "judge_s"}   # each agent's setting
 
@@ -52,7 +56,8 @@ def after_build(plan: Plan, settings: dict, flagged: dict[str, str], unchecked: 
     if unchecked:
         parts.append("The judge couldn't check " + ", ".join(names[n] for n in unchecked) + ".")
     if failed_searches:
-        parts.append("Searches failed: " + "; ".join(f"{name} ({why})" for name, why in failed_searches.items()) + ".")
+        failed = [f"{name} ({reason})" for name, reason in failed_searches.items()]
+        parts.append("Searches failed: " + "; ".join(failed) + ".")
     if not parts:
         return {}
     more_time = []
@@ -68,12 +73,15 @@ def after_build(plan: Plan, settings: dict, flagged: dict[str, str], unchecked: 
 
 def lead_input(plan: Plan, node_ids: list[str], notes: dict[str, str]) -> str:
     """The topics the lead hands out: each with its id, name, prerequisites and description, and on a redo why it is
-    redone."""
+    redone.
+    """
     names = {t.node_id: t.name for t in plan.nodes}
     lines = ["Topics to research:"]
     for node_id in node_ids:
         t = find_topic(plan, node_id)
-        after = f" (after {', '.join(names[p] for p in t.parent_ids)})" if t.parent_ids else ""
+        after = ""
+        if t.parent_ids:
+            after = " (after " + ", ".join(names[p] for p in t.parent_ids) + ")"
         note = f" Redo because: {notes[node_id]}" if node_id in notes else ""
         lines.append(f"- {t.node_id}: {t.name}{after}. {t.description}{note}")
     return "\n".join(lines)
@@ -149,10 +157,9 @@ class Build:
             first = False
         self.ctx.plan = self.with_sources(self.ctx.plan, done=True)
         self.job.emit("plan", {"plan": self.ctx.plan.model_dump(), "written": []})
+        for_chat = after_build(self.ctx.plan, self.settings, flagged, unchecked, self.out_of_time, self.failed_searches)
         self.job.emit("built", {"researched": list(dict.fromkeys(self.researched)), "flagged": flagged,
-                                "unchecked": unchecked, "out_of_time": sorted(self.out_of_time),
-                                **after_build(self.ctx.plan, self.settings, flagged, unchecked, self.out_of_time,
-                                              self.failed_searches)})
+                                "unchecked": unchecked, "out_of_time": sorted(self.out_of_time), **for_chat})
 
     async def research_round(self, node_ids: list[str], notes: dict[str, str], first: bool) -> list[str] | None:
         """One round's research: the lead writes each topic's focus and calls research_topics, which runs the
@@ -202,7 +209,8 @@ class Build:
 
     async def research_group(self, k: int, group: list[TopicBrief]) -> list[str]:
         """Researcher k's run for its group: its topics written into the plan and the page sent the plan; a topic it
-        couldn't do is noted in self.failed. The topics written."""
+        couldn't do is noted in self.failed. The topics written.
+        """
         agent = researcher(self.settings).clone(name=f"Researcher {k}")
         try:
             result = await asyncio.wait_for(
@@ -264,8 +272,10 @@ class Build:
         dropped), up to the resources setting, and each question pointing at a kept resource by its position. A
         question whose answer isn't one of its options is dropped.
         """
-        own = {result["id"] for (_, node_id), answer in self.ctx.searched.items() if node_id == topic.node_id
-               for result in answer.get("results", [])}
+        own = set()   # the ids of the results this topic's own searches gave
+        for (_, node_id), answer in self.ctx.searched.items():
+            if node_id == topic.node_id:
+                own.update(result["id"] for result in answer.get("results", []))
         resources = []
         position = {}   # result id → its place in resources
         for choice in topic.resources:
@@ -290,7 +300,7 @@ class Build:
         source never searched is not needed.
         """
         work = plan.model_copy(deep=True)
-        kept = Counter(r.source_id for t in work.nodes for r in t.resources or [])
+        kept_count = Counter(r.source_id for t in work.nodes for r in t.resources or [])
         answers = defaultdict(list)   # tool → its answer for each topic it searched this round
         for (tool, _), answer in self.ctx.searched.items():
             answers[tool].append(answer)
@@ -308,11 +318,13 @@ class Build:
                     continue
                 status, detail = "not_needed", ""
             elif len(errors) == len(answers[tool]) and s.source_id not in INSIDE_ANOTHER:
-                status, detail = ("failed", failures[0]) if failures else ("skipped", "budget used up")
                 if failures:
+                    status, detail = "failed", failures[0]
                     self.failed_searches[s.name] = failures[0]
-            elif kept[s.source_id]:
-                status, detail = "ok", f"{kept[s.source_id]} kept"
+                else:
+                    status, detail = "skipped", "budget used up"
+            elif kept_count[s.source_id]:
+                status, detail = "ok", f"{kept_count[s.source_id]} kept"
             elif s.source_id in INSIDE_ANOTHER:
                 status, detail = "not_needed", ""
             else:

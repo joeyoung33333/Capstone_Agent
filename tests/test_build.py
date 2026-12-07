@@ -163,7 +163,7 @@ def run(monkeypatch, team: Team, topic_ids=ALL, settings=None, stop_after=None):
         job = start_job(build.run_build, PLAN, settings or {}, topic_ids)
         if stop_after is not None:
             await asyncio.sleep(stop_after)
-            job.cancel()
+            job.stop()
         return [(e.kind, e.data) async for e in job.stream()]
 
     return asyncio.run(main())
@@ -254,7 +254,7 @@ def question(text: str, answer: int, result_id: str | None) -> QuizQuestion:
 
 def test_links_only_come_from_the_topics_own_searches_and_a_bad_question_is_dropped():
     b = Build(Job(), PLAN, {"resources": 2, "questions": 3})
-    crema, clip, course, other = b.ctx.shown([
+    crema, clip, course, other = b.ctx.numbered([
         Result("wikipedia.org", "article", "https://en.wikipedia.org/wiki/Crema", "Crema", ""),
         Result("youtube.com", "video", "https://www.youtube.com/watch?v=abcdefghijk", "V", ""),
         Result("learn.mit.edu", "course", "https://learn.mit.edu/c/espresso", "Course", ""),

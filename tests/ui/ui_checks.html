@@ -468,7 +468,7 @@ function catchDownload(w) {
 
     w = await load("s=build"); await wait(300); d = w.document;
     log(d.getElementById("uploadBtn").disabled && d.getElementById("downloadBtn").disabled && !d.getElementById("filtersBtn").disabled, "Building: no Upload or Download");
-    const r = w.eval("plan.nodes.findIndex((_, i) => research(i) === 'researching')"); w.openPane(r); await wait(30);
+    const r = w.eval("plan.nodes.findIndex((_, i) => researchState(i) === 'researching')"); w.openPane(r); await wait(30);
     log(d.getElementById("knownBtn").disabled && d.getElementById("quizBtn").disabled && [...d.querySelectorAll("#pane .hide, #pane input[type=checkbox]")].every((b) => b.disabled) && /Researching/.test(d.querySelector("#pane .pill").textContent), "a topic being researched says so and its actions wait");
     d.getElementById("settingsBtn").click(); await wait(20);
     log(/only Appearance can change/.test(d.getElementById("settingsNote").textContent), "Building: the Settings note says only Appearance can change");
@@ -642,7 +642,7 @@ function catchDownload(w) {
     await w.eval("showExamples()");
     log(untipped().length === 0, "Start: every control has a tooltip (" + untipped().join() + ")");
     log(d.getElementById("downloadBtn").dataset.tip === "Available once there is a map" && d.getElementById("filtersBtn").dataset.tip === "Filters work once there is a map" && /Open a map you downloaded/.test(d.getElementById("uploadBtn").dataset.tip), "a disabled toolbar button's tooltip says why it is off");
-    w = await load("s=build"); await wait(300); d = w.document; w.openPane(w.eval("plan.nodes.findIndex((_, i) => research(i) === 'researching')")); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
+    w = await load("s=build"); await wait(300); d = w.document; w.openPane(w.eval("plan.nodes.findIndex((_, i) => researchState(i) === 'researching')")); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
     log(untipped().length === 0 && /Available when the build finishes/.test(d.getElementById("uploadBtn").dataset.tip) && d.getElementById("send").dataset.tip === "Stop the build", "Building: every control has a tooltip; Upload says why it is off and Send that it stops the build");
     w = await load("s=map"); await wait(300); d = w.document; w.openPane(4); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
     log(untipped().length === 0 && d.getElementById("downloadBtn").dataset.tip === "Save this map and your progress as a file", "Map: every control has a tooltip, with the topic pane open (" + untipped().join() + ")");
@@ -995,7 +995,7 @@ function catchDownload(w) {
     w.eval("window.__f = window.fetch; window.fetch = (url, o) => (url.endsWith('/stop') ? Promise.reject(new TypeError('Failed to fetch')) : __f(url, o)); 1");
     say("Keep going"); await wait(30); d().getElementById("composerForm").requestSubmit(); await wait(10);
     const stopToast = toastText(); await idle(w);
-    log(/Stop can't reach the server/.test(stopToast) && !/Stopped\./.test(last()), "Stop that can't reach the server says so, and the reply goes on");
+    log(/Stop couldn't reach the server/.test(stopToast) && !/Stopped\./.test(last()), "Stop that can't reach the server says so, and the reply goes on");
     w.eval("window.fetch = __f; 1");
     // a map whose POST /check was pending when a turn began doesn't open under it
     w.eval("window.__f = window.fetch; window.fetch = (url, o) => (url === '/check' ? new Promise((r) => setTimeout(r, 200)).then(() => __f(url, o)) : __f(url, o)); 1");

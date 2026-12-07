@@ -25,9 +25,9 @@ Then call research_topics with every topic and its focus, in the order given.
 """
 
 
-def instructions(run: RunContextWrapper[Context], agent: Agent[Context]) -> str:
+def instructions(ctx: RunContextWrapper[Context], agent: Agent[Context]) -> str:
     """The lead's instructions for this round: what Mapper is, and this map's subject and learner."""
-    return INSTRUCTIONS.format(about=ABOUT_MAPPER, map=about_map(run.context.plan))
+    return INSTRUCTIONS.format(about=ABOUT_MAPPER, map=about_map(ctx.context.plan))
 
 
 def lead(settings: dict) -> Agent[Context]:

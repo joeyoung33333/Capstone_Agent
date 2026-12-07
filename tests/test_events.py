@@ -71,7 +71,7 @@ def test_a_failure_ends_the_job_with_its_reason():
     async def main():
         return await everything(start_job(work))
 
-    assert asyncio.run(main())[-1].data == {"status": "failed", "error": "ValueError: no plan"}
+    assert asyncio.run(main())[-1].data == {"status": "failed", "error": "no plan"}
 
 
 def test_stop_ends_the_job():
@@ -83,7 +83,7 @@ def test_stop_ends_the_job():
         job = start_job(work)
         stream = job.stream()
         first = await anext(stream)
-        job.cancel()
+        job.stop()
         rest = [e async for e in stream]
         return [first, *rest]
 
@@ -263,7 +263,7 @@ def test_a_refused_proposal_and_a_model_call_cut_short_show_on_their_rows(monkey
 
 def test_a_row_cuts_long_text(monkeypatch):
     monkeypatch.setitem(events.LIMITS, "row_chars", 5)
-    assert events.shown("abcdefgh") == "abcde …" and events.shown("abc") == "abc"
+    assert events.row_text("abcdefgh") == "abcde …" and events.row_text("abc") == "abc"
 
 
 def test_rows_a_failed_run_left_open_are_ended_with_why():

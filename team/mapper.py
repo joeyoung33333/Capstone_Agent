@@ -63,9 +63,9 @@ class MapperOutput(Strict):
     asks_question: bool = Field(description="True only when the reply asks the learner a clarifying question.")
 
 
-def instructions(run: RunContextWrapper[Context], agent: Agent[Context]) -> str:
+def instructions(ctx: RunContextWrapper[Context], agent: Agent[Context]) -> str:
     """The mapper's instructions for this message: how to make a map, or how to change the one the learner has."""
-    c = run.context
+    c = ctx.context
     if c.plan is None:
         steps = NO_MAP_YET.format(topics=c.settings["topics"], **SCOPES)
     else:

@@ -77,7 +77,7 @@ class Context:
                                                                           # when a redo's search fails or is refused
     cards: list[dict] = field(default_factory=list)             # proposals the user sees, to Approve or Apply
 
-    def shown(self, results: list[Result]) -> list[dict]:
+    def numbered(self, results: list[Result]) -> list[dict]:
         """Results as an agent sees them, cleaned, each under a new id it can keep the result by."""
         out = []
         for r in clean(results):
@@ -121,12 +121,14 @@ async def each_topic(ctx: Context, tool: str, topics: list[TopicQuery], search_n
     yet this round and returns what each found; a topic it already searched this round gets that answer again, free,
     and a search that fails or is refused on a redo keeps the answer that worked before (round one may use the budget).
     """
-    new = list({t.node_id: t for t in topics if (tool, t.node_id) not in ctx.searched}.values())
+    unsearched = {t.node_id: t for t in topics if (tool, t.node_id) not in ctx.searched}   # each topic once
+    new = list(unsearched.values())
     for t, found in zip(new, await search_new(new)):
         if isinstance(found, str):
-            ctx.searched[(tool, t.node_id)] = ctx.earlier.get((tool, t.node_id), {"node_id": t.node_id, "error": found})
+            failed = {"node_id": t.node_id, "error": found}
+            ctx.searched[(tool, t.node_id)] = ctx.earlier.get((tool, t.node_id), failed)
         else:
-            ctx.searched[(tool, t.node_id)] = {"node_id": t.node_id, "results": ctx.shown(found)}
+            ctx.searched[(tool, t.node_id)] = {"node_id": t.node_id, "results": ctx.numbered(found)}
     return json.dumps([ctx.searched[(tool, t.node_id)] for t in topics])
 
 
@@ -230,8 +232,8 @@ def allowed(rule: Num | Choice | Flag) -> str:
 @function_tool(failure_error_function=tool_error)
 async def propose_settings(ctx: RunContextWrapper[Context], card: SettingsCard) -> str:
     """Propose changes to the settings and filters, shown together on one card with Apply, when the learner asks:
-    for example, near a limit, a lower youtube_searches (YouTube's daily stop) or tavily_credits (Tavily's monthly
-    plan) for each build, or turning a source off (0). Filters only change what the map shows for now: topics by
+    for example, when YouTube's daily stop or Tavily's monthly plan is near, a lower youtube_searches or
+    tavily_credits for each build, or 0 to turn a source off. Filters only change what the map shows for now: topics by
     status, resources by type or by source (to hide a source in the map itself, use propose_changes). If any change
     can't be made, you get the problems instead.
 
@@ -276,12 +278,13 @@ async def read_plan(ctx: RunContextWrapper[Context]) -> str:
     hidden = {s.source_id for s in plan.sources if s.hidden}
     topics = []
     for t in plan.nodes:
-        resources = None if t.resources is None else [
-            {"resource_id": r.resource_id, "type": r.type, "name": r.name, "hidden": r.hidden} for r in t.resources]
+        resources = None   # not researched yet
+        if t.resources is not None:
+            resources = [{"resource_id": r.resource_id, "type": r.type, "name": r.name, "hidden": r.hidden}
+                         for r in t.resources]
         topics.append({"node_id": t.node_id, "name": t.name, "description": t.description,
                        "parent_ids": t.parent_ids, "known": t.known, "status": status(t, hidden),
-                       "resources": resources,
-                       "questions": len(t.questions)})
+                       "resources": resources, "questions": len(t.questions)})
     return json.dumps({"name": plan.name, "scope": plan.scope, "sources": sources, "topics": topics})
 
 
@@ -298,7 +301,8 @@ async def research_topics(ctx: RunContextWrapper[Context], topics: list[TopicBri
     c = ctx.context
     if c.research_started:   # Gemini may ask for two calls at once: LiteLLM doesn't pass on parallel_tool_calls
         return json.dumps({"error": "research_topics already ran this round; it runs once, with every topic."})
-    unique = list({t.node_id: t for t in topics if t.node_id in c.to_research}.values())   # each topic asked for, once
+    asked = {t.node_id: t for t in topics if t.node_id in c.to_research}   # each topic asked for, once
+    unique = list(asked.values())
     if not unique:
         return json.dumps({"error": "Give every topic you were given, by its id, each with its focus."})
     c.research_started = True
@@ -343,20 +347,24 @@ async def search_videos(ctx: RunContextWrapper[Context], topics: list[TopicQuery
 
     async def search_new(new: list[TopicQuery]):
         found = await asyncio.gather(*(guarded(c, "youtube_searches", youtube_search, t.query) for t in new))
-        ids = [video_id(r.url) for f in found if isinstance(f, list) for r in f if video_id(r.url)]
+        ids = []   # every video found, for one check
+        for results in found:
+            if isinstance(results, list):
+                ids += [video_id(r.url) for r in results if video_id(r.url)]
         checked = await guarded(c, None, youtube_check, ids) if ids else {}
         if isinstance(checked, str):   # the check failed: keep what the search found (only public, embeddable videos)
             return found
         out = []
-        for f in found:
-            if isinstance(f, list):   # keep the usable videos, with the check's title and full description
-                kept = []
-                for r in f:
-                    video = checked.get(video_id(r.url))
-                    if video and video.usable:
-                        kept.append(Result(r.source_id, r.type, r.url, video.title, video.description))
-                f = kept
-            out.append(f)
+        for results in found:
+            if isinstance(results, str):   # this topic's search failed: its reason stays
+                out.append(results)
+                continue
+            kept = []   # the usable videos, with the check's title and full description
+            for r in results:
+                video = checked.get(video_id(r.url))
+                if video and video.usable:
+                    kept.append(Result(r.source_id, r.type, r.url, video.title, video.description))
+            out.append(kept)
         return out
 
     return await each_topic(c, "videos", topics, search_new)

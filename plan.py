@@ -29,7 +29,8 @@ def real_time(value: str) -> str:
 
 
 # ISO 8601 in UTC: to the second or the millisecond (as browsers write it) or the microsecond (as Python does)
-Time = Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3}|\.[0-9]{6})?(Z|\+00:00)$"),
+Time = Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                                    r"(\.[0-9]{3}|\.[0-9]{6})?(Z|\+00:00)$"),
                  AfterValidator(real_time)]
 Score = Annotated[int | float, Field(ge=0, le=1)]   # a whole 0 or 1 stays whole when the file is written back
 
@@ -51,7 +52,8 @@ class Source(Strict):
     source_id: str = Field(pattern=r"^(web|[a-z0-9-]+(\.[a-z0-9-]+)+)$")
     name: str = Field(min_length=1, pattern=r"\S")
     hidden: bool
-    status: Literal["pending", "ok", "nothing_found", "not_needed", "skipped", "failed", "off"]   # pending: not searched yet
+    # pending: not searched yet
+    status: Literal["pending", "ok", "nothing_found", "not_needed", "skipped", "failed", "off"]
     detail: str
     updated_at: Time
 
@@ -179,7 +181,8 @@ def field_problems(e: ValidationError, what: str) -> list[str]:
     """One readable problem per field, even when Pydantic reports several for the same one. For a list of changes,
     resources or questions, entries are counted from 1 ("Change 2, known: ...").
     """
-    problems, places = [], set()
+    problems = []
+    places = set()
     for err in e.errors():
         loc = err["loc"]
         if what in ITEM and loc and isinstance(loc[0], int):
@@ -246,19 +249,7 @@ def check_plan(plan: Plan, must_have_results: Iterable[str] = ()) -> list[str]:
     for source_id, count in sources.items():
         if count > 1:
             problems.append(f"The source {source_id} is listed {count} times.")
-
-    owners = defaultdict(list)   # each id number and the ids that use it
-    for t in plan.nodes:
-        owners[id_number(t.node_id)].append(t.node_id)
-        for r in t.resources or []:
-            owners[id_number(r.resource_id)].append(r.resource_id)
-        for q in t.questions:
-            owners[id_number(q.question_id)].append(q.question_id)
-    for number, ids in sorted(owners.items()):
-        if len(ids) > 1:
-            problems.append(f"The number {number} is used more than once: {', '.join(ids)}.")
-        if number >= plan.next_number:
-            problems.append(f"{ids[0]}: its number should be below next_number ({plan.next_number}).")
+    problems += number_problems(plan)
 
     for t in plan.nodes:
         name = f"Topic {t.node_id}"
@@ -280,7 +271,8 @@ def check_plan(plan: Plan, must_have_results: Iterable[str] = ()) -> list[str]:
             if not q.question_id.startswith(t.node_id + "-"):
                 problems.append(f"{q.question_id} is listed under {t.node_id}; its id should start with {t.node_id}.")
             if q.resource_id is not None and q.resource_id not in resource_ids:
-                problems.append(f"{q.question_id} draws on {q.resource_id}, which isn't one of {t.node_id}'s resources.")
+                problems.append(f"{q.question_id} draws on {q.resource_id}, "
+                                f"which isn't one of {t.node_id}'s resources.")
 
     loop = find_loop(plan)
     if loop:
@@ -294,13 +286,32 @@ def check_plan(plan: Plan, must_have_results: Iterable[str] = ()) -> list[str]:
     return problems
 
 
+def number_problems(plan: Plan) -> list[str]:
+    """Id numbers used twice (by a topic, resource or question) or not below next_number, so a new id can't clash."""
+    problems = []
+    owners = defaultdict(list)   # each id number and the ids that use it
+    for t in plan.nodes:
+        owners[id_number(t.node_id)].append(t.node_id)
+        for r in t.resources or []:
+            owners[id_number(r.resource_id)].append(r.resource_id)
+        for q in t.questions:
+            owners[id_number(q.question_id)].append(q.question_id)
+    for number, ids in sorted(owners.items()):
+        if len(ids) > 1:
+            problems.append(f"The number {number} is used more than once: {', '.join(ids)}.")
+        if number >= plan.next_number:
+            problems.append(f"{ids[0]}: its number should be below next_number ({plan.next_number}).")
+    return problems
+
+
 def find_loop(plan: Plan) -> list[str]:
     """The first loop of prerequisites found, as node ids ending where they started; [] if there is none.
 
     A topic listing itself is reported separately by check_plan, so it isn't counted as a loop here.
     """
     parents = {t.node_id: [p for p in t.parent_ids if p != t.node_id] for t in plan.nodes}
-    done, path = set(), []
+    done = set()   # topics whose prerequisites are known to have no loop
+    path = []      # the topics being followed now, from the first
 
     def visit(node: str) -> list[str]:
         if node in path:
@@ -440,7 +451,8 @@ def new_plan(syllabus: Syllabus | dict, built_with: dict) -> Plan:
     problems = check_plan(plan)
     if problems:   # say it with the names the mapper used, not ids it never saw
         names_by_id = {t.node_id: t.name for t in plan.nodes}
-        raise PlanError([re.sub(r"\bn[0-9]+\b", lambda m: names_by_id.get(m.group(0), m.group(0)), p) for p in problems])
+        named = [re.sub(r"\bn[0-9]+\b", lambda m: names_by_id.get(m.group(0), m.group(0)), p) for p in problems]
+        raise PlanError(named)
     return plan
 
 
@@ -648,7 +660,8 @@ class NewQuestion(Strict):
     resource: int | None
 
 
-NEW_RESOURCES, NEW_QUESTIONS = TypeAdapter(list[NewResource]), TypeAdapter(list[NewQuestion])
+NEW_RESOURCES = TypeAdapter(list[NewResource])
+NEW_QUESTIONS = TypeAdapter(list[NewQuestion])
 
 
 def write_research(plan: Plan, node_id: str, resources: list, questions: list) -> Plan:
@@ -692,7 +705,8 @@ def write_research(plan: Plan, node_id: str, resources: list, questions: list) -
     return work
 
 
-VIDEO_LINK = re.compile(r"https://www\.youtube\.com/watch\?v=([A-Za-z0-9_-]{11})")   # the only form search_videos stores
+# The only form of YouTube link search_videos stores
+VIDEO_LINK = re.compile(r"https://www\.youtube\.com/watch\?v=([A-Za-z0-9_-]{11})")
 
 
 def video_id(url: str) -> str | None:

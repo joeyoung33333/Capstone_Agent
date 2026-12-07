@@ -67,9 +67,9 @@ class TopicResearch(Strict):
     topics: list[ResearchedTopic]
 
 
-def instructions(run: RunContextWrapper[Context], agent: Agent[Context]) -> str:
+def instructions(ctx: RunContextWrapper[Context], agent: Agent[Context]) -> str:
     """A researcher's instructions for this round: the map, and how many results and questions to give."""
-    c = run.context
+    c = ctx.context
     return INSTRUCTIONS.format(about=ABOUT_MAPPER, map=about_map(c.plan), resources=c.settings["resources"],
                                questions=c.settings["questions"], options=LIMITS["quiz_options"])
 

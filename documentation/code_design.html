@@ -113,9 +113,9 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="role">Everything you see. <code>documentation/ui_design.html</code> loads the same three static files, with recorded data in the app's own formats (<code>ui_design_data.js</code>) and a fake server (<code>fake_server.js</code>) in place of the real one.</div>
 <div class="cols">
 <div><div class="grp">static/app.js (the page's flow; ui_design.html runs it against a fake server)</div><ul>
-<li><code>send(message)</code> POST /chat; <code>listen(job, message)</code> its EventSource, which reconnects on its own</li>
+<li><code>send(message)</code> POST /chat; <code>followTurn(job, message)</code> its EventSource, which reconnects on its own</li>
 <li><code>useCard(k)</code> Approve, Apply (POST /apply) or settings; <code>cardHtml(k)</code> a card in words</li>
-<li><code>start()</code>, <code>save()</code> local storage by graph_id; <code>opened(text)</code> through POST /check</li>
+<li><code>start()</code>, <code>save()</code> local storage by graph_id; <code>checkPlan(text)</code> through POST /check</li>
 <li><code>openMap(text)</code> Upload and Examples (GET /examples); <code>download()</code>, New chat</li>
 <li><code>startBuild(ids)</code> POST /build (Approve, Apply, Research again); <code>followBuild(job)</code> its rows, plan writes (<code>mergeContent</code> keeps your progress), redos; <code>afterBuild</code> a toast, or a message with a settings card</li></ul></div>
 <div><div class="grp">static/mapper.js (shared with ui_design.html)</div><ul>
@@ -163,7 +163,7 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <div class="role">A job's numbered events, the live stream, and the hooks that write Activity rows.</div>
 <div class="cols">
 <div><ul><li><code>start_job(fn, ...)</code>, <code>get_job(id)</code></li><li><code>Job.emit(kind, data)</code> adds a numbered event; every job ends with an end event</li></ul></div>
-<div><ul><li><code>Job.stream(after)</code> resends after a reconnect; <code>Event.sse()</code> the wire format</li><li><code>Job.cancel()</code> the Stop button; a job stops itself after 30 s with no stream connected</li></ul></div>
+<div><ul><li><code>Job.stream(after)</code> resends after a reconnect; <code>Event.sse()</code> the wire format</li><li><code>Job.stop()</code> the Stop button; a job stops itself after 30 s with no stream connected</li></ul></div>
 <div><ul><li><code>TraceHooks(job)</code> agent and tool start/end become Activity rows, with what each was sent, what it gave back, its model calls' times and any error</li></ul></div>
 </div><div class="imp">Imports config</div></div>
 

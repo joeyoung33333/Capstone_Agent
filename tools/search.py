@@ -19,7 +19,8 @@ from plan import LINK
 
 YOUTUBE = "https://youtube.googleapis.com/youtube/v3"
 ATOM = {"atom": "http://www.w3.org/2005/Atom"}
-OWN_SEARCHES = ("youtube.com", "youtu.be", "learn.mit.edu")   # never taken from Tavily: their terms limit how we show them
+# Never taken from Tavily: their terms limit how we show them
+OWN_SEARCHES = ("youtube.com", "youtu.be", "learn.mit.edu")
 
 
 @dataclass
@@ -143,10 +144,10 @@ async def youtube_search(query: str) -> list[Result]:
     response = await call("YouTube", "GET", f"{YOUTUBE}/search", params=params)
     results = []
     for item in response.json().get("items", []):
-        video = item.get("id", {}).get("videoId")
-        if video:
+        vid = item.get("id", {}).get("videoId")
+        if vid:
             snippet = item["snippet"]   # search.list escapes HTML in titles and descriptions; videos.list doesn't
-            results.append(Result("youtube.com", "video", f"https://www.youtube.com/watch?v={video}",
+            results.append(Result("youtube.com", "video", f"https://www.youtube.com/watch?v={vid}",
                                   html.unescape(snippet["title"]), html.unescape(snippet["description"])))
     return results
 
@@ -165,8 +166,8 @@ async def youtube_check(video_ids: list[str]) -> dict[str, Video]:
         response = await call("YouTube", "GET", f"{YOUTUBE}/videos", params=params)
         for item in response.json().get("items", []):
             length = seconds(item["contentDetails"].get("duration", ""))
-            shown = item["status"]["privacyStatus"] == "public" and item["status"]["embeddable"]
-            videos[item["id"]] = Video(usable=shown and length > LIMITS["min_video_s"],
+            can_embed = item["status"]["privacyStatus"] == "public" and item["status"]["embeddable"]
+            videos[item["id"]] = Video(usable=can_embed and length > LIMITS["min_video_s"],
                                        title=item["snippet"]["title"], description=item["snippet"]["description"])
     return videos
 

@@ -14,12 +14,12 @@ import time
 from dataclasses import replace
 from typing import Literal
 
-from agents import Runner
+from agents import Agent, Runner
 from agents.exceptions import MaxTurnsExceeded
 
 from config import LIMITS, MODEL_ARGS, TEMPERATURE, TIMEOUTS, clamp, model_for
 from plan import Plan, Strict, apply_changes
-from team.mapper import NO_CARD, NO_CARD_LAST, mapper
+from team.mapper import NO_CARD, NO_CARD_LAST, MapperOutput, mapper
 from tools.budget import Keeper
 from tools.tools import Context
 from workflow.events import Job, TraceHooks, why
@@ -130,20 +130,25 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
     snapshot = await ctx.keeper.snapshot()
     items = turn_input(ctx, message, history, snapshot)
     limit = settings["mapper_s"] if ctx.plan else settings["mapper_search_s"]   # the first syllabus searches
-    agent = mapper(settings)
     hooks = TraceHooks(job)
     started = time.monotonic()
+
+    async def run_mapper(agent: Agent[Context], input_items: list[dict]) -> MapperOutput:
+        """One run of the mapper, within its limit and what is left of the message's total time."""
+        left = TIMEOUTS["mapper_total_s"] - (time.monotonic() - started)
+        result = await asyncio.wait_for(Runner.run(agent, input_items, context=ctx, hooks=hooks,
+                                                   max_turns=LIMITS["turns"]["mapper"]), min(limit, left))
+        return result.final_output
+
+    base = mapper(settings)
     output = None
     for attempt in range(1 + min(settings["retries"], LIMITS["retries"]["mapper"])):
         seed = MODEL_ARGS["seed"] + attempt   # a retry gets another seed, so it isn't the same answer again
-        tried = agent.clone(model_settings=replace(agent.model_settings,
-                                                   extra_args={**agent.model_settings.extra_args, "seed": seed}))
+        extra_args = {**base.model_settings.extra_args, "seed": seed}
+        tried = base.clone(model_settings=replace(base.model_settings, extra_args=extra_args))
         ctx.built_with = {**built_with, "seed": seed}   # what a syllabus from this try records
-        left = TIMEOUTS["mapper_total_s"] - (time.monotonic() - started)
         try:
-            result = await asyncio.wait_for(Runner.run(tried, items, context=ctx, hooks=hooks,
-                                                       max_turns=LIMITS["turns"]["mapper"]), min(limit, left))
-            output = result.final_output
+            output = await run_mapper(tried, items)
             break
         except MaxTurnsExceeded:   # out of turns: no retry
             failure = "it ran out of turns"
@@ -157,27 +162,29 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
         finally:
             hooks.end_open_rows()   # rows a stopped try left open
     if output is None and not ctx.cards:
-        raise RuntimeError(f"The mapper didn't answer: {failure}")
+        raise RuntimeError(failure)   # the page says "The mapper couldn't answer (...)"
     if ctx.plan is None and not ctx.cards and not output.asks_question:
         # It sometimes says a map is proposed without calling propose_syllabus (12/6): one more go, told so
         questions_left = settings["question_rounds"] > count_question_rounds(history)
         nudge = NO_CARD if questions_left else NO_CARD_LAST
         nudged = items + [{"role": "assistant", "content": output.reply}, {"role": "user", "content": nudge}]
-        left = TIMEOUTS["mapper_total_s"] - (time.monotonic() - started)
         try:
-            result = await asyncio.wait_for(Runner.run(tried, nudged, context=ctx, hooks=hooks,
-                                                       max_turns=LIMITS["turns"]["mapper"]), min(limit, left))
-            output = result.final_output
+            output = await run_mapper(tried, nudged)
         except Exception as e:   # out of time or turns: the first reply stands
             logging.warning("job %s: the mapper's second go failed", job.id)
             hooks.end_open_rows(error=why(e))
         finally:
             hooks.end_open_rows()
+    send_reply(job, ctx, snapshot, output)
+
+
+def send_reply(job: Job, ctx: Context, snapshot: dict, output: MapperOutput | None) -> None:
+    """The turn's cards, a card lowering YouTube or Tavily if their research wouldn't fit, then the reply, as events."""
     for card in ctx.cards:
         job.emit("card", card)
     if snapshot["tavily_month"] is not None:   # with the credits this turn's outline searches spent
         snapshot["tavily_month"] += ctx.keeper.used["tavily_credits"]
-    card = near_limit_card(settings, snapshot, topics_to_research(ctx.plan, ctx.cards))
+    card = near_limit_card(ctx.settings, snapshot, topics_to_research(ctx.plan, ctx.cards))
     if card:
         job.emit("card", card)
         ctx.cards.append(card)   # so the reply's cards in words include it

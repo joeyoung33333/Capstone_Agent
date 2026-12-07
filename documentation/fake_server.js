@@ -8,8 +8,12 @@ const REPLAY_MS = 120;   // between replayed events
 const jobs = {};         // job id → { events, stopped }
 const answer = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 // The recorded turn that answers a message: the question before any reply, the syllabus after one, the changes card with a map.
-const turnFor = (body) => RECORDED.chats[body.plan ? 2 : body.history.some((m) => m.role === "mapper") ? 1 : 0].events;
-const failed = [{ kind: "end", data: { status: "failed", error: "RuntimeError: The mapper didn't answer: it took too long" } }];
+function turnFor(body) {
+  if (body.plan) return RECORDED.chats[2].events;
+  if (body.history.some((m) => m.role === "mapper")) return RECORDED.chats[1].events;
+  return RECORDED.chats[0].events;
+}
+const failed = [{ kind: "end", data: { status: "failed", error: "it took too long" } }];
 // One shipped example: the example plan. The app's own check is plan.py's; here a file opens if it looks like a plan.
 const EXAMPLE = { id: "hydroponics", name: RECORDED.plan.name, topics: RECORDED.plan.nodes.length };
 function check(text) {
@@ -48,7 +52,9 @@ navigator.sendBeacon = (url) => { window.fetch(url, { method: "POST" }); return 
 window.EventSource = class {
   static CLOSED = 2;
   constructor(url) {
-    this.job = jobs[url.split("/")[2]]; this.listeners = {}; this.readyState = 1;
+    this.job = jobs[url.split("/")[2]];
+    this.listeners = {};
+    this.readyState = 1;
     setTimeout(() => this.play(0), REPLAY_MS);
   }
   addEventListener(kind, fn) { (this.listeners[kind] ||= []).push(fn); }

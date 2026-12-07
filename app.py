@@ -50,7 +50,7 @@ def signed_in(request: Request) -> str:
     return claims["email"]
 
 
-def checked(data: dict | bytes) -> Plan:
+def valid_plan(data: dict | bytes) -> Plan:
     """The plan, or a 400 listing every problem with it."""
     try:
         return parse_plan(data)
@@ -88,7 +88,7 @@ class ChatRequest(Strict):
 @app.post("/chat")
 async def chat(body: ChatRequest, person: Annotated[str, Depends(signed_in)]) -> dict:
     """Start one chat turn; its events come from /jobs/{id}/events."""
-    plan = None if body.plan is None else checked(body.plan)
+    plan = None if body.plan is None else valid_plan(body.plan)
     job = start_job(run_turn, body.message, body.history, plan, body.settings)
     job.owner = person
     return {"job": job.id}
@@ -105,7 +105,7 @@ class BuildRequest(Strict):
 @app.post("/build")
 async def build(body: BuildRequest, person: Annotated[str, Depends(signed_in)]) -> dict:
     """Start a build of these topics; its events come from /jobs/{id}/events."""
-    plan = checked(body.plan)
+    plan = valid_plan(body.plan)
     in_plan = {t.node_id for t in plan.nodes}
     missing = [n for n in body.topic_ids if n not in in_plan]
     if missing:
@@ -127,7 +127,7 @@ async def job_events(job_id: str, person: Annotated[str, Depends(signed_in)],
 @app.post("/jobs/{job_id}/stop")
 async def stop(job_id: str, person: Annotated[str, Depends(signed_in)]) -> dict:
     """The Stop button: the job ends with a stopped event."""
-    own_job(job_id, person).cancel()
+    own_job(job_id, person).stop()
     return {"status": "stopping"}
 
 
@@ -142,7 +142,7 @@ class ApplyRequest(Strict):
 def apply(body: ApplyRequest) -> dict:
     """Make a changes card's changes: the new plan, which replaces the browser's copy, and the topics to research."""
     try:
-        plan, research = apply_changes(checked(body.plan), body.changes)
+        plan, research = apply_changes(valid_plan(body.plan), body.changes)
     except PlanError as e:
         raise HTTPException(400, e.problems) from None
     return {"plan": plan.model_dump(), "research": research}
@@ -150,10 +150,10 @@ def apply(body: ApplyRequest) -> dict:
 
 @app.post("/check")
 async def check(request: Request) -> dict:
-    """A plan being opened (an upload, an example or the browser's saved copy), checked, with its YouTube videos last
-    checked over 30 days ago checked again, as YouTube's terms ask; a video YouTube no longer has is removed.
+    """A plan being opened (an upload, an example or the browser's saved copy), checked. As YouTube's terms ask,
+    videos last looked up over 30 days ago are looked up again: one YouTube no longer has is removed.
     """
-    plan = checked(await request.body())
+    plan = valid_plan(await request.body())
     old = old_videos(plan)
     note = ""
     if old:

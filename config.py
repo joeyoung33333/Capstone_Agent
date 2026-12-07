@@ -61,7 +61,8 @@ SETTINGS = {
     "question_rounds": Num(3, 0, 3),
     "resources": Num(6, 1, 6),
     "questions": Num(5, 3, 5),
-    # Sources: calls per build (0 turns a source off), then a daily YouTube limit shared across builds
+    # Sources: calls per job, a build or a chat message (0 turns a source off), then a daily YouTube limit shared
+    # across jobs
     "tavily_credits": Num(24, 0, 48, 2),
     "youtube_searches": Num(12, 0, 24),
     "mit_learn_calls": Num(12, 0, 24),
@@ -90,10 +91,17 @@ SETTINGS = {
 # Where research looks, as source_id: name: the go-to sites, then YouTube, MIT Learn, arXiv, Hugging Face Papers,
 # and "web" (Tavily's open-web search, used only when the go-to sites find too little).
 SOURCES = {
-    "ocw.mit.edu": "MIT OpenCourseWare", "wikipedia.org": "Wikipedia", "khanacademy.org": "Khan Academy",
-    "openstax.org": "OpenStax", "libretexts.org": "LibreTexts", "instructables.com": "Instructables",
-    "youtube.com": "YouTube", "learn.mit.edu": "MIT Learn", "arxiv.org": "arXiv",
-    "huggingface.co": "Hugging Face Papers", "web": "Web search",
+    "ocw.mit.edu": "MIT OpenCourseWare",
+    "wikipedia.org": "Wikipedia",
+    "khanacademy.org": "Khan Academy",
+    "openstax.org": "OpenStax",
+    "libretexts.org": "LibreTexts",
+    "instructables.com": "Instructables",
+    "youtube.com": "YouTube",
+    "learn.mit.edu": "MIT Learn",
+    "arxiv.org": "arXiv",
+    "huggingface.co": "Hugging Face Papers",
+    "web": "Web search",
 }
 
 # The go-to sites search_articles asks Tavily to search first

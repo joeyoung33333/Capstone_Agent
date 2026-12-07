@@ -72,7 +72,7 @@ class Job:
             if self.watchers == 0:
                 self.stop_if_unwatched()
 
-    def cancel(self) -> None:
+    def stop(self) -> None:
         """Stop the job: the Stop button, or nobody watching."""
         self.task.cancel()
 
@@ -80,13 +80,13 @@ class Job:
         """Stop the job TIMEOUTS["unwatched_s"] from now unless a stream connects before then, so a closed tab stops
         spending.
         """
-        self.timer = asyncio.get_running_loop().call_later(TIMEOUTS["unwatched_s"], self.cancel)
+        self.timer = asyncio.get_running_loop().call_later(TIMEOUTS["unwatched_s"], self.stop)
 
 
 JOBS: dict[str, Job] = {}
 
 
-async def run(job: Job, fn, args: tuple) -> None:
+async def run_job(job: Job, fn, args: tuple) -> None:
     """Run the job's work, then emit its end event: done, stopped, or failed with the reason."""
     end = {"status": "stopped"}   # cancelled: CancelledError isn't an Exception, so it passes on after the end event
     try:
@@ -94,7 +94,7 @@ async def run(job: Job, fn, args: tuple) -> None:
         end = {"status": "done"}
     except Exception as e:
         logging.exception("job %s failed", job.id)
-        end = {"status": "failed", "error": f"{type(e).__name__}: {e}"}
+        end = {"status": "failed", "error": str(e)}   # in words for the page; the log keeps its type
     finally:
         job.ended = time.monotonic()
         job.emit("end", end)
@@ -110,7 +110,7 @@ def start_job(fn, *args) -> Job:
         del JOBS[key]
     job = Job()
     JOBS[job.id] = job
-    job.task = asyncio.create_task(run(job, fn, args))
+    job.task = asyncio.create_task(run_job(job, fn, args))
     job.stop_if_unwatched()   # the page opens its stream right away
     return job
 
@@ -125,7 +125,7 @@ def why(e: Exception) -> str:
     return "it took too long" if isinstance(e, TimeoutError) else f"{type(e).__name__}: {e}"
 
 
-def shown(value) -> str:
+def row_text(value) -> str:
     """What a row shows of a prompt, input or output: text as it is, anything else as JSON, cut to
     LIMITS["row_chars"].
     """
@@ -196,9 +196,9 @@ class TraceHooks(RunHooks):
     async def on_llm_start(self, context, agent, system_prompt, input_items) -> None:
         self.asked_at[agent.name] = time.monotonic()
         row = self.open[agent.name]
-        if not row["input"]:   # its first model call: what it was sent (its message, then its instructions), shown
-            latest = shown(input_items[-1]["content"])   # while it works
-            row["input"] = shown(f"{latest}\n\n---\n\n{system_prompt}")
+        if not row["input"]:   # its first model call: show what it was sent while it works
+            latest = row_text(input_items[-1]["content"])
+            row["input"] = row_text(f"{latest}\n\n---\n\n{system_prompt}")   # its message, then its instructions
             self.job.emit("row", dict(row))
 
     async def on_llm_end(self, context, agent, response) -> None:
@@ -207,10 +207,10 @@ class TraceHooks(RunHooks):
         row["detail"] = f"{row['detail']}, {took}" if row["detail"] else f"Model calls: {took}"
 
     async def on_agent_end(self, context, agent, output) -> None:
-        self.finish(agent.name, output=shown(output))
+        self.finish(agent.name, output=row_text(output))
 
     async def on_tool_start(self, context, agent, tool) -> None:
-        self.begin(context.tool_call_id, agent.name, "tool", tool.name, shown(context.tool_arguments))
+        self.begin(context.tool_call_id, agent.name, "tool", tool.name, row_text(context.tool_arguments))
 
     async def on_tool_end(self, context, agent, tool, result) -> None:
         try:
@@ -220,4 +220,4 @@ class TraceHooks(RunHooks):
         error = ""
         if isinstance(answer, dict):   # search tools answer with a list
             error = answer.get("error") or "; ".join(answer.get("problems", []))
-        self.finish(context.tool_call_id, output=shown(result), error=error)
+        self.finish(context.tool_call_id, output=row_text(result), error=error)

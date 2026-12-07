@@ -22,6 +22,7 @@
 </style>
 </head>
 <body>
+<!-- index.html's markup (keep the two in step), plus the demo's strip (#wf) and notes (#notes) -->
 <svg class="sprite" aria-hidden="true">
   <symbol id="i-chev" viewBox="0 0 14 14"><path d="M5.5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-x" viewBox="0 0 14 14"><path d="M3.5 3.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-linecap="round"/></symbol>
@@ -114,13 +115,21 @@ function buildTo(now) {
   plan = structuredClone(RECORDED.plan); flagged.clear();
   plan.nodes.filter((t) => !t.known).forEach((t) => Object.assign(t, { resources: null, questions: [], best_score: null }));
   plan.sources.forEach((s) => Object.assign(s, { status: "pending", detail: "" }));   // the demo build doesn't report its searches
-  const node = (id) => plan.nodes.find((t) => t.node_id === id), researched = (id) => RECORDED.plan.nodes.find((t) => t.node_id === id);
+  const node = (id) => plan.nodes.find((t) => t.node_id === id);
+  const researched = (id) => RECORDED.plan.nodes.find((t) => t.node_id === id);
   for (const w of BUILD_WRITES.filter((x) => x.at <= now)) {
     if (w.flag) flagged.add(w.flag);
-    if (w.redo) { flagged.delete(w.redo); Object.assign(node(w.redo), { resources: null, questions: [] }); }
-    (w.write || []).forEach((id) => Object.assign(node(id), { resources: (structuredClone(researched(id).resources) ?? []).map((r) => ({ ...r, done: false })), questions: structuredClone(researched(id).questions) }));
+    if (w.redo) {
+      flagged.delete(w.redo);
+      Object.assign(node(w.redo), { resources: null, questions: [] });
+    }
+    for (const id of w.write || []) {
+      const resources = (structuredClone(researched(id).resources) ?? []).map((r) => ({ ...r, done: false }));
+      Object.assign(node(id), { resources, questions: structuredClone(researched(id).questions) });
+    }
   }
-  pending.clear(); plan.nodes.filter((t) => !t.known && t.resources === null).forEach((t) => pending.add(t.node_id));
+  pending.clear();
+  plan.nodes.filter((t) => !t.known && t.resources === null).forEach((t) => pending.add(t.node_id));
   runs[runs.length - 1] = buildRun(now);
 }
 // The page after the first n recorded turns, as app.js keeps it: the chat's messages, what POST /chat carries, and the cards
@@ -140,10 +149,25 @@ const RUNS = { start: () => [], build: () => [chatRun(0), chatRun(1), buildRun(B
 // Switch the demo to a state; the map is the example plan.
 function setState(s) {
   timers.forEach(clearTimeout); timers = [];
-  if (turn) { turn.source.close(); clearInterval(turn.clock); turn = null; replying = false; }   // a reply being replayed is dropped
-  if (build) { build.source.close(); clearInterval(build.clock); build = null; }                 // and a build
-  state = s; sel = null; seen.clear(); usage = RECORDED.quota; flagged.clear(); pending.clear();
-  recordedChat({ start: 0, build: 2, map: 3 }[s]); runs = RUNS[s]();
+  if (turn) {   // a reply being replayed is dropped
+    turn.source.close();
+    clearInterval(turn.clock);
+    turn = null;
+    replying = false;
+  }
+  if (build) {   // and a build
+    build.source.close();
+    clearInterval(build.clock);
+    build = null;
+  }
+  state = s;
+  sel = null;
+  seen.clear();
+  usage = RECORDED.quota;
+  flagged.clear();
+  pending.clear();
+  recordedChat({ start: 0, build: 2, map: 3 }[s]);
+  runs = RUNS[s]();
   if (s === "build") chat.push({ who: "Building", body: `<span class="cursor">Topics fill in as each researcher finishes. The chat is paused until the build is done</span>`, cls: "note" });
   if (s === "start") plan = null;
   else if (s === "build") buildTo(BUILD_NOW[0]);
@@ -154,8 +178,20 @@ function setState(s) {
   // The Building demo steps through BUILD_NOW, then becomes the finished map.
   if (s === "build") {
     // (each step checks the page is still building: New chat can leave it)
-    BUILD_NOW.slice(1).forEach((now, k) => timers.push(setTimeout(() => { if (state === "build") { buildTo(now); refresh(); renderActivity(); renderRails(); } }, (k + 1) * STEP_MS)));
-    timers.push(setTimeout(() => { if (state === "build") { setState("map"); toast(`Your ${plan.name} map is ready.`); } }, BUILD_NOW.length * STEP_MS));
+    const step = (now) => {
+      if (state !== "build") return;
+      buildTo(now);
+      refresh();
+      renderActivity();
+      renderRails();
+    };
+    const finish = () => {
+      if (state !== "build") return;
+      setState("map");
+      toast(`Your ${plan.name} map is ready.`);
+    };
+    BUILD_NOW.slice(1).forEach((now, k) => timers.push(setTimeout(() => step(now), (k + 1) * STEP_MS)));
+    timers.push(setTimeout(finish, BUILD_NOW.length * STEP_MS));
   }
 }
 const wf = $("wf");
@@ -171,9 +207,20 @@ wf.addEventListener("click", (e) => {
    ========================================================================= */
 const q = new URLSearchParams(location.search);
 localStorage.clear();   // each visit starts from the strip's state, not from what app.js saved last time
-dots.size(); buildSettings(); showExamples(); addEventListener("pagehide", leave);   // as app.js's start() does
-VAL.theme = q.get("theme") === "pearl" ? "pearl" : "onyx"; applyTheme(); if (q.has("glass")) VAL.glass = clamp("glass", q.get("glass")); applyGlass();
-state = q.get("s") || "map"; autoFit(); setState(state); drawLogo();
+// As app.js's start() does
+dots.size();
+buildSettings();
+showExamples();
+addEventListener("pagehide", leave);
+// Then the URL's options
+VAL.theme = q.get("theme") === "pearl" ? "pearl" : "onyx";
+applyTheme();
+if (q.has("glass")) VAL.glass = clamp("glass", q.get("glass"));
+applyGlass();
+state = q.get("s") || "map";
+autoFit();
+setState(state);
+drawLogo();
 if (q.get("view") === "table") document.querySelector('#seg button[data-view="table"]').click();
 if (q.get("open")) openPane(+q.get("open"));
 if (q.get("drop")) toggleDrop(q.get("drop") + "Drop");

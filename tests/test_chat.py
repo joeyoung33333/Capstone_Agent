@@ -97,7 +97,7 @@ def run_chat(monkeypatch, *answers, history=(), plan=None, settings=None, snapsh
         job = start_job(chat.run_turn, "Hydroponics for a beginner", messages(*history), parsed, settings or {})
         if stop_after is not None:
             await asyncio.sleep(stop_after)
-            job.cancel()
+            job.stop()
         return [(e.kind, e.data) async for e in job.stream()]
 
     return asyncio.run(main()), calls
@@ -287,14 +287,14 @@ def test_no_retry_once_a_card_was_made_so_it_isnt_repeated(monkeypatch):
 def test_out_of_turns_is_not_retried(monkeypatch):
     got, calls = run_chat(monkeypatch, fails(MaxTurnsExceeded("Max turns (6) exceeded")), reply())
     assert len(calls) == 1 and got[-1][1] == {"status": "failed",
-                                              "error": "RuntimeError: The mapper didn't answer: it ran out of turns"}
+                                              "error": "it ran out of turns"}
     assert [data["error"] for kind, data in got if kind == "row"][-1] == "it ran out of turns"
 
 
 def test_with_no_answer_and_no_card_the_turn_fails_with_the_reason(monkeypatch):
     got, calls = run_chat(monkeypatch, fails(RuntimeError("Vertex 503")), fails(asyncio.TimeoutError()))
     assert len(calls) == 2 and got[-1][1] == {"status": "failed",
-                                              "error": "RuntimeError: The mapper didn't answer: it took too long"}
+                                              "error": "it took too long"}
 
 
 def test_the_retries_setting_can_turn_the_retry_off(monkeypatch):
