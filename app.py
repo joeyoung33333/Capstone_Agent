@@ -11,6 +11,7 @@ from typing import Annotated
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from pydantic import StringConstraints
@@ -26,6 +27,7 @@ HERE = Path(__file__).parent
 EXAMPLES = HERE / "examples"
 
 app = FastAPI()
+app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")   # the page's shared code and styles
 google = google_requests.Request()   # fetches IAP's public keys
 
 

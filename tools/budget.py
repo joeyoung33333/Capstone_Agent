@@ -9,6 +9,7 @@ refuses searches past the plan's limit.
 import asyncio
 import functools
 import json
+import logging
 import math
 import time
 from collections import Counter
@@ -27,7 +28,8 @@ LOCAL_COUNTS = Path(__file__).parent.parent / COUNTS
 
 counts_lock = asyncio.Lock()   # one read and write of the stored counts at a time
 tavily_read_at = -math.inf     # when Tavily's /usage was last read
-tavily_used = None             # the credits it reported then (None if it couldn't say)
+tavily_used = None             # the credits it reported at the last read that worked (None before one)
+tavily_spent = 0               # the credits this copy of the app has spent that Tavily's count doesn't show yet
 
 
 class Keeper:
@@ -41,9 +43,12 @@ class Keeper:
         """Count one call (for Tavily, one credit) before it is made, against the setting that caps it, such as
         "youtube_searches": None if allowed, or the message a tool returns instead of searching.
         """
+        global tavily_spent
         if self.used[setting] >= self.settings[setting]:
             return USED_UP
         self.used[setting] += 1   # before any wait, so searches made at once can't all pass the check
+        if setting == "tavily_credits":
+            tavily_spent += 1
         if setting == "youtube_searches":
             try:
                 allowed = await take_today(self.settings["youtube_daily_stop"])
@@ -89,15 +94,24 @@ async def take_today(stop: int) -> bool:
 
 
 async def tavily_month() -> int | None:
-    """Tavily credits used this month, reread at most every few minutes; None if Tavily couldn't say."""
-    global tavily_read_at, tavily_used
-    if time.monotonic() - tavily_read_at > LIMITS["tavily_usage_cache_s"]:
+    """Tavily credits used this month: Tavily's /usage, reread every few minutes (or after a minute while this copy
+    has credits it doesn't show yet), plus those credits; None until Tavily has answered once.
+    """
+    global tavily_read_at, tavily_used, tavily_spent
+    age = time.monotonic() - tavily_read_at
+    if age > LIMITS["tavily_usage_cache_s"] or (tavily_spent and age > LIMITS["tavily_usage_reread_s"]):
         tavily_read_at = time.monotonic()   # set first, so calls made meanwhile don't ask again
         try:
-            tavily_used = await tavily_usage()
-        except Exception:   # a failed call, or a reply in a shape Tavily doesn't document
-            tavily_used = None
-    return tavily_used
+            used = await tavily_usage()
+        except Exception:   # a failed call, or a reply in a shape Tavily doesn't document: the last count stands
+            logging.warning("Tavily's usage couldn't be read")
+        else:
+            if tavily_used is not None:
+                # Its count lags minutes behind searches (12/6), so this copy's credits leave tavily_spent only as
+                # the count rises: a rise is taken as this copy's credits first
+                tavily_spent -= min(tavily_spent, max(0, used - tavily_used))
+            tavily_used = used
+    return None if tavily_used is None else tavily_used + tavily_spent
 
 
 @functools.cache

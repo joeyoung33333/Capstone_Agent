@@ -27,6 +27,7 @@ def counts_file(monkeypatch, tmp_path):
     monkeypatch.setattr(budget, "counts_lock", asyncio.Lock())
     monkeypatch.setattr(budget, "tavily_read_at", -math.inf)
     monkeypatch.setattr(budget, "tavily_used", None)
+    monkeypatch.setattr(budget, "tavily_spent", 0)
     return path
 
 
@@ -126,7 +127,8 @@ def test_snapshot_gives_the_jobs_use_and_the_days_and_months_totals(monkeypatch)
     k = keeper()
     takes(k, "tavily_credits", 2)
     takes(k, "youtube_searches", 3)
-    assert asyncio.run(k.snapshot()) == {"tavily_credits": 2, "tavily_month": 236, "youtube_searches": 3,
+    # the first read can't say whether it shows the 2 credits taken before it, so they are added (never too few)
+    assert asyncio.run(k.snapshot()) == {"tavily_credits": 2, "tavily_month": 238, "youtube_searches": 3,
                                          "youtube_today": 3}
 
 
@@ -143,7 +145,7 @@ def test_snapshot_shows_none_for_totals_it_could_not_read(monkeypatch):
     assert snapshot["tavily_month"] is None and snapshot["youtube_today"] is None
 
 
-def test_tavily_usage_is_read_at_most_every_two_minutes_and_is_none_when_it_fails(monkeypatch):
+def test_tavily_usage_is_read_at_most_every_two_minutes_and_a_failed_read_keeps_the_last_count(monkeypatch):
     clock = [5000.0]
     answers = [236, SearchError("Tavily", "timed out")]
     asked = []
@@ -161,7 +163,74 @@ def test_tavily_usage_is_read_at_most_every_two_minutes_and_is_none_when_it_fail
     clock[0] += 120
     assert asyncio.run(budget.tavily_month()) == 236 and asked == [5000.0]
     clock[0] += 1
-    assert asyncio.run(budget.tavily_month()) is None and asked == [5000.0, 5121.0]
+    assert asyncio.run(budget.tavily_month()) == 236 and asked == [5000.0, 5121.0]
+
+
+def test_credits_spent_since_the_last_read_are_added_and_reread_after_a_minute(monkeypatch, counts_file):
+    clock = [5000.0]
+    answers = [236, 239]
+    asked = []
+
+    async def usage():
+        asked.append(clock[0])
+        return answers[len(asked) - 1]
+
+    monkeypatch.setattr(budget, "tavily_usage", usage)
+    monkeypatch.setattr(budget, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    assert asyncio.run(budget.tavily_month()) == 236
+    k = Keeper(clamp({}))
+    for _ in range(3):
+        asyncio.run(k.take("tavily_credits"))
+    clock[0] += 60
+    assert asyncio.run(budget.tavily_month()) == 239 and asked == [5000.0]   # 236 read, 3 spent since
+    clock[0] += 1
+    assert asyncio.run(budget.tavily_month()) == 239 and asked == [5000.0, 5061.0] and budget.tavily_spent == 0
+
+
+def test_credits_tavily_does_not_show_yet_still_count(monkeypatch, counts_file):
+    clock = [5000.0]
+    answers = [236, 236, 238, 239]   # its count lags behind the 3 credits spent after the first read (12/6)
+
+    async def usage():
+        return answers.pop(0)
+
+    monkeypatch.setattr(budget, "tavily_usage", usage)
+    monkeypatch.setattr(budget, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    assert asyncio.run(budget.tavily_month()) == 236
+    k = Keeper(clamp({}))
+    for _ in range(3):
+        asyncio.run(k.take("tavily_credits"))
+    seen = []
+    for _ in range(3):
+        clock[0] += 61
+        seen.append((asyncio.run(budget.tavily_month()), budget.tavily_spent))
+    assert seen == [(239, 3), (239, 1), (239, 0)]
+
+
+def test_a_rise_past_this_copys_credits_or_a_new_month_leaves_none_counted_twice_or_lost(monkeypatch):
+    answers = [240, 3]   # another copy on the same key spent 3 more; then the month started again
+
+    async def usage():
+        return answers.pop(0)
+
+    monkeypatch.setattr(budget, "tavily_usage", usage)
+    budget.tavily_used = 236
+    budget.tavily_spent = 1
+    assert asyncio.run(budget.tavily_month()) == 240 and budget.tavily_spent == 0
+    budget.tavily_read_at = -math.inf
+    budget.tavily_spent = 1
+    assert asyncio.run(budget.tavily_month()) == 4 and budget.tavily_spent == 1
+
+
+def test_credits_spent_while_usage_is_read_still_count(monkeypatch, counts_file):
+    async def usage():   # a job spends a credit while Tavily answers
+        await Keeper(clamp({})).take("tavily_credits")
+        return 236
+
+    budget.tavily_used = 234   # the last read; 2 credits spent since, which this read shows
+    budget.tavily_spent = 2
+    monkeypatch.setattr(budget, "tavily_usage", usage)
+    assert asyncio.run(budget.tavily_month()) == 237 and budget.tavily_spent == 1
 
 
 def test_meters_read_at_once_ask_tavily_once(monkeypatch):

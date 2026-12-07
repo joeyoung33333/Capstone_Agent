@@ -70,6 +70,15 @@ def read(client, job_id, **headers) -> list[tuple[int, str, dict]]:
     return got
 
 
+# ---- the page
+
+def test_the_page_and_its_static_files_are_served(client):
+    page = client.get("/").text
+    assert '<script src="/static/app.js"></script>' in page and 'id="newChat"' in page
+    assert client.get("/static/mapper.js").status_code == client.get("/static/app.js").status_code == 200
+    assert client.get("/static/mapper.css").headers["content-type"].startswith("text/css")
+
+
 # ---- a chat turn and its stream
 
 def test_a_chat_turn_runs_as_a_job_whose_stream_ends_with_it(client, monkeypatch):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from plan import check_changes, parse_plan
+from plan import apply_changes, check_changes, parse_plan
 from workflow.chat import ChatMessage
 
 DOCS = Path(__file__).parent.parent / "documentation"
@@ -62,6 +62,14 @@ def test_the_chat_asks_a_question_then_proposes_a_syllabus_then_changes():
     cards = [[e["data"]["kind"] for e in turn["events"] if e["kind"] == "card"] for turn in DATA["chats"]]
     first_reply = next(e["data"] for e in DATA["chats"][0]["events"] if e["kind"] == "reply")
     assert cards == [[], ["syllabus"], ["changes"]] and first_reply["asks_question"]
+
+
+def test_the_recorded_apply_is_the_changes_card_applied_to_the_example():
+    card = next(e["data"] for e in DATA["chats"][2]["events"] if e["kind"] == "card")
+    plan, research = apply_changes(parse_plan(EXAMPLE), card["changes"])
+    recorded = parse_plan(DATA["apply"]["plan"])
+    assert DATA["apply"]["research"] == research
+    assert recorded.model_dump(exclude={"updated_at"}) == plan.model_dump(exclude={"updated_at"})
 
 
 def test_the_quota_is_what_get_quota_answers():

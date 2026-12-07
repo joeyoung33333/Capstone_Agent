@@ -1,28 +1,62 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="onyx" class="preload">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mapper</title>
-  <style>
-    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #f7f7f4; color: #222; }
-    main { max-width: 640px; margin: 15vh auto; padding: 0 20px; }
-    h1 { font-size: 28px; margin: 0 0 8px; }
-    p { color: #555; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/mapper.css">
 </head>
 <body>
-  <main>
-    <h1>Mapper</h1>
-    <p>Map a subject into topics, then get resources and quizzes for each one. Coming soon.</p>
-    <p id="status">Checking the server…</p>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 14 14"><path d="M5.5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 14 14"><path d="M3.5 3.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 14 14"><path d="M3 7.4l2.7 2.7L11 4.6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<canvas id="dots" aria-hidden="true"></canvas>
+<div class="app">
+  <header class="top"><h1 class="logo"><svg id="logoGraph" width="40" height="36" viewBox="0 0 40 36" aria-hidden="true"></svg>Mapper</h1><span class="tagline">Map any subject, then learn it one topic at a time</span></header>
+  <div class="sub" id="sub"></div>
+  <div class="toolbar">
+    <button class="btn toggle" id="filtersBtn" aria-expanded="false" aria-controls="filtersDrop">Filters <svg class="icon d" aria-hidden="true"><use href="#i-chev"/></svg><span class="pill count" id="filterCount" hidden></span></button>
+    <button class="btn toggle" id="settingsBtn" aria-expanded="false" aria-controls="settingsDrop" data-tip="Appearance, limits, sources and models">Settings <svg class="icon d" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <span class="pill in_progress" id="testBadge" hidden data-tip="4 topics, no Tavily or YouTube searches. Turn it off in Settings.">Testing mode</span>
+    <span class="files"><button class="btn toggle" id="examplesBtn" aria-expanded="false" aria-controls="examplesDrop" data-tip="Open a saved example map">Examples <svg class="icon d" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="btn" id="uploadBtn">Upload</button><button class="btn" id="downloadBtn">Download</button></span>
+    <input type="file" id="uploadInput" accept=".json,application/json" hidden>
+    <div class="drop float left" id="filtersDrop"></div>
+    <div class="drop float right" id="settingsDrop">
+      <div class="sgrid" id="settingsGrid"></div>
+      <div class="dfoot solid"><span id="settingsNote"></span><button class="btn" id="resetSettings" data-tip="Put back the default of every value you can change now">Reset to defaults</button><button class="btn primary" id="doneSettings" data-tip="Close Settings. Changes apply as you make them.">Done</button></div>
+    </div>
+    <div class="drop float menu" id="examplesDrop"></div>
+  </div>
+  <main class="cols">
+    <aside class="col glass" id="chatCol" aria-label="Chat">
+      <button class="rail" data-panel="chat" aria-label="Open chat"><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg><span class="vlabel">Chat</span><span class="dot" id="chatInd"></span></button>
+      <div class="colhead">Chat<button class="btn sm solid newchat" id="newChat" data-tip="Clear the chat and the map, and start again">New chat</button><button class="btn sq sm solid collapse" data-panel="chat" aria-label="Collapse chat" data-tip="Collapse chat"><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+      <div class="scroll" id="chat"></div>
+      <form class="composer solid" id="composerForm"><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg><input id="composer" autocomplete="off" placeholder="Ask the mapper" aria-label="Message the mapper"><button class="btn primary" id="send">Send</button></form>
+    </aside>
+    <div class="gutter" data-panel="chat" role="separator" aria-orientation="vertical" aria-label="Resize chat" tabindex="0" data-tip="Drag to resize. Double-click to reset."></div>
+    <section class="col glass" id="centerCol" aria-label="Map">
+      <div class="colhead"><span id="centerTitle">Get started</span><span class="seg" id="seg" role="group" aria-label="View"><button class="on" data-view="graph" aria-pressed="true" data-tip="Topics as a map, prerequisites above">Graph</button><button data-view="table" aria-pressed="false" data-tip="Topics as a list with their progress">Table</button></span>
+        <span class="overall" id="overall"><span class="meta" id="overallText"></span><span class="meter" id="overallMeter" role="progressbar" aria-label="Topics completed" aria-valuemin="0"><i id="overallBar"></i></span></span></div>
+      <div class="center" id="center"></div>
+    </section>
+    <div class="gutter" data-panel="act" role="separator" aria-orientation="vertical" aria-label="Resize activity" tabindex="0" data-tip="Drag to resize. Double-click to reset."></div>
+    <aside class="col glass" id="actCol" aria-label="Activity">
+      <button class="rail" data-panel="act" aria-label="Open activity" data-tip="Open activity"><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg><span class="vlabel">Activity</span><span class="dot" id="actInd"></span><span class="meter vert" id="actMeter"><i id="actBar"></i></span></button>
+      <div class="colhead">Activity <span class="meta" id="actInfo"></span><button class="btn sq sm solid collapse" data-panel="act" aria-label="Collapse activity" data-tip="Collapse activity"><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+      <div class="scroll flush" id="activity"></div>
+    </aside>
   </main>
-  <script>
-    const status = document.getElementById('status');
-    fetch('/health')
-      .then(r => r.json())
-      .then(d => { status.textContent = 'Server: ' + d.status; })
-      .catch(() => { status.textContent = 'Server: not reachable'; });
-  </script>
+</div>
+<div id="tip" class="float" role="tooltip" popover="manual"></div>
+<div id="toast" class="float toast" role="status" aria-live="polite"></div>
+<script src="/static/mapper.js"></script>
+<script src="/static/app.js"></script>
+<script>start();</script>
 </body>
 </html>

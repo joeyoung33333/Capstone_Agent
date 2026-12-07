@@ -1,9 +1,8 @@
-/* Mapper's shared page code, loaded by documentation/ui_design.html (and index.html from step 12) as a classic
-   script, before the page's own script. It draws from data in the app's own formats, which the page sets and its
-   functions read when called, never while loading: plan (a plan file, plan.py's format), runs (each chat turn's and
-   build's rows, as the server streams them), usage (GET /quota's answer), flagged (topics the judge sent back) and
-   state (start, build or map). Each page runs its own flow: the UI design's demo (states, the change card, test
-   replies, Examples, Upload and Download) lives in documentation/ui_design.html. */
+/* Mapper's shared page code: the map (graph and table), a topic's pane and quiz, Activity, the chat's messages, Settings
+   and Filters. index.html loads it, with static/app.js running the page; documentation/ui_design.html loads it too. It
+   draws from data in the app's own formats, which the page sets and its functions read when called, never while
+   loading: plan (a plan file, plan.py's format), runs (each chat turn's and build's rows, as the server streams them),
+   usage (GET /quota's answer), flagged (topics the judge sent back) and state (start, build or map). */
 
 /* =========================================================================
    Constants
@@ -86,7 +85,7 @@ let usage = null;   // GET /quota's answer, or null before it is read
 const flagged = new Set();   // topics (node ids) the judge sent back, until their redo starts
 const openState = {}, seen = new Set();   // which Activity sections, timeline groups and rows are open; which timeline rows have been shown
 const filtered = new Set();   // config.FILTERS values switched off: a status ("completed"), a resource type ("video") or a source id ("youtube.com")
-let chat = [];   // the chat's messages ({ who, body, cls, card })
+let chat = [];   // the chat's messages: { who, body, cls }, and a reply's text, cards and the message it answers
 
 /* =========================================================================
    Background dots on a canvas, so they can celebrate progress. Each level is bigger than the last:
@@ -102,8 +101,7 @@ const FX = [null,
 const FX_BOOST = 1.6;   // how quickly a dot reaches full glow inside a wave
 const dots = (() => {
   const cv = $("dots"), ctx = cv.getContext("2d");
-  let w = 0, h = 0, dpr = 1, look = null, live = [], raf = 0, frozen = null;
-  const now = () => frozen ?? performance.now();
+  let w = 0, h = 0, dpr = 1, look = null, live = [], raf = 0;
   const active = (t) => live.filter((e) => t - e.t0 < FX[e.level].life);
   const rgba = (c) => { ctx.fillStyle = "#000"; ctx.fillStyle = c; const v = ctx.fillStyle;   // let the canvas normalise any CSS color
     return v[0] === "#" ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)).concat(1) : v.match(/[\d.]+/g).map(Number).concat(1).slice(0, 4); };
@@ -134,7 +132,7 @@ const dots = (() => {
   }
   function draw() {
     if (!look || !w) return;
-    const t = now(), { gap, r, calm: c0, hot } = look, calm = new Path2D(), mix = (g) => `rgba(${c0.map((v, k) => v + (hot[k] - v) * g).join(",")})`;
+    const t = performance.now(), { gap, r, calm: c0, hot } = look, calm = new Path2D(), mix = (g) => `rgba(${c0.map((v, k) => v + (hot[k] - v) * g).join(",")})`;
     live = active(t);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     for (let y = gap / 2; y < h; y += gap) for (let x = gap / 2; x < w; x += gap) {
@@ -147,15 +145,12 @@ const dots = (() => {
   }
   function tick() { draw(); raf = live.length ? requestAnimationFrame(tick) : 0; }
   return {
-    theme, size, live: () => active(now()).map((e) => e.level),
+    theme, size,
     burst(level) {
-      if (!VAL.fx || motion.matches) return false;
-      if (frozen !== null) { frozen = null; live = []; }   // leaving a screenshot still
+      if (!VAL.fx || motion.matches) return;
       const [x, y] = middle($("centerCol"));
-      live.push({ level, x, y, t0: now() }); if (!raf) raf = requestAnimationFrame(tick); return true;
+      live.push({ level, x, y, t0: performance.now() }); if (!raf) raf = requestAnimationFrame(tick);
     },
-    // One still frame for screenshots: a level, ms after it started.
-    still(level, ms) { const [x, y] = middle($("centerCol")); frozen = 1e6; live = [{ level, x, y, t0: frozen - ms }]; draw(); },
   };
 })();
 
@@ -572,16 +567,16 @@ function agentGraph() {
   const S = agentStates(), word = { n: "not run yet", r: "running", d: "done" }, gap = css("--ring-gap");
   const box = (i) => { const a = AGENTS[i]; return { cx: a.x + a.w / 2, top: a.y, bottom: a.y + AG.box, mid: a.y + AG.box / 2, right: a.x + a.w }; };
   const marker = (st, k) => `url(#am${st === "r" ? "-" + k : ""})`;
-  const wire = (d, st, k, key, both) => `<path class="wire edge-${st}${st === "r" ? " k-" + k : ""}" data-wire="${key}" d="${d}" marker-end="${marker(st, k)}"${both ? ` marker-start="${marker(st, k)}"` : ""}/>`;
-  const link = (a, b, st, k, key, both) => { const A = box(a), B = box(b); return wire(`M${A.cx} ${A.bottom + 1} L${B.cx} ${B.top - 1}`, st, k, key, both); };
+  const wire = (d, st, k, both) => `<path class="wire edge-${st}${st === "r" ? " k-" + k : ""}" d="${d}" marker-end="${marker(st, k)}"${both ? ` marker-start="${marker(st, k)}"` : ""}/>`;
+  const link = (a, b, st, k, both) => { const A = box(a), B = box(b); return wire(`M${A.cx} ${A.bottom + 1} L${B.cx} ${B.top - 1}`, st, k, both); };
   const J = box(6), L = box(2), X = AG.w - 6;
   // You and the mapper talk both ways; the mapper starts the lead once (a redo is the judge's loop); the lead starts each researcher; each reports to the judge.
-  let g = link(0, 1, S.you === "r" || S.mapper === "r" ? "r" : S.mapper, "mapper", "you-mapper", true) + link(1, 2, latest("build") ? "d" : "n", "lead", "mapper-lead");
-  ["r1", "r2", "r3"].forEach((id, k) => (g += link(2, 3 + k, S[id], "res", "lead-" + id) + link(3 + k, 6, S.toJudge[k], "judge", id + "-judge")));
-  g += wire(`M${J.right + 1} ${J.mid} L${X} ${J.mid} L${X} ${L.mid} L${L.right + 1} ${L.mid}`, S.loop, "lead", "loop");
+  let g = link(0, 1, S.you === "r" || S.mapper === "r" ? "r" : S.mapper, "mapper", true) + link(1, 2, latest("build") ? "d" : "n", "lead");
+  ["r1", "r2", "r3"].forEach((id, k) => (g += link(2, 3 + k, S[id], "res") + link(3 + k, 6, S.toJudge[k], "judge")));
+  g += wire(`M${J.right + 1} ${J.mid} L${X} ${J.mid} L${X} ${L.mid} L${L.right + 1} ${L.mid}`, S.loop, "lead");
   AGENTS.forEach((a) => {
     const st = S[a.id], tip = `${a.tip()} Now: ${a.id === "you" && st === "r" ? "your turn" : st === "w" ? "waiting for " + S.waitsOn[a.id] : word[st]}.`;
-    g += `<g class="ag ${st}${st !== "n" ? " k-" + a.k : ""}" data-agent="${esc(a.label)}" data-tip="${esc(tip)}" tabindex="0" role="img" aria-label="${esc(tip)}"><rect class="ring" x="${a.x - gap}" y="${a.y - gap}" width="${a.w + 2 * gap}" height="${AG.box + 2 * gap}"/><rect class="box" x="${a.x}" y="${a.y}" width="${a.w}" height="${AG.box}"/><text x="${a.x + a.w / 2}" y="${a.y + 16}">${esc(a.label)}</text></g>`;
+    g += `<g class="ag ${st}${st !== "n" ? " k-" + a.k : ""}" data-tip="${esc(tip)}" tabindex="0" role="img" aria-label="${esc(tip)}"><rect class="ring" x="${a.x - gap}" y="${a.y - gap}" width="${a.w + 2 * gap}" height="${AG.box + 2 * gap}"/><rect class="box" x="${a.x}" y="${a.y}" width="${a.w}" height="${AG.box}"/><text x="${a.x + a.w / 2}" y="${a.y + 16}">${esc(a.label)}</text></g>`;
   });
   const sample = (st) => `<svg width="26" height="8" aria-hidden="true"><path class="wire edge-${st}" d="M1 4 L25 4"/></svg>`;
   return `<svg class="agraph" viewBox="0 0 ${AG.w} ${AG.h}" role="group" aria-label="Agents and what each is doing"><defs>${arrowMarker("am", 12)}${["mapper", "lead", "res", "judge"].map((k) => arrowMarker("am-" + k, 12, "k-" + k)).join("")}</defs>${g}</svg>
@@ -661,12 +656,15 @@ $("activity").addEventListener("keydown", (e) => {
 const msg = ({ who, body, cls = "" }) => `<div class="msg ${cls}"><div class="who">${who}</div><div class="body">${body}</div></div>`;
 // A card in the chat waits for you to press one of its buttons; the Chat rail shows it.
 let cardWaiting = false;
+let replying = false;   // the mapper is answering (the page sets it): the composer waits, and Send becomes Stop
 function renderChat() {
   $("chat").innerHTML = chat.map((m) => msg(m)).join("");
   $("chat").scrollTop = $("chat").scrollHeight;
-  $("composer").placeholder = state === "build" ? "Paused" : "Ask the mapper";
-  $("composer").disabled = $("send").disabled = state === "build";
-  $("send").dataset.tip = state === "build" ? "The chat is paused while the map builds" : "Send to the mapper (Enter)";
+  const paused = state === "build";
+  $("composer").placeholder = paused ? "Paused" : replying ? "The mapper is replying" : "Ask the mapper";
+  $("composer").disabled = paused || replying; $("send").disabled = paused;
+  $("send").textContent = replying ? "Stop" : "Send";
+  $("send").dataset.tip = paused ? "The chat is paused while the map builds" : replying ? "Stop the mapper" : "Send to the mapper (Enter)";
 }
 function addMsg(m) { chat.push(m); $("chat").insertAdjacentHTML("beforeend", msg(m)); $("chat").scrollTop = $("chat").scrollHeight; return chat.length - 1; }
 function setMsg(k, body) { chat[k].body = body; $("chat").children[k].querySelector(".body").innerHTML = body; }
@@ -817,7 +815,7 @@ $("resetSettings").onclick = () => {
 $("doneSettings").onclick = () => toggleDrop(null);   // changes apply as you make them
 lessGlass.addEventListener("change", syncSettings);
 // Dark (Onyx) by default; Settings > Appearance switches to Light (Pearl) and sets the glass.
-function setTheme(t) { VAL.theme = t === "pearl" ? "pearl" : "onyx"; document.documentElement.dataset.theme = VAL.theme; dots.theme(); }
+function setTheme(t) { VAL.theme = t; document.documentElement.dataset.theme = VAL.theme; dots.theme(); }
 function applyGlass() { document.documentElement.style.setProperty("--glass-user", VAL.glass / 100); }
 
 /* =========================================================================
@@ -872,7 +870,7 @@ function setPanel(k, show) { cols.classList.toggle("no-" + k, !show); renderRail
 // What a collapsed rail tells you: a pending change in the chat; a running, finished or idle build (its meter shows research progress).
 function renderRails() {
   $("chatInd").className = "dot" + (cardWaiting ? " new" : "");
-  const chatRail = $("chatCol").querySelector(".rail"); chatRail.dataset.tip = cardWaiting ? "Open chat. A change is waiting for Apply" : "Open chat"; chatRail.setAttribute("aria-label", chatRail.dataset.tip);
+  const chatRail = $("chatCol").querySelector(".rail"); chatRail.dataset.tip = cardWaiting ? "Open chat. A card is waiting for you" : "Open chat"; chatRail.setAttribute("aria-label", chatRail.dataset.tip);
   $("actInd").className = "dot" + (state === "build" ? " live" : state === "map" ? " ok" : "");
   $("actMeter").className = "meter vert" + (state === "build" ? " live" : "");
   $("actBar").style.setProperty("--p", (plan ? (readyCount() / plan.nodes.length) * 100 : 0) + "%");

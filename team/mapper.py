@@ -34,7 +34,8 @@ There is no map yet. To make one:
 - Propose with propose_syllabus. The lead, researchers and judge see only what you write there: write the learner
   field as one sentence on who the map is for (their goal and level), and give each topic a one-sentence
   description at that level and its direct prerequisites (other topics' names), in an order the learner can follow.
-  List the topics they already know as known."""
+  List the topics they already know as known. Never say a map is proposed unless you called propose_syllabus in this
+  reply: the learner sees only the card."""
 
 HAS_A_MAP = """\
 The learner has this map:
@@ -46,6 +47,13 @@ To change it:
 - Propose map changes with propose_changes, and settings or filter changes with propose_settings. Nothing changes
   until the learner clicks Apply, so say what the card will do, not that it is done.
 - Only if the learner wants a different subject, start a new map with search_syllabi and then propose_syllabus."""
+
+
+# Before a map, a reply that asks nothing should come with a card; when it doesn't, the mapper hears this and tries
+# once more
+NO_CARD = ("You made no card. If your reply proposes a map, call propose_syllabus now with it; otherwise ask the "
+           "learner one clarifying question.")
+NO_CARD_LAST = "You made no card, and no clarifying questions are left: call propose_syllabus now."
 
 
 class MapperOutput(Strict):

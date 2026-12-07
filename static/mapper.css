@@ -1,4 +1,4 @@
-/* Mapper's shared styles, loaded by documentation/ui_design.html (and index.html from step 12). */
+/* Mapper's shared styles, loaded by index.html and documentation/ui_design.html. */
 
 /* =========================================================================
    1. Scale. Every size, space, radius, layer and timing below points here.
@@ -294,6 +294,7 @@ details[open] > summary .disc, .sel .tname .disc { --rot:90deg; }
 #centerTitle { padding-left:var(--s2); }
 .colhead > .meta { flex:1; }
 .collapse { margin-left:auto; }
+.newchat { margin-left:auto; } .newchat + .collapse { margin-left:0; }   /* New chat sits at the right, beside collapse */
 .overall { margin-left:auto; min-width:0; display:flex; align-items:center; gap:var(--s2); padding-right:var(--s2); white-space:nowrap; }
 .overall .meter { width:var(--overall-w); min-width:var(--s8); }   /* the bar gives way before the count does */
 .scroll { flex:1; min-height:0; overflow:auto; padding:var(--s3) var(--s4); }
@@ -325,8 +326,6 @@ details[open] > summary .disc, .sel .tname .disc { --rot:90deg; }
 .drop.left { width:min(var(--drop-w), calc(100cqi - 2 * var(--s4))); }
 .drop.right { width:min(var(--drop-w-wide), calc(100cqi - 2 * var(--s4))); }
 .drop.menu { width:min(var(--menu-w), calc(100cqi - 2 * var(--s4))); }
-.drop h4 { margin:0 0 var(--s2); }
-.drop h4:not(:first-child) { margin-top:var(--s3); }
 .drop.right .sgrid { --sgroup-w:var(--sgroup-w-wide); }   /* Settings: three wide groups per row; Filters: narrower groups */
 .drop .btn.wide { margin-bottom:var(--s2); }
 .sgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(var(--sgroup-w), 1fr)); gap:var(--s3); }

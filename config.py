@@ -118,7 +118,7 @@ LIMITS = {
     "turns": {"mapper": 6, "lead": 1, "researcher": 6, "judge": 1},   # model calls per run; a researcher may search
                                                                    # one tool per turn (12/6), then answer
     "retries": {"mapper": 1, "lead": 1, "researcher": 0, "judge": 1},   # the retries setting can lower these
-    "outline_searches_later": 2,       # per message after the mapper's first reply
+    "outline_searches_later": 1,       # per message after the mapper's first reply (it searches while asking, 12/6)
     "tavily_credits_per_topic": 2,     # basic searches only
     "few_articles": 3,                 # go-to sites finding fewer articles than this add an open-web search
     "tavily_max_results": 20,          # per search; 20 costs the same 1 credit as 10
@@ -142,6 +142,7 @@ LIMITS = {
     "result_chars": 600,               # each result's text is trimmed to this before an agent reads it
     "quiz_options": 4,                 # choices per quiz question, one of them right
     "tavily_usage_cache_s": 120,       # Tavily's /usage allows 10 calls per 10 minutes, shared by every copy of the app
+    "tavily_usage_reread_s": 60,       # sooner once this copy has spent credits since its last read
 }
 
 TIMEOUTS = {

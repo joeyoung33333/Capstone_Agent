@@ -12,7 +12,7 @@ from agents.exceptions import MaxTurnsExceeded
 
 from config import clamp
 from plan import parse_plan
-from team.mapper import MapperOutput, mapper
+from team.mapper import NO_CARD, NO_CARD_LAST, MapperOutput, mapper
 from tools.budget import Keeper
 from tools.tools import Context
 from workflow import chat, events
@@ -44,8 +44,9 @@ def fresh_jobs(monkeypatch):
     monkeypatch.setattr(events, "JOBS", {})
 
 
-def reply(text="Here is a syllabus.", asks_question=False):
-    """A scripted answer: the mapper replies, having made no card."""
+def reply(text="Are you a beginner?", asks_question=True):
+    """A scripted answer: the mapper replies, having made no card (by default a clarifying question, which needs
+    none)."""
     async def answer(agent, items, ctx, hooks):
         return MapperOutput(reply=text, asks_question=asks_question)
     return answer
@@ -217,6 +218,50 @@ def test_near_a_limit_only_cards_that_lead_to_research_bring_the_card(monkeypatc
     assert got[-1][1] == {"status": "done"}
 
 
+def test_before_a_map_a_reply_without_a_question_or_card_gets_one_more_go(monkeypatch):
+    claims = reply("Here is your map.", asks_question=False)
+    got, calls = run_chat(monkeypatch, claims, proposes(syllabus_card("Water")))
+    assert len(calls) == 2 and calls[1]["items"][-2:] == [{"role": "assistant", "content": "Here is your map."},
+                                                          {"role": "user", "content": NO_CARD}]
+    assert kinds(got) == ["card", "reply", "end"] and got[0][1]["kind"] == "syllabus"
+
+
+@pytest.mark.parametrize("answer, plan", [
+    (reply("Are you a beginner?", asks_question=True), None),   # a question
+    (proposes(syllabus_card("Water")), None),                    # a card
+    (reply("Done.", asks_question=False), EXAMPLE),              # there is a map
+])
+def test_no_second_go_after_a_question_or_a_card_or_once_there_is_a_map(monkeypatch, answer, plan):
+    _, calls = run_chat(monkeypatch, answer, plan=plan)
+    assert len(calls) == 1
+
+
+def test_with_no_questions_left_the_second_go_only_asks_for_the_syllabus(monkeypatch):
+    claims = reply("Here is your map.", asks_question=False)
+    _, calls = run_chat(monkeypatch, claims, proposes(syllabus_card("Water")), settings={"question_rounds": 0})
+    assert calls[1]["items"][-1] == {"role": "user", "content": NO_CARD_LAST}
+
+
+def test_the_second_go_fits_in_the_total_time_and_leaves_no_row_running(monkeypatch):
+    monkeypatch.setitem(chat.TIMEOUTS, "mapper_total_s", 50)
+    clock = iter([0, 0, 30])   # the turn starts, the first go starts, the second go starts 30 s later
+
+    def monotonic():
+        return next(clock)
+
+    monkeypatch.setattr(chat, "time", SimpleNamespace(monotonic=monotonic))
+    limits = recorded_limits(monkeypatch)
+    claims = reply("Here is your map.", asks_question=False)
+    got, _ = run_chat(monkeypatch, claims, fails(asyncio.TimeoutError()))
+    rows = [data for kind, data in got if kind == "row"]
+    assert limits == [50, 20] and rows[-1]["to"] is not None and got[-1][1] == {"status": "done"}
+
+
+def test_if_the_second_go_fails_the_first_reply_stands(monkeypatch):
+    got, calls = run_chat(monkeypatch, reply("Here is your map.", asks_question=False), fails(asyncio.TimeoutError()))
+    assert len(calls) == 2 and got[-2][1]["text"] == "Here is your map." and got[-1][1] == {"status": "done"}
+
+
 def test_a_failed_reply_is_retried_once_with_another_seed_which_a_syllabus_records(monkeypatch):
     got, calls = run_chat(monkeypatch, fails(RuntimeError("Vertex 503")), proposes(syllabus_card("Water")))
     assert [c["agent"].model_settings.extra_args["seed"] for c in calls] == [7, 8]
@@ -260,7 +305,7 @@ def test_stop_ends_the_turn_and_its_running_row(monkeypatch):
     assert [r["to"] is None for r in rows] == [True, False] and got[-1][1] == {"status": "stopped"}
 
 
-@pytest.mark.parametrize("history, cap", [((), 4), ((YOU,), 4), ((ASKED,), 2)])
+@pytest.mark.parametrize("history, cap", [((), 4), ((YOU,), 4), ((ASKED,), 1)])
 def test_after_the_mappers_first_reply_a_message_gets_fewer_outline_searches(monkeypatch, history, cap):
     _, calls = run_chat(monkeypatch, reply(), history=history)
     assert calls[0]["ctx"].settings["outline_searches"] == cap

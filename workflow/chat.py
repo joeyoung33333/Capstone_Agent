@@ -9,6 +9,7 @@ the mapper's cards would start won't fit what they have left.
 
 import asyncio
 import json
+import logging
 import time
 from dataclasses import replace
 from typing import Literal
@@ -18,7 +19,7 @@ from agents.exceptions import MaxTurnsExceeded
 
 from config import LIMITS, MODEL_ARGS, TEMPERATURE, TIMEOUTS, clamp, model_for
 from plan import Plan, Strict, apply_changes
-from team.mapper import mapper
+from team.mapper import NO_CARD, NO_CARD_LAST, mapper
 from tools.budget import Keeper
 from tools.tools import Context
 from workflow.events import Job, TraceHooks
@@ -155,6 +156,20 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
             hooks.end_open_rows()   # rows a failed or stopped try left open
     if output is None and not ctx.cards:
         raise RuntimeError(f"The mapper didn't answer: {failure}")
+    if ctx.plan is None and not ctx.cards and not output.asks_question:
+        # It sometimes says a map is proposed without calling propose_syllabus (12/6): one more go, told so
+        questions_left = settings["question_rounds"] > count_question_rounds(history)
+        nudge = NO_CARD if questions_left else NO_CARD_LAST
+        nudged = items + [{"role": "assistant", "content": output.reply}, {"role": "user", "content": nudge}]
+        left = TIMEOUTS["mapper_total_s"] - (time.monotonic() - started)
+        try:
+            result = await asyncio.wait_for(Runner.run(tried, nudged, context=ctx, hooks=hooks,
+                                                       max_turns=LIMITS["turns"]["mapper"]), min(limit, left))
+            output = result.final_output
+        except Exception:   # out of time or turns: the first reply stands
+            logging.warning("job %s: the mapper's second go failed", job.id)
+        finally:
+            hooks.end_open_rows()
     for card in ctx.cards:
         job.emit("card", card)
     if snapshot["tavily_month"] is not None:   # with the credits this turn's outline searches spent

@@ -36,7 +36,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 ├── <span class="req">app.py</span>                    <span class="c">app: the routes; Cloud Run starts it</span>
 ├── plan.py                   <span class="c">the plan file's rules; used by every layer</span>
 ├── config.py                 <span class="c">every number and list; used by every layer</span>
-├── <span class="req">index.html</span>                <span class="c">the page</span>
+├── <span class="req">index.html</span>                <span class="c">the page's markup; loads static/</span>
 ├── <span class="req">README.md</span>                 <span class="c">what it is, the link, the three tasks, the concepts</span>
 ├── <span class="req">DESIGN.md</span>                 <span class="c">written by you</span>
 ├── <span class="req">submission.json</span>           <span class="c">deploy_url and authors</span>
@@ -61,6 +61,7 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
 │   ├── search.py             <span class="c">calls to the five services</span>
 │   └── budget.py             <span class="c">the budget keeper</span>
 ├── static/                   <span class="c">shared with documentation/ui_design.html</span>
+│   ├── app.js                <span class="c">the page's flow: chat turns, cards, Upload, Examples, New chat, saving</span>
 │   ├── mapper.js             <span class="c">map, table, pane, Activity, chat, settings</span>
 │   └── mapper.css            <span class="c">sizes, themes, components</span>
 ├── examples/                 <span class="c">maps for the Examples button, made in the app</span>
@@ -95,7 +96,8 @@ the README, DESIGN.md and submission.json, and Cloud Run starts <code>app.py</co
     ├── system_design.html    <span class="c">what the app reads and writes; the sequence</span>
     ├── agent_workflow.html   <span class="c">the agents and their steps</span>
     ├── ui_design.html        <span class="c">the clickable page design, on real data; uses ../static/</span>
-    ├── ui_design_data.js     <span class="c">its data: the example plan, a recorded chat, build rows</span>
+    ├── ui_design_data.js     <span class="c">its data: the example plan, a recorded chat, a /apply answer, build rows</span>
+    ├── fake_server.js        <span class="c">answers app.js there from the recorded data</span>
     └── plan_example.json     <span class="c">an example plan file</span></pre></section>
 
 <section><h1>How the files depend on each other</h1>
@@ -108,12 +110,13 @@ An arrow that stops at a folder's edge points at files inside it, named on the a
 <p>Function names are a starting point and may change while coding.</p>
 <div class="grid">
 <div class="card wide" style="--b:#2f7d3b;--t:#2f7d3b"><h2>Browser: index.html + static/</h2>
-<div class="role">Everything you see. <code>documentation/ui_design.html</code> loads the same two static files with recorded data in the app's own formats (<code>ui_design_data.js</code>) and its own demo flow.</div>
+<div class="role">Everything you see. <code>documentation/ui_design.html</code> loads the same three static files, with recorded data in the app's own formats (<code>ui_design_data.js</code>) and a fake server (<code>fake_server.js</code>) in place of the real one.</div>
 <div class="cols">
-<div><div class="grp">index.html (the app only)</div><ul>
-<li><code>sendMessage(text)</code> starts a chat turn</li><li><code>approve(card)</code>, <code>applyChange(card)</code></li>
-<li><code>startBuild(topicIds)</code></li><li><code>listen(jobId)</code> the job's EventSource, which reconnects on its own; <code>onEvent(event)</code></li><li><code>mergeContent(plan)</code> keeps your progress</li>
-<li><code>save()</code>, <code>download()</code>, <code>upload(file)</code></li></ul></div>
+<div><div class="grp">static/app.js (the page's flow; ui_design.html runs it against a fake server)</div><ul>
+<li><code>send(message)</code> POST /chat; <code>listen(job, message)</code> its EventSource, which reconnects on its own</li>
+<li><code>useCard(k)</code> Approve, Apply (POST /apply) or settings; <code>cardHtml(k)</code> a card in words</li>
+<li><code>start()</code>, <code>save()</code> local storage by graph_id; <code>opened(text)</code> through POST /check</li>
+<li><code>openMap(text)</code> Upload and Examples (GET /examples); <code>download()</code>, New chat; to come: <code>startBuild(topicIds)</code>, <code>mergeContent(plan)</code> (14)</li></ul></div>
 <div><div class="grp">static/mapper.js (shared with ui_design.html)</div><ul>
 <li><code>layout()</code>, <code>graphSvg()</code>, <code>wireGraph()</code> the map</li><li><code>tableHtml()</code> the table</li>
 <li><code>paneHtml()</code> a topic's pane, quiz</li><li><code>statusOf(i)</code> plan.py's status rule; <code>renderSub()</code> the header</li>

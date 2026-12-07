@@ -26,6 +26,13 @@ async function hover(w, el) {
     el.dispatchEvent(new w.MouseEvent("mouseover", { bubbles: true })); await wait(w.eval('ms("--tip-delay")') + 50);
   }
 }
+// The agents graph's boxes and wires, in the order mapper.js draws them (AGENTS, then each link; the legend's samples come after).
+const AGENT_ORDER = ["You", "Mapper", "Lead", "Researcher 1", "Researcher 2", "Researcher 3", "Judge"];
+const WIRE_ORDER = ["you-mapper", "mapper-lead", "lead-r1", "r1-judge", "lead-r2", "r2-judge", "lead-r3", "r3-judge", "loop"];
+const agentBox = (root, label) => root.querySelectorAll(".agraph g.ag")[AGENT_ORDER.indexOf(label)];
+const wireOf = (root, key) => root.querySelectorAll(".agraph path.wire")[WIRE_ORDER.indexOf(key)];
+// Wait until the mapper's reply (replayed by the fake server, documentation/fake_server.js) has ended.
+async function idle(w) { for (let k = 0; k < 200 && w.eval("replying"); k++) await wait(20); }
 // Take the open topic's quiz, choosing pick(k) for question k, then Finish.
 async function takeQuiz(w, pick) {
   const d = w.document; d.getElementById("quizBtn").click(); await wait(30);
@@ -107,7 +114,7 @@ function catchDownload(w) {
     { const A = d().getElementById("activity");
       log(d().querySelectorAll(".wf [data-theme]").length === 0 && d().querySelectorAll('#settingsGrid .seg button[data-k="theme"]').length === 2, theme + ": theme lives in Settings with Dark and Light only");
       log(A.querySelectorAll("g.ag[data-tip]").length === 7 && !/✓/.test(A.textContent), theme + ": 7 agent nodes with tooltips, no check marks");
-      log(A.querySelector('g.ag[data-agent="You"]').classList.contains("r"), theme + ": You shows your turn in the Map state");
+      log(agentBox(A, "You").classList.contains("r"), theme + ": You shows your turn in the Map state");
       log(/Done/.test(A.querySelector('[data-open="sec:agents"] .legend').textContent) && /Not run yet/.test(A.querySelector('[data-open="sec:agents"] .legend').textContent), theme + ": the agents legend is there");
       const groups = [...A.querySelectorAll(".tl-sec b")].map((b) => b.textContent).join();
       log(groups === "Chat,Chat,Build,Chat" && /propose_syllabus/.test(A.textContent) && /propose_changes/.test(A.textContent), theme + ": timeline has Chat, Chat, Build, Chat with the mapper's tool calls (" + groups + ")");
@@ -123,7 +130,7 @@ function catchDownload(w) {
     const w = await load("s=start"); await wait(300); const d = w.document;
     log(d.getElementById("seg").hidden, "start: Graph/Table toggle hidden before a map exists");
     d.querySelector('.wf button[data-s="build"]').click(); await wait(9000);
-    const A = () => d.getElementById("activity"), ag = (k) => letter(A().querySelector(`g.ag[data-agent="${k}"]`)), ed = (k) => [...A().querySelector(`path[data-wire="${k}"]`).classList].find((c) => c.startsWith("edge-"));
+    const A = () => d.getElementById("activity"), ag = (k) => letter(agentBox(A(), k)), ed = (k) => [...wireOf(A(), k).classList].find((c) => c.startsWith("edge-"));
     const now = () => w.eval("latest('build').now"), node4 = () => d.querySelector('.node[data-i="4"]').getAttribute("class");
     log(now() === 70 && ag("Judge") === "r" && ["Lead", "Researcher 1", "Researcher 2", "Researcher 3"].every((k) => ag(k) === "d") && ["r1", "r2", "r3"].every((id) => ed(id + "-judge") === "edge-r") && ed("loop") === "edge-n" && !d.querySelector(".node.researching, .node.flagged"),
       "70 s: the judge checks all three researchers' work; every topic is researched; no redo yet");
@@ -205,16 +212,18 @@ function catchDownload(w) {
     // Selection uses one color; the graph text cannot be selected
     log(cs(d.querySelector(".node.sel .box"), "stroke") === cs(d.documentElement, "--select").trim().replace(/^#F5F5F5$/i, "rgb(245, 245, 245)") && cs(d.getElementById("svg"), "user-select") === "none", "selected node uses the selection color; graph text is not selectable");
     // Celebrations. Topic 4 with its quiz not taken: a video starts it, the quiz finishes it.
-    const lv = () => w.eval("dots.live()");
+    // the celebrations shown since the last look (watched from outside the page's code)
+    w.eval("window.__shown = []; const burst = dots.burst; dots.burst = (level) => { if (VAL.fx && !motion.matches) __shown.push(level); burst(level); }; 1");
+    const lv = () => w.eval("__shown.splice(0)");
     w.eval("sel = null; plan.nodes[4].best_score = null"); w.openPane(4); await wait(50);
     d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
     log(lv().includes(1), "checking a video fires level 1");
     await wait(1000);
     await takeQuiz(w, () => 0);
-    log(lv().includes(3) && !lv().includes(2), "finishing the last step of a topic (its quiz) fires level 3, not 2 (" + lv() + ")");
+    let seen = lv(); log(seen.includes(3) && !seen.includes(2), "finishing the last step of a topic (its quiz) fires level 3, not 2 (" + seen + ")");
     await wait(2000); d.querySelector('#pane input[data-res="2"]').click(); await wait(20);
     await takeQuiz(w, () => 0);
-    log(lv().includes(2) && !lv().includes(3), "a quiz that does not finish its topic fires level 2 (" + lv() + ")");
+    seen = lv(); log(seen.includes(2) && !seen.includes(3), "a quiz that does not finish its topic fires level 2 (" + seen + ")");
     w.eval("plan.nodes.forEach((t, i) => { if (i !== 7) t.known = true; })"); w.openPane(7); await wait(30); d.getElementById("knownBtn").click(); await wait(20);
     log(lv().includes(4), "completing the last topic fires level 4 (whole map)");
     w.eval("VAL.fx = false"); await wait(4000); d.getElementById("knownBtn").click(); await wait(20); d.getElementById("knownBtn").click(); await wait(20);
@@ -289,7 +298,7 @@ function catchDownload(w) {
     // timeline rows stay open; tooltip on focus
     const row = d.querySelectorAll("#activity details.tl-row")[1]; row.open = true; row.dispatchEvent(new w.Event("toggle")); await wait(20); w.eval("renderActivity()");
     log(d.querySelectorAll("#activity details.tl-row")[1].open, "an opened Run timeline row stays open after an update");
-    key(w, "Tab"); d.querySelector('#activity g.ag[data-agent="Lead"]').focus(); await wait(30);
+    key(w, "Tab"); agentBox(d.getElementById("activity"), "Lead").focus(); await wait(30);
     log(d.getElementById("tip").classList.contains("show") && /Lead:/.test(d.getElementById("tip").textContent), "agent tooltips also open on keyboard focus");
     // columns re-clamp when the window shrinks
     w.eval('setColWidth("chat", 480); setColWidth("act", 520)'); await wait(30);
@@ -392,14 +401,16 @@ function catchDownload(w) {
     log(first === "Buy a pH meter before starting this one." && d.querySelector("#pane textarea").value === "Try 2 ml per litre" && w.eval("plan.nodes[4].notes") === "Try 2 ml per litre", "notes show the plan's notes, write to plan.nodes[i].notes, and survive a re-render");
     // 13) selected node uses the selection color in every state
     log(w.getComputedStyle(d.querySelector(".node.sel .box")).stroke === w.getComputedStyle(d.documentElement).getPropertyValue("--select").trim().replace(/^#F5F5F5$/i, "rgb(245, 245, 245)"), "selected node is white in Dark");
-    // 12) chat sends and replies
+    // 12) chat sends and replies: with a map, the fake server replays the recorded changes turn
+    const runsBefore = w.eval("runs.length");
     d.getElementById("composer").value = "Hello there"; d.getElementById("composerForm").requestSubmit(); await wait(20);
     const msgs1 = [...d.querySelectorAll("#chat .msg")].map((m) => m.textContent);
-    await wait(900);
-    log(msgs1.some((t) => /Hello there/.test(t)) && /Test reply: I got .Hello there./.test(d.getElementById("chat").textContent) && d.getElementById("composer").value === "", "chat sends your message and a test reply comes back");
+    await idle(w);
+    log(msgs1.some((t) => /Hello there/.test(t)) && d.getElementById("composer").value === "" && /I've marked Plant Nutrition as known/.test(d.querySelector("#chat .msg:last-child").textContent) && w.eval("runs.length") === runsBefore + 1,
+      "chat sends your message, and the reply (the recorded turn) comes back with its rows in Activity");
     // 3) examples, download and upload
     d.getElementById("examplesBtn").click(); await wait(20);
-    d.querySelector('[data-example="Hydroponics"]').click(); await wait(40);
+    d.querySelector('[data-example="hydroponics"]').click(); await wait(60);
     log(d.querySelector("#sub h2").textContent === "Hydroponics" && /Opened the Hydroponics example/.test(toastText()), "Examples opens a saved example");
     const got = catchDownload(w);
     w.eval("plan.nodes[3].known = true; refresh()"); d.getElementById("downloadBtn").click(); await wait(30);
@@ -407,9 +418,9 @@ function catchDownload(w) {
     log(got.name === "mapper-hydroponics.json" && saved.format_version === 1 && saved.nodes.length === 8 && saved.nodes[3].known === true && /Downloaded mapper-hydroponics.json/.test(toastText()), "Download saves the plan and its progress as JSON");
     w.eval("setState('map')"); await wait(30);
     await put(w, text, "mapper-hydroponics.json");
-    log(w.eval("plan.nodes[3].known") === true && d.querySelector("#sub h2").textContent === "Hydroponics" && /Uploaded mapper-hydroponics.json: 8 topics/.test(toastText()), "Upload reads a downloaded map back, progress included [" + [w.eval("plan.nodes[3].known"), d.querySelector("#sub h2").textContent, toastText()].join(" | ") + "]");
+    log(w.eval("plan.nodes[3].known") === true && d.querySelector("#sub h2").textContent === "Hydroponics" && /Opened mapper-hydroponics.json\./.test(toastText()), "Upload reads a downloaded map back, progress included [" + [w.eval("plan.nodes[3].known"), d.querySelector("#sub h2").textContent, toastText()].join(" | ") + "]");
     await put(w, "not json", "notes.txt");
-    log(/isn't a Mapper map/.test(toastText()), "Upload explains a file that isn't a map");
+    log(/can't be opened: The file isn't valid JSON\./.test(toastText()), "Upload explains a file that isn't a map, with the check's reason");
     // 10) filters work and match the Settings layout
     w.eval("setState('map')"); await wait(30);
     d.getElementById("filtersBtn").click(); await wait(20);
@@ -434,7 +445,7 @@ function catchDownload(w) {
     log(w.__errs.length === 0, "v17 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("build 2", async () => { let w = await load("s=build"); await wait(300); const d = w.document;
-    const ag = (k) => letter(d.querySelector(`#activity g.ag[data-agent="${k}"]`));
+    const ag = (k) => letter(agentBox(d.getElementById("activity"), k));
     log([ag("Lead"), ag("Researcher 1"), ag("Researcher 2"), ag("Researcher 3"), ag("Judge")].join("") === "wrrrn" && /12 s/.test(d.querySelector('[data-open="g:run2"] .tl-sec').textContent), "at 12 s: the lead waits on research_topics, the three researchers run, the judge not yet (matches the timeline)");
     d.getElementById("settingsBtn").click(); await wait(20);
     log(d.querySelector('#n-tavily_credits [data-d="1"]').disabled && !d.querySelector('#settingsGrid button[data-k="theme"]').disabled && /Locked while a map builds/.test(d.querySelector('[data-group="Sources"] p').textContent), "while building, every group but Appearance is locked");
@@ -521,7 +532,7 @@ function catchDownload(w) {
     node.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, clientX: nb.left + 20, clientY: nb.top + 20, pointerId: 7, isPrimary: true })); await wait(20);
     log(w.eval("refreshWaiting") === false && w.eval("dragging") === 0, "the waiting refresh runs when the drag ends");
     // tooltips: hidden on scroll
-    key(w, "Tab"); d.querySelector('#activity g.ag[data-agent="Judge"]').focus(); await wait(30);
+    key(w, "Tab"); agentBox(d.getElementById("activity"), "Judge").focus(); await wait(30);
     const shown = d.getElementById("tip").classList.contains("show"); d.getElementById("activity").dispatchEvent(new w.Event("scroll")); await wait(20);
     log(shown && !d.getElementById("tip").classList.contains("show"), "a tooltip hides when anything scrolls");
     // roving focus in the timeline moves the Tab stop
@@ -530,33 +541,34 @@ function catchDownload(w) {
     const sums = g.querySelectorAll(".tl-row > summary");
     log(sums[0].tabIndex === -1 && sums[1].tabIndex === 0 && g.querySelectorAll('.tl-row > summary[tabindex="0"]').length === 1, "Down moves the group's single Tab stop with it");
     log([...d.querySelectorAll("#activity .lane > i")].every((b) => b.getBoundingClientRect().width >= 2.9), "every timeline bar is at least the bar width");
-    // chat: Apply stays applied; a pending reply never lands in a new state
-    d.querySelector('#chat [data-act="applied"]').click(); await wait(20);
-    log(!d.getElementById("chatInd").classList.contains("new") && /Applied/.test(d.getElementById("chat").textContent), "Apply confirms and clears the Chat rail's dot");
-    d.getElementById("composer").value = "One more"; d.getElementById("composerForm").requestSubmit(); await wait(w.eval("REPLY_MS") + 100);
-    log(/Applied/.test(d.getElementById("chat").textContent) && !d.querySelector("#chat [data-act]") && /Test reply/.test(d.getElementById("chat").textContent), "the change card stays applied after more messages");
-    d.getElementById("composer").value = "Quick"; d.getElementById("composerForm").requestSubmit(); w.eval("setState('map')"); await wait(w.eval("REPLY_MS") + 100);
-    log(!/Thinking|Quick/.test(d.getElementById("chat").textContent), "a reply pending when the state changes is dropped");
-    log(d.querySelector('#chat [data-act="applied"]'), "a new state brings a fresh change card");
+    // chat: Apply makes the card's changes and stays applied; a reply being replayed never lands in a new state
+    d.querySelector('#chat [data-act="use"]').click(); await wait(50);
+    log(!d.getElementById("chatInd").classList.contains("new") && /Applied\. New research is needed for Pest and Disease Management\./.test(d.getElementById("chat").textContent) &&
+      w.eval("plan.nodes.length") === 9 && w.eval("plan.nodes.find((t) => t.node_id === 'n04').known") === true, "Apply makes the card's changes (the recorded POST /apply answer) and clears the Chat rail's dot");
+    d.getElementById("composer").value = "One more"; d.getElementById("composerForm").requestSubmit(); await wait(20); await idle(w);
+    log(/Applied\./.test(d.getElementById("chat").textContent) && d.querySelectorAll('#chat [data-act="use"]').length === 1 && w.eval("cards.length") === 3, "the applied card stays applied after another turn, which brings its own card");
+    d.getElementById("composer").value = "Quick"; d.getElementById("composerForm").requestSubmit(); await wait(30); w.eval("setState('map')"); await wait(800);
+    log(!/Thinking|Quick/.test(d.getElementById("chat").textContent) && !w.eval("replying"), "a reply being replayed when the state changes is dropped");
+    log(d.querySelector('#chat [data-act="use"]'), "a new state brings a fresh change card");
     // upload: a file that isn't a plan is refused and nothing changes
     const before = d.querySelector("#sub h2").textContent;
     await put(w, JSON.stringify({ app: "Mapper", version: 1, title: "Other", topics: [{ name: "Wrong" }] }), "other.json");
-    const old = /isn't a Mapper map/.test(d.getElementById("toast").textContent);
+    const old = /can't be opened: The file isn't a Mapper plan/.test(d.getElementById("toast").textContent);
     await put(w, JSON.stringify({ format_version: 1, name: "Empty", nodes: [] }), "empty.json");
-    log(old && /isn't a Mapper map/.test(d.getElementById("toast").textContent) && d.querySelector("#sub h2").textContent === before && w.eval("plan.nodes.length") === 8, "a file that isn't a plan (the old map format, or no topics) is refused and nothing changes");
+    log(old && /can't be opened/.test(d.getElementById("toast").textContent) && d.querySelector("#sub h2").textContent === before && w.eval("plan.nodes.length") === 8, "a file that isn't a plan (the old map format, or no topics) is refused and nothing changes");
     log(w.__errs.length === 0, "v18 checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   // ---- v19: moving dashes, waiting lead, timeline follows the build, table matches the graph, selection outline ----
   await part("v19", async () => {
     let w = await load("s=build"); await wait(300); let d = w.document;
-    const A = d.getElementById("activity"), agc = (k) => letter(A.querySelector(`g.ag[data-agent="${k}"]`)), ed = (k) => [...A.querySelector(`path[data-wire="${k}"]`).classList].find((c) => c.startsWith("edge-"));
+    const A = d.getElementById("activity"), agc = (k) => letter(agentBox(A, k)), ed = (k) => [...wireOf(A, k).classList].find((c) => c.startsWith("edge-"));
     // the dash keyframe moves by a length, so it interpolates (a unitless calc jumped in one step and looked still)
     const box = d.querySelector(".node.researching .box"), an = box.getAnimations()[0]; an.currentTime = 500;
     log(an.animationName === "dash" && Math.abs(parseFloat(w.getComputedStyle(box).strokeDashoffset) + 8) < 0.01, "moving dashes interpolate: halfway through a loop the offset is -8px (" + w.getComputedStyle(box).strokeDashoffset + ")");
     w.eval("syncLoops()");
     const loops = d.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity);
     log(loops.length > 5 && loops.every((a) => a.startTime === 0), `every looping animation (${loops.length}) runs on the page's clock, so a re-render never restarts it`);
-    log(agc("Lead") === "w" && /Now: waiting for research_topics\./.test(A.querySelector('g.ag[data-agent="Lead"]').dataset.tip) && w.getComputedStyle(A.querySelector('g.ag[data-agent="Lead"] .box')).strokeDasharray === "none", "while research_topics runs, the lead waits: solid outline, no moving dashes");
+    log(agc("Lead") === "w" && /Now: waiting for research_topics\./.test(agentBox(A, "Lead").dataset.tip) && w.getComputedStyle(agentBox(A, "Lead").querySelector(".box")).strokeDasharray === "none", "while research_topics runs, the lead waits: solid outline, no moving dashes");
     const open = (k) => A.querySelector(`details.tl-group[data-open="g:run${k}"]`).open;
     log(!open(0) && !open(1) && open(2), `Building: the finished chats start collapsed, the build open (chat turns ${open(0)}, ${open(1)}; build ${open(2)})`);
     const inView = () => { const bars = A.querySelectorAll("#timelineBody .lane > i.run"), r = bars[bars.length - 1].closest("details").getBoundingClientRect(), b = A.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; };
@@ -580,7 +592,7 @@ function catchDownload(w) {
     log(tb && tb.querySelector('tr[data-i="0"]') && tb.querySelector("tr.expand") && w.getComputedStyle(tb).outlineStyle === "solid" && w.getComputedStyle(tb).outlineColor === "rgb(245, 245, 245)", "Dark: the open topic, its row and its details, is outlined in white like a selected node");
     const done = [...d.querySelectorAll("tbody.st-completed:not(.sel) td")][0];
     log(done && w.getComputedStyle(done).backgroundColor !== w.getComputedStyle(d.querySelector("tbody.st-not_started td")).backgroundColor, "Table: completed rows are tinted like completed nodes");
-    const A2 = d.getElementById("activity"), you = () => letter(A2.querySelector('g.ag[data-agent="You"]')), open2 = (k) => A2.querySelector(`details.tl-group[data-open="g:run${k}"]`).open;
+    const A2 = d.getElementById("activity"), you = () => letter(agentBox(A2, "You")), open2 = (k) => A2.querySelector(`details.tl-group[data-open="g:run${k}"]`).open;
     log(you() === "r" && open2(3) && !open2(0) && !open2(1), "Map: it is your turn while nothing runs; the latest chat is open, the earlier ones collapsed");
     // the completed count always shows, even on a narrow map
     f.style.width = "400px"; await wait(200);
@@ -595,7 +607,7 @@ function catchDownload(w) {
   await part("v20", async () => {
     let w = await load("s=map&theme=pearl"); await wait(300); let d = w.document;
     const cs = (el, p) => w.getComputedStyle(el).getPropertyValue(p), insetOf = (el) => (cs(el, "box-shadow").match(/(rgba?\([^)]*\))[^,]*inset/) || [])[1];
-    log(insetOf(d.getElementById("send")) === "rgba(0, 0, 0, 0)" && insetOf(d.querySelector('#chat [data-act="applied"]')) === "rgba(0, 0, 0, 0)" && insetOf(d.getElementById("uploadBtn")) !== "rgba(0, 0, 0, 0)", "Light: Send and Apply have no white top line; everyday buttons keep their highlight");
+    log(insetOf(d.getElementById("send")) === "rgba(0, 0, 0, 0)" && insetOf(d.querySelector('#chat [data-act="use"]')) === "rgba(0, 0, 0, 0)" && insetOf(d.getElementById("uploadBtn")) !== "rgba(0, 0, 0, 0)", "Light: Send and Apply have no white top line; everyday buttons keep their highlight");
     const color = (v) => { const e = d.createElement("i"); e.style.color = `var(${v})`; d.body.append(e); const c = cs(e, "color"); e.remove(); return c; };
     const edges = [...d.querySelectorAll("path.edge")], state = (i) => w.eval(`stateClass(shownState(${i}))`);
     log(edges.every((e) => e.classList.contains(state(e.dataset.a))), "every link carries its prerequisite's progress class");
@@ -623,12 +635,12 @@ function catchDownload(w) {
     log(kids.join() === "H2,P,DIV.card,DIV.paths" && /three steps/.test(st.querySelector(":scope > .card h4").textContent), "Start: the three steps sit above the paths");
     log(["path below", "the mapper", "Examples", "Upload"].every((t) => st.querySelector("p").textContent.includes(t)), "Start: one line names every way to begin (a path, the chat, Examples, Upload)");
     const untipped = () => [...d.querySelectorAll("button, [role=button], input[type=checkbox], input[type=range], a.link")].filter((b) => !b.closest("[data-tip]") && !b.matches(".opt")).map((b) => b.id || b.className || b.tagName);
-    w.eval("renderExamples()");
+    await w.eval("showExamples()");
     log(untipped().length === 0, "Start: every control has a tooltip (" + untipped().join() + ")");
     log(d.getElementById("downloadBtn").dataset.tip === "Available once there is a map" && d.getElementById("filtersBtn").dataset.tip === "Filters work once there is a map" && /Open a map you downloaded/.test(d.getElementById("uploadBtn").dataset.tip), "a disabled toolbar button's tooltip says why it is off");
-    w = await load("s=build"); await wait(300); d = w.document; w.openPane(w.eval("plan.nodes.findIndex((_, i) => research(i) === 'researching')")); await wait(30); w.eval("renderExamples(); renderFilters()");
+    w = await load("s=build"); await wait(300); d = w.document; w.openPane(w.eval("plan.nodes.findIndex((_, i) => research(i) === 'researching')")); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
     log(untipped().length === 0 && /Available when the build finishes/.test(d.getElementById("uploadBtn").dataset.tip) && /paused/.test(d.getElementById("send").dataset.tip), "Building: every control has a tooltip; Upload and Send say why they are off");
-    w = await load("s=map"); await wait(300); d = w.document; w.openPane(4); await wait(30); w.eval("renderExamples(); renderFilters()");
+    w = await load("s=map"); await wait(300); d = w.document; w.openPane(4); await wait(30); await w.eval("showExamples()"); w.eval("renderFilters()");
     log(untipped().length === 0 && d.getElementById("downloadBtn").dataset.tip === "Save this map and your progress as a file", "Map: every control has a tooltip, with the topic pane open (" + untipped().join() + ")");
     log(/In progress\. Left: 1 video$/.test(d.querySelector('.node[data-i="4"]').dataset.tip) && d.querySelector('[data-tip="Lower by 2"][data-k="tavily_credits"]') && /12 topics, 24 Tavily credits, 12 YouTube searches/.test(d.querySelector('#settingsGrid button[data-k="scope"][data-val="12"]').dataset.tip), "tooltips carry what the label doesn't: a topic's progress, a stepper's step, what a scope sets");
     d.querySelector('[data-f="completed"]').click(); await wait(20);
@@ -745,7 +757,7 @@ function catchDownload(w) {
   });
   await part("agent states", async () => {
     let w = await load("s=map"); await wait(300); let d = w.document;
-    const ag = (k) => letter(d.querySelector(`#activity g.ag[data-agent="${k}"]`)), ed = (k) => [...d.querySelector(`#activity path[data-wire="${k}"]`).classList].find((c) => c.startsWith("edge-"));
+    const ag = (k) => letter(agentBox(d.getElementById("activity"), k)), ed = (k) => [...wireOf(d.getElementById("activity"), k).classList].find((c) => c.startsWith("edge-"));
     const row = (n, id, label, from, to) => ({ row: n, d: 0, kind: "agent", id, label, from, to, detail: "" });
     // open rows (to: null) are running, never done, and while a run is open it is not your turn
     w.eval(`runs = [{ kind: "build", now: 50, ended: false, rows: ${JSON.stringify([row(1, "lead", "Lead", 0, 20), row(2, "judge", "Judge", 30, null), row(3, "r1", "Researcher 1", 10, null), row(4, "r2", "Researcher 2", 60, null)])} }]; renderActivity()`);
@@ -809,14 +821,193 @@ function catchDownload(w) {
       "markup in a plan shows as text in the header, map, pane, quiz, filters and sources, and never runs");
     w = await load("s=map&theme=pearl&open=4"); await wait(300);
     log([...d().querySelectorAll("#pane .src .meta")].map((e) => e.textContent).includes("YouTube"), "a resource names its source from the plan (YouTube)");
-    log(d().getElementById("actInfo").textContent === "Done in 114 s" && d().querySelector('path[data-wire="mapper-lead"]').classList.contains("edge-d"),
+    log(d().getElementById("actInfo").textContent === "Done in 114 s" && wireOf(d(), "mapper-lead").classList.contains("edge-d"),
       "after a build, Activity says Done in 114 s and the mapper's line to the lead is done");
     w = await load("s=build"); await wait(200);
     log(d().getElementById("actInfo").textContent === "Building", "during a build, Activity says Building");
     w = await load("s=start"); await wait(200);
-    log(d().getElementById("actInfo").textContent === "Idle" && d().querySelector('path[data-wire="mapper-lead"]').classList.contains("edge-n"),
+    log(d().getElementById("actInfo").textContent === "Idle" && wireOf(d(), "mapper-lead").classList.contains("edge-n"),
       "before any build, Activity is Idle and the mapper's line to the lead hasn't run");
     log(w.__errs.length === 0, "escaping and Activity checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("chat loop (static/app.js against the fake server)", async () => {
+    const w = await load("s=start"); await wait(300); const d = () => w.document, say = (text) => { d().getElementById("composer").value = text; d().getElementById("composerForm").requestSubmit(); };
+    const last = () => d().querySelector("#chat .msg:last-child").textContent;
+    w.eval("window.__sent = []; const real = window.fetch; window.fetch = (url, o) => { if (url === '/chat') __sent.push(JSON.parse(o.body)); return real(url, o); }; 1");
+    say("I want to learn hydroponics"); await wait(30);
+    log(d().getElementById("send").textContent === "Stop" && d().getElementById("composer").disabled && w.eval("replying"), "while the mapper replies, the composer waits and Send becomes Stop");
+    await idle(w);
+    log(/prior experience with gardening/.test(last()) && w.eval("runs.length") === 1 && w.eval("runs[0].rows.length") === 2 && w.eval("said.length") === 2 && d().getElementById("send").textContent === "Send",
+      "a turn replays the recorded question: its reply, its 2 Activity rows (each sent twice) and the history POST /chat carries next");
+    const keys = w.eval("Object.keys(__sent[0].settings).sort().join()");
+    log(/tavily_credits/.test(keys) && /question_rounds/.test(keys) && w.eval("__sent[0].history.length") === 0 && w.eval("__sent[0].plan") === null, "POST /chat carries the menu's settings, no history and no plan at first (the server drops the browser's own)");
+    say("A beginner. Go ahead."); await wait(30); await idle(w);
+    log(d().querySelector('#chat [data-act="use"]')?.textContent === "Approve" && d().getElementById("chatInd").classList.contains("new"), "the next turn brings the syllabus card with Approve, and the Chat rail shows it waiting");
+    say("Another one, please"); await wait(30); await idle(w);
+    const approves = d().querySelectorAll('#chat [data-act="use"]'); approves[approves.length - 1].click(); await wait(50);
+    log(w.eval("state") === "map" && w.eval("plan.nodes.length") === 4 && /Approved\./.test(d().getElementById("chat").textContent) && /Not chosen\./.test(d().getElementById("chat").textContent) &&
+      w.eval("localStorage.getItem('mapper:current') === plan.graph_id"), "Approve makes a syllabus the map (an older one says Not chosen), kept in local storage by its graph_id");
+    const kept = w.eval("JSON.stringify([plan.graph_id, said.length, chat.length])");
+    w.eval("plan = null; said = []; chat = []; cards = []; start(); 1"); await wait(300);
+    log(w.eval("JSON.stringify([plan.graph_id, said.length, chat.length])") === kept && w.eval("state") === "map", "a page opening again restores the map (through POST /check), the history and the chat");
+    say("Change it"); await wait(30); d().getElementById("composerForm").requestSubmit(); await idle(w);
+    log(last().endsWith("Stopped.") && !w.eval("replying"), "Stop ends the turn, and its reply says Stopped");
+    say("Change it again"); d().getElementById("composerForm").requestSubmit(); await idle(w);
+    log(last().endsWith("Stopped."), "Stop pressed before the turn has a job still stops it");
+    const before = w.eval("said.length");
+    say("please refuse"); await wait(30); await idle(w);
+    log(/topic can't come after itself/.test(last()) && !w.eval("replying") && w.eval("said.length") === before, "a refused message shows the server's reason, and the composer works again");
+    say("offline now"); await wait(30); await idle(w);
+    log(/can't be reached/.test(last()) && !w.eval("replying") && !d().getElementById("composer").disabled, "with the server unreachable, the message says so and the composer works again");
+    say("please fail"); await wait(30); await idle(w);
+    const told = last(), you = d().querySelectorAll("#chat .msg.you").length;
+    d().querySelector("#chat [data-retry]").click(); await wait(30); await idle(w);
+    log(/couldn't answer/.test(told) && d().querySelectorAll("#chat .msg.you").length === you && w.eval("said.length") === before && d().querySelector("#chat [data-retry]"),
+      "a failed turn says why and offers Try again, which sends the message again without repeating it or adding the failed turn to the history");
+    d().getElementById("newChat").click(); await wait(30);
+    log(d().querySelector("dialog.modal #ncSave") && /clears the chat and the map/.test(d().querySelector("dialog.modal").textContent), "New chat asks first, and offers Download when there is a map");
+    d().getElementById("ncGo").click(); await wait(30);
+    log(w.eval("state") === "start" && w.eval("plan") === null && w.eval("chat.length") === 1 && w.eval("said.length") === 0 && !d().querySelector("dialog.modal") && w.eval("localStorage.getItem('mapper:current')") === "new",
+      "New chat clears the chat and the map, and the page opens to the new chat next time");
+    d().querySelector('[data-start="Astrophysics"]').click(); await wait(30);
+    log(/I want to learn Astrophysics\./.test(d().getElementById("chat").textContent) && w.eval("VAL.topics") === 18 && w.eval("__sent.at(-1).settings.topics") === 18, "a Start path asks the mapper for its subject, with its scope (18 topics)");
+    d().querySelector('[data-start="Espresso"]').click(); await wait(10);
+    log(w.eval("__sent.filter((b) => /Espresso/.test(b.message)).length") === 0, "while the mapper replies, a Start path starts no second turn");
+    await idle(w);
+    log(w.__errs.length === 0, "chat loop checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("cards in words (static/app.js)", async () => {
+    const w = await load("s=map"); await wait(300); const d = () => w.document;
+    d().querySelector('#chat [data-act="dismiss"]').click(); await wait(30);
+    log(/Dismissed\./.test(d().getElementById("chat").textContent) && !w.eval("cardWaiting") && w.eval("plan.nodes.length") === 8, "Dismiss leaves the map as it is");
+    log(w.eval("changeText({ op: 'edit_topic', node_id: 'n04', name: 'Plant Food', description: null })") === "Rename Plant Nutrition to Plant Food" &&
+      w.eval("changeText({ op: 'relink_topic', node_id: 'n05', parent_ids: [] })") === "Make Hydroponic Growing Media follow nothing" &&
+      w.eval("changeText({ op: 'hide_source', source_id: 'youtube.com', hidden: true })") === "Hide results from YouTube" && w.eval("changeText({ op: 'redo_topic', node_id: 'n06' })") === "Research Nutrient Solution Management again",
+      "changes read in words, with the plan's names");
+    // a settings card that turns Testing mode off and sets a value Testing mode had locked
+    w.eval("toggleSetting('testing'); cards.push({ kind: 'settings', settings: [{ setting: 'topics', value: 8 }, { setting: 'testing', value: false }], filters: [{ filter: 'video', shown: false }], note: '' }); addMsg({ who: 'Mapper', text: 'Here.', cards: [cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1");
+    const words = d().querySelector("#chat .msg:last-child").textContent;
+    d().querySelector('#chat .msg:last-child [data-act="use"]').click(); await wait(30);
+    log(/Topics: 8/.test(words) && /Testing mode: off/.test(words) && /Hide videos/.test(words) && w.eval("VAL.testing") === false && w.eval("VAL.topics") === 8 && w.eval("filtered.has('video')"),
+      "a settings card reads like the menu, and Apply turns Testing mode off before setting the rest");
+    // markup anywhere in a reply or card shows as text
+    w.eval("const x = '<img src=x onerror=\"window.__xss=1\">'; cards.push({ kind: 'changes', changes: [{ op: 'add_topic', name: x, description: '', parent_ids: ['n04'], child_ids: [] }], used: 'Applied. New research is needed for ' + x }, { kind: 'syllabus', plan: { ...plan, name: x, nodes: [{ ...plan.nodes[0], name: x }] } }); addMsg({ who: 'Mapper', text: x, cards: [cards.length - 2, cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1");
+    await wait(50);
+    log(w.__xss === undefined && !d().querySelector("#chat img"), "markup in a reply, a change, a used card's note or a syllabus shows as text");
+    // progress is kept when the page goes away
+    w.eval("plan.nodes[4].notes = 'Kept on leaving'; dispatchEvent(new Event('pagehide')); 1");
+    log(w.eval("JSON.parse(localStorage.getItem('mapper:' + plan.graph_id)).plan.nodes[4].notes") === "Kept on leaving", "progress (here a note) is saved when the page goes away");
+    log(w.__errs.length === 0, "cards checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("leaving, reopening, Examples and errors (static/app.js)", async () => {
+    let w = await load("s=start"); await wait(300); const d = () => w.document, say = (text) => { d().getElementById("composer").value = text; d().getElementById("composerForm").requestSubmit(); };
+    const last = () => d().querySelector("#chat .msg:last-child").textContent, toastText = () => d().getElementById("toast").textContent;
+    w.eval("window.__sent = []; const real = window.fetch; window.fetch = (url, o) => { if (url === '/chat') __sent.push(JSON.parse(o.body)); return real(url, o); }; 1");
+    // leaving during a turn keeps it as one to try again
+    say("I want to learn hydroponics"); await wait(30);
+    const running = w.eval("turn !== null");
+    w.eval("dispatchEvent(new Event('pagehide')); 1");
+    const left = w.eval("localStorage.getItem('mapper:new')"), keptMsg = JSON.parse(left).chat.at(-1);
+    log(running && /the page was closed during it/.test(keptMsg.body) && /data-retry/.test(keptMsg.body) && keptMsg.message === "I want to learn hydroponics",
+      "leaving during a turn keeps it, with its message, as one to try again");
+    await idle(w);
+    w.eval(`localStorage.setItem('mapper:new', ${JSON.stringify(left)}); localStorage.setItem('mapper:current', 'new'); said = []; chat = []; cards = []; start(); 1`); await wait(300);
+    d().querySelector("#chat [data-retry]").click(); await wait(30);
+    log(w.eval("__sent.at(-1).message") === "I want to learn hydroponics" && w.eval("__sent.length") === 2, "on the next visit, Try again sends that message");
+    await idle(w);
+    // a map opened while the mapper replies is refused
+    say("A beginner. Go ahead."); await wait(30);
+    await put(w, w.eval("JSON.stringify(RECORDED.plan)"), "hydroponics.json");
+    log(/The mapper is replying/.test(toastText()) && w.eval("plan") === null && w.eval("replying"), "a map opened while the mapper replies is refused, and the reply goes on");
+    await idle(w);
+    // an example opened again comes back with its progress and its chat, after another map opened or New chat
+    d().querySelector("#examplesDrop [data-example]").click(); await wait(100);
+    const first = w.eval("state") === "map" && w.eval("plan.graph_id") === w.eval("RECORDED.plan.graph_id") && /Opened the Hydroponics example\./.test(toastText()) && w.eval("runs.length") === 0;
+    w.eval("plan.nodes[4].notes = 'Mine'; addMsg({ who: 'You', body: 'Kept line', cls: 'you' }); 1");
+    const other = JSON.parse(w.eval("JSON.stringify(RECORDED.plan)")); Object.assign(other, { graph_id: "other-map", name: "Other" });
+    await put(w, JSON.stringify(other), "other.json");
+    const switched = w.eval("plan.name") === "Other" && w.eval("chat.length") === 1;
+    d().querySelector("#examplesDrop [data-example]").click(); await wait(100);
+    log(first && switched && w.eval("plan.nodes[4].notes") === "Mine" && /Kept line/.test(d().getElementById("chat").textContent),
+      "an example opened again, after another map, comes back with its progress and its chat (a map opens with no Activity runs)");
+    w.eval("plan.nodes[4].notes = 'Mine again'; 1");
+    d().getElementById("newChat").click(); await wait(30); d().getElementById("ncGo").click(); await wait(30);
+    d().querySelector("#examplesDrop [data-example]").click(); await wait(100);
+    log(w.eval("plan.nodes[4].notes") === "Mine again", "New chat keeps the map's progress since its last save");
+    // a saved map that can't reopen stays saved and named current, for the next visit; New chat saves again
+    const id = w.eval("plan.graph_id");
+    w.eval("save(); const working = window.fetch; window.__working = working; window.fetch = (url, o) => (url === '/check' ? Promise.reject(new TypeError('Failed to fetch')) : working(url, o)); plan = null; said = []; chat = []; cards = []; start(); 1"); await wait(300);
+    const failed = w.eval("plan") === null && w.eval("state") === "start" && /That map can't be opened: the server can't be reached/.test(toastText());
+    w.eval("dispatchEvent(new Event('pagehide')); 1");
+    log(failed && w.eval("localStorage.getItem('mapper:current')") === id && w.eval(`JSON.parse(localStorage.getItem('mapper:${id}')).plan.nodes[4].notes`) === "Mine again",
+      "a saved map that can't reopen says so, and stays saved and named current for the next visit");
+    d().getElementById("newChat").click(); await wait(30); d().getElementById("ncGo").click(); await wait(30);
+    log(w.eval("localStorage.getItem('mapper:current')") === "new" && w.eval(`localStorage.getItem('mapper:${id}')`) !== null, "New chat after it saves again; the map stays kept under its graph_id");
+    w.eval("window.fetch = __working; 1");
+    // a refusal that isn't the server's JSON (a proxy's page) shows its status
+    w.eval("const json = window.fetch; window.fetch = (url, o) => (url === '/chat' ? Promise.resolve(new Response('<html>Bad gateway</html>', { status: 502, statusText: 'Bad Gateway' })) : json(url, o)); 1");
+    say("hello"); await wait(30); await idle(w);
+    log(/502 Bad Gateway/.test(last()) && !w.eval("replying"), "a refusal that isn't JSON (a proxy's page) shows its status (" + last() + ")");
+    // GET /quota unreachable: the quotas stay Unknown
+    w.eval("const q = window.fetch; window.fetch = (url, o) => (url === '/quota' ? Promise.reject(new TypeError('Failed to fetch')) : q(url, o)); usage = null; renderActivity(); 1");
+    await w.eval("readUsage()");
+    log(d().getElementById("quotaText1").textContent === "Unknown" && d().getElementById("quotaText2").textContent === "Unknown", "with GET /quota unreachable, the quotas stay Unknown");
+    // GET /examples unreachable: the menu says there are none
+    w.eval("const ex = window.fetch; window.fetch = (url, o) => (url === '/examples' ? Promise.reject(new TypeError('Failed to fetch')) : ex(url, o)); 1");
+    await w.eval("showExamples()");
+    log(d().getElementById("examplesDrop").textContent === "No examples yet.", "with GET /examples unreachable, the Examples menu says No examples yet.");
+    log(w.__errs.length === 0, "leaving, reopening, Examples and errors checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("toasts, Approve, Send, Stop and reopening (static/app.js, second review)", async () => {
+    const w = await load("s=start"); await wait(300); const d = () => w.document, say = (text) => { d().getElementById("composer").value = text; d().getElementById("composerForm").requestSubmit(); };
+    const last = () => d().querySelector("#chat .msg:last-child").textContent, toastText = () => d().getElementById("toast").textContent;
+    // a map that opens says what opened and /check's note
+    w.eval("window.__f = window.fetch; window.fetch = (url, o) => (url === '/check' ? __f(url, o).then((r) => r.json()).then((out) => new Response(JSON.stringify({ ...out, note: 'Videos removed because YouTube no longer has them: 1.' }))) : __f(url, o)); 1");
+    d().querySelector("#examplesDrop [data-example]").click(); await wait(100);
+    log(toastText() === "Opened the Hydroponics example. Videos removed because YouTube no longer has them: 1.", "a map that opens says what opened and /check's note (" + toastText() + ")");
+    w.eval("window.fetch = __f; 1");
+    // opening the example that is open keeps its newest progress
+    w.eval("plan.nodes[4].notes = 'Newest'; 1");
+    d().querySelector("#examplesDrop [data-example]").click(); await wait(100);
+    log(w.eval("plan.nodes[4].notes") === "Newest", "opening the example that is open keeps its newest progress");
+    // Approve with a map open
+    const x = w.eval("plan.graph_id");
+    w.eval("plan.nodes[4].notes = 'Before approving'; cards.push({ kind: 'syllabus', plan: { ...structuredClone(plan), graph_id: 'y-map', name: 'Y map' } }); addMsg({ who: 'Mapper', text: 'Another.', cards: [cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1");
+    d().querySelector('#chat .msg:last-child [data-act="use"]').click(); await wait(50);
+    const keptX = JSON.parse(w.eval(`localStorage.getItem('mapper:${x}')`));
+    log(w.eval("plan.graph_id") === "y-map" && keptX.plan.nodes[4].notes === "Before approving" && /Approved\./.test(keptX.chat.at(-1).body) && !/data-act="use"/.test(keptX.chat.at(-1).body),
+      "Approve with a map open keeps that map's progress, and its kept chat shows the card used, so it can't be approved again");
+    // the second click of a double-click on Send doesn't press Stop; a single click does
+    const click = (n) => d().getElementById("send").dispatchEvent(new w.MouseEvent("click", { detail: n, bubbles: true, cancelable: true }));
+    say("Double"); await wait(5); click(2); await idle(w); const afterDouble = last();
+    say("Single"); await wait(5); click(1); await idle(w);
+    log(!/Stopped\./.test(afterDouble) && /Stopped\./.test(last()), "the second click of a double-click on Send doesn't press Stop; a single click does");
+    // Stop that can't reach the server says so, and the reply goes on
+    w.eval("window.__f = window.fetch; window.fetch = (url, o) => (url.endsWith('/stop') ? Promise.reject(new TypeError('Failed to fetch')) : __f(url, o)); 1");
+    say("Keep going"); await wait(30); d().getElementById("composerForm").requestSubmit(); await wait(10);
+    const stopToast = toastText(); await idle(w);
+    log(/Stop can't reach the server/.test(stopToast) && !/Stopped\./.test(last()), "Stop that can't reach the server says so, and the reply goes on");
+    w.eval("window.fetch = __f; 1");
+    // a map whose POST /check was pending when a turn began doesn't open under it
+    w.eval("window.__f = window.fetch; window.fetch = (url, o) => (url === '/check' ? new Promise((r) => setTimeout(r, 200)).then(() => __f(url, o)) : __f(url, o)); 1");
+    const z = JSON.parse(w.eval("JSON.stringify(RECORDED.plan)")); Object.assign(z, { graph_id: "z-map", name: "Z" });
+    const pending = put(w, JSON.stringify(z), "z.json"); await wait(20); say("While it opens"); await pending;
+    log(w.eval("plan.graph_id") === "y-map" && /The mapper is replying/.test(toastText()), "a map whose POST /check was pending when a turn began doesn't open under it");
+    await idle(w);
+    // while the saved map reopens (its /check slow) the page can't be used, and leaving then saves nothing over it
+    w.eval("removeEventListener('pagehide', leave); save(); plan = null; said = []; chat = []; cards = []; start(); 1"); await wait(50);
+    const inertWhile = d().body.inert;
+    w.eval("dispatchEvent(new Event('pagehide')); 1"); await wait(400);
+    log(inertWhile && !d().body.inert && w.eval("plan?.graph_id") === "y-map" && w.eval("localStorage.getItem('mapper:current')") === "y-map",
+      "while the saved map reopens the page can't be used, and leaving then saves nothing over it");
+    w.eval("window.fetch = __f; 1");
+    // an applied card that removed a topic still names it (the user's run, 12/6: it said "Remove n12")
+    const leaf = w.eval("plan.nodes.find((t) => !plan.nodes.some((u) => u.parent_ids.includes(t.node_id))).node_id"), leafName = w.eval(`plan.nodes.find((t) => t.node_id === '${leaf}').name`);
+    w.eval(`window.__f = window.fetch; window.fetch = (url, o) => (url === '/apply' ? Promise.resolve(new Response(JSON.stringify({ plan: { ...plan, nodes: plan.nodes.filter((t) => t.node_id !== '${leaf}') }, research: [] }))) : __f(url, o)); cards.push({ kind: 'changes', changes: [{ op: 'delete_topic', node_id: '${leaf}' }] }); addMsg({ who: 'Mapper', text: 'Removing it.', cards: [cards.length - 1] }); setMsg(chat.length - 1, replyBody(chat.at(-1))); 1`);
+    d().querySelector('#chat .msg:last-child [data-act="use"]').click(); await wait(50);
+    log(last().includes(`Remove ${leafName}`) && /Applied\./.test(last()) && w.eval(`plan.nodes.some((t) => t.node_id === '${leaf}')`) === false, `an applied card that removed a topic still names it (${last()})`);
+    w.eval("window.fetch = __f; 1");
+    log(w.__errs.length === 0, "second review checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   out.push(`DONE ${out.length} checks`);
   document.getElementById("out").textContent = out.join("\n");
