@@ -170,7 +170,9 @@ async def check(request: Request) -> dict:
 
 @app.get("/quota")
 async def quota() -> dict:
-    """The month's Tavily credits and the day's YouTube searches, for the page's start-up summary (None if unread)."""
+    """The month's Tavily credits and the day's YouTube searches, for the page's Quotas meters, which ask after each
+    job and every minute (None if unread).
+    """
     usage = await Keeper(clamp({})).snapshot()
     return {"tavily_month": usage["tavily_month"], "tavily_monthly_credits": LIMITS["tavily_monthly_credits"],
             "youtube_today": usage["youtube_today"]}

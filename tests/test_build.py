@@ -325,6 +325,7 @@ def test_a_researcher_that_fails_flags_its_topics_and_ends_only_its_own_rows_at_
     assert built(got)["message"] == ("These topics still need work: Topic 3, Topic 4 (Researcher 2 failed: "
                                      "RuntimeError: Vertex 503).")
     r2_ended = next(k for k, (kind, d) in enumerate(got) if kind == "row" and d["id"] == "r2" and d["to"] is not None)
+    assert got[r2_ended][1]["error"] == "RuntimeError: Vertex 503"   # the page shows why, in red
     assert r2_ended < next(k for k, (kind, _) in enumerate(got) if kind == "plan")   # before the others finish
     assert [t["resources"] is None for t in final_plan(got)["nodes"]] == [False, False, True, True, False, False]
 
@@ -503,6 +504,7 @@ def test_a_lead_that_fails_twice_flags_every_topic_with_why_and_leaves_no_row_ru
     team = Team(lead=fails(RuntimeError("Vertex 503")))
     got = run(monkeypatch, team)
     assert names(team) == ["Lead", "Lead"] and got[-1] == ("end", {"status": "done"}) and ended_rows(got)
+    assert [r["error"] for r in of(got, "row") if r["to"] is not None] == ["RuntimeError: Vertex 503"] * 2
     assert built(got)["flagged"] == {n: "the lead didn't start the research: RuntimeError: Vertex 503" for n in ALL}
     assert built(got)["message"] == ("These topics still need work: Topic 1, Topic 2, Topic 3, Topic 4, Topic 5, "
                                      "Topic 6 (the lead didn't start the research: RuntimeError: Vertex 503).")

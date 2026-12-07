@@ -13,7 +13,7 @@ function load(qs) { return new Promise((res) => { f.onload = () => { const w = f
 const key = (w, k) => w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true }));
 // A group of checks; an error stops only its own group, and shows as a FAIL.
 async function part(name, body) { try { await body(); } catch (e) { log(false, `${name}: stopped by ${e}`); } }
-const letter = (el) => [...el.classList].find((c) => c.length === 1);   // an agent's state: n, r, w or d
+const letter = (el) => [...el.classList].find((c) => c.length === 1);   // an agent's state: n, r, w, d or f
 const alpha = (c) => { const m = c.match(/rgba?\(([^)]+)\)/) || c.match(/color\(srgb ([^)]+)\)/); if (!m) return NaN; const p = m[1].split(/[ ,\/]+/).filter(Boolean); return p.length > 3 ? +p[3] : 1; };
 // config.FILTERS: what the Filters menu may switch off
 const FILTERS = ["not_started", "in_progress", "completed", "video", "article", "course", "paper", "ocw.mit.edu", "wikipedia.org", "khanacademy.org",
@@ -1135,6 +1135,65 @@ function catchDownload(w) {
     d().getElementById("qf").click(); await wait(30);
     log(w.eval("plan.nodes[4].best_score") === null && /got a new quiz/.test(d().getElementById("toast").textContent), "a quiz whose topic got a new quiz meanwhile isn't scored, and says so");
     log(w.__errs.length === 0, "build paths checks: no script errors (" + w.__errs.join(" | ") + ")");
+  });
+  await part("step 14b: row details, failures, sent messages, quotas", async () => {
+    let w = await load("s=map"); await wait(300); const d = () => w.document, A = () => d().getElementById("activity");
+    const rows = [
+      { row: 1, d: 0, kind: "agent", id: "lead", label: "Lead", from: 0, to: 4, detail: "Model calls: 3.9 s", input: "You are the lead.\n\n---\n\nTopics to research:", output: '{\n "researched": []\n}', error: "" },
+      { row: 2, d: 2, kind: "agent", id: "r1", label: "Researcher 1", from: 1, to: 9, detail: "", input: "Your topics: <b>n04</b>", output: "", error: "it took too long" },
+      { row: 3, d: 3, kind: "tool", id: "r1", label: "search_videos", from: 2, to: 3, detail: "", input: '{"topics": []}', output: '{"error": "budget used up"}', error: "budget used up" }];
+    w.eval(`runs.push({ kind: "build", ended: true, now: 10, rows: ${JSON.stringify(rows)} }); renderActivity(); 1`);
+    const bars = [...A().querySelectorAll('[data-open^="g:run"]:last-of-type .tl-row .lane > i')];
+    log(bars.length === 3 && !bars[0].classList.contains("fail") && bars[1].classList.contains("fail") && bars[2].classList.contains("fail"), "a failed agent's or tool call's bar is in the failure color");
+    log(letter(agentBox(A(), "Researcher 1")) === "f" && /Now: failed: it took too long\./.test(agentBox(A(), "Researcher 1").dataset.tip) && letter(agentBox(A(), "Lead")) === "d",
+      "the Agents graph shows a failed agent, with why in its tooltip");
+    w.eval(`runs.push({ kind: "chat", ended: true, now: 5, rows: [{ row: 1, d: 0, kind: "agent", id: "mapper", label: "Mapper", from: 0, to: 5, detail: "", input: "", output: "", error: "it ran out of turns" }] }); renderActivity(); 1`);
+    log(letter(agentBox(A(), "Mapper")) === "f" && /failed: it ran out of turns/.test(agentBox(A(), "Mapper").dataset.tip), "a mapper reply that failed shows as failed too");
+    w.eval("runs.pop(); renderActivity(); 1");
+    const row = (n) => [...A().querySelectorAll(".tl-row")].at(-3 + n);
+    log(!row(0).querySelector(".io"), "a closed row doesn't draw its details");
+    row(1).open = true; await wait(30);
+    const io1 = [...row(1).querySelectorAll(".io")].map((x) => x.querySelector("b").textContent + ": " + x.querySelector("pre").textContent);
+    log(io1.join(" | ") === "Error: it took too long | Sent: Your topics: <b>n04</b>" && !row(1).querySelector(".io b + pre b"), "an opened row shows its error and what it was sent, as text (" + io1.join(" | ") + ")");
+    row(0).open = true; await wait(30); w.eval("renderActivity()");
+    log(/Model calls: 3.9 s/.test(row(0).textContent) && row(0).querySelectorAll(".io").length === 2 && /"researched"/.test(row(0).textContent), "an open row keeps its details through an update: model calls, what was sent and what came back");
+    log(w.getComputedStyle(row(1).querySelector(".lane > i")).backgroundColor === w.getComputedStyle(row(1).querySelector(".io.fail pre")).color, "a failed bar is painted in the same failure color as its error");
+    w.eval(`runs.at(-1).rows[0].input = "line\\n".repeat(200); renderActivity(); 1`);
+    row(0).querySelector(".io pre").scrollTop = 60; w.eval("renderActivity()");
+    log(row(0).querySelector(".io pre").scrollTop === 60, "an open row's text keeps where you scrolled it through an update");
+    // a row of an earlier run opens with its own details
+    w.eval(`runs.push({ kind: "chat", ended: true, now: 2, rows: [{ row: 1, d: 0, kind: "agent", id: "mapper", label: "Mapper", from: 0, to: 2, detail: "", input: "", output: "later", error: "" }] }); renderActivity(); 1`);
+    const earlier = [...A().querySelectorAll('[data-open^="g:run"]')].at(-2).querySelectorAll(".tl-row")[2];
+    earlier.open = true; await wait(30);
+    log(/Error: budget used up/.test(earlier.textContent.replace(/\s+/g, " ")) || /budget used up/.test(earlier.textContent), "a row of an earlier run opens with its own details");
+    w.eval("runs.pop(); renderActivity(); 1");
+    // only the latest try counts: a lead that failed, then worked, is done; a tooltip shows an error's first line
+    w.eval(`runs.push({ kind: "build", ended: true, now: 9, rows: [
+      { row: 1, d: 0, kind: "agent", id: "lead", label: "Lead", from: 0, to: 2, detail: "", input: "", output: "", error: "it took too long" },
+      { row: 2, d: 0, kind: "agent", id: "lead", label: "Lead", from: 2, to: 4, detail: "", input: "", output: "", error: "" },
+      { row: 3, d: 0, kind: "agent", id: "judge", label: "Judge", from: 4, to: 9, detail: "", input: "", output: "", error: "ValidationError: 1 error\\nflagged: field required" }] }); renderActivity(); 1`);
+    log(letter(agentBox(A(), "Lead")) === "d" && /Now: failed: ValidationError: 1 error\./.test(agentBox(A(), "Judge").dataset.tip) && !/field required/.test(agentBox(A(), "Judge").dataset.tip),
+      "only an agent's latest try counts, and a tooltip shows the first line of its error");
+    // Up and Down in the composer
+    w = await load("s=start"); await wait(300);
+    const say = (text) => { d().getElementById("composer").value = text; d().getElementById("composerForm").requestSubmit(); };
+    say("first message"); await idle(w); say("second message"); await idle(w);
+    const c = d().getElementById("composer"), press = (k) => c.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true }));
+    c.value = "my draft"; press("ArrowUp"); const up1 = c.value; press("ArrowUp"); const up2 = c.value; press("ArrowUp"); const up3 = c.value;
+    press("ArrowDown"); const down1 = c.value; press("ArrowDown"); const down2 = c.value; press("ArrowDown"); const down3 = c.value;
+    log([up1, up2, up3, down1, down2, down3].join(" / ") === "second message / first message / first message / second message / my draft / my draft",
+      "Up and Down go through the messages you sent, and back to your draft (" + [up1, up2, up3, down1, down2, down3].join(" / ") + ")");
+    const up = new w.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }); c.dispatchEvent(up);
+    const shifted = new w.KeyboardEvent("keydown", { key: "ArrowUp", shiftKey: true, bubbles: true, cancelable: true }); c.value = "x"; press("ArrowDown"); c.value = "typed"; c.dispatchEvent(shifted);
+    log(up.defaultPrevented && !shifted.defaultPrevented && c.value === "typed", "Up takes over the key, but Shift+Up is left to the text field");
+    w.eval("back = 3; 1"); d().getElementById("newChat").click(); await wait(30); d().getElementById("ncGo").click(); await wait(30);
+    log(w.eval("back") === 0, "New chat starts the composer's history afresh");
+    // the quotas are asked again every minute
+    w = await load("s=start"); await wait(300);
+    w.eval("window.__quota = 0; const q = window.fetch; window.fetch = (url, o) => { if (url === '/quota') __quota++; return q(url, o); }; start(); 1"); await wait(300);
+    const once = w.eval("__quota"); await wait(61000);
+    log(once === 1 && w.eval("__quota") === 2, "the page asks for the quotas again every minute while it is open");
+    log(w.__errs.length === 0, "step 14b checks: no script errors (" + w.__errs.join(" | ") + ")");
   });
   await part("mergeContent keeps your progress", async () => {
     const w = await load("s=map"); await wait(300);

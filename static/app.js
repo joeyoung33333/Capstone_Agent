@@ -15,6 +15,8 @@ let build = null;  // the build running now, once POST /build has answered: { jo
 // False after a saved map failed to reopen: it stays saved, for the next visit to try again, so nothing is saved while
 // no map is open (another map opening saves as usual) until New chat.
 let canSave = true;
+let back = 0;      // how many of your sent messages back the composer shows, by Up and Down (0: your draft)
+let draft = "";    // what you had typed before going back
 let stopAsked = false;   // Stop pressed before POST /chat or /build answered: the job stops as soon as it has started
 
 const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -64,6 +66,7 @@ async function start() {
   cardWaiting = cards.some((c) => !c.used);
   autoFit(); show(); drawLogo();
   readUsage(); showExamples();
+  setInterval(() => { if (document.visibilityState === "visible") readUsage(); }, USAGE_MS);   // Tavily's count moves late
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("preload")));
   addEventListener("pagehide", leave);   // only now: a page left while the map reopens can't save over it
 }
@@ -83,7 +86,8 @@ function leave() {
 
 /* ---- a chat turn */
 async function send(message, again = false) {
-  if (!again) addMsg({ who: "You", body: esc(message), cls: "you" });
+  if (!again) addMsg({ who: "You", body: esc(message), cls: "you", text: message });
+  back = 0;
   replying = true; stopAsked = false; renderChat();   // from the moment you send, so a second message can't start a second turn
   const res = await post("/chat", { message, history: said, plan, settings: VAL }).catch(() => null);   // the server drops the browser's own settings
   if (!res?.ok) {
@@ -134,6 +138,16 @@ $("composerForm").addEventListener("submit", (e) => {
   }
   const text = $("composer").value.trim(); if (!text) return;
   $("composer").value = ""; send(text);
+});
+// Up and Down in the composer go through the messages you sent, newest first; going past the newest brings back your draft.
+$("composer").addEventListener("keydown", (e) => {
+  const step = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  const sent = chat.filter((m) => m.cls === "you" && m.text).map((m) => m.text);
+  if (!step || e.shiftKey || e.isComposing || back + step < 0 || back + step > sent.length) return;
+  if (back === 0) draft = $("composer").value;
+  back += step;
+  $("composer").value = back ? sent[sent.length - back] : draft;
+  e.preventDefault();
 });
 $("send").addEventListener("click", (e) => { if (e.detail > 1) e.preventDefault(); });   // a double-click on Send doesn't also press Stop
 // A Start view path asks the mapper for that subject, with the path's scope.
@@ -352,6 +366,7 @@ $("newChat").onclick = () => {
     close(); save();   // the map keeps its progress under its graph_id
     canSave = true;
     plan = null; state = "start"; sel = null; said = []; cards = []; runs = []; chat = [GREETING]; cardWaiting = false;
+    back = 0;
     show(); save();
   };
 };

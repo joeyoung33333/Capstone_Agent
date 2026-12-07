@@ -14,13 +14,15 @@ DOCS = Path(__file__).parent.parent / "documentation"
 SOURCE = (DOCS / "ui_design_data.js").read_text()
 DATA = json.loads(SOURCE[SOURCE.index("const RECORDED = ") + len("const RECORDED = "):].rstrip().rstrip(";"))
 EXAMPLE = json.loads((DOCS / "plan_example.json").read_text())
-ROW_KEYS = {"row", "d", "kind", "id", "label", "from", "to", "detail"}
+ROW_KEYS = {"row", "d", "kind", "id", "label", "from", "to", "detail", "input", "output", "error"}
 # Each agent's depth, as TraceHooks gives it: researchers run inside the lead's research_topics
 DEPTH = {"mapper": 0, "lead": 0, "judge": 0, "r1": 2, "r2": 2, "r3": 2}
 
 
 def check_row(row):
-    assert set(row) == ROW_KEYS and row["kind"] in ("agent", "tool") and row["id"] in DEPTH
+    # the recorded chat turns predate the rows' input, output and error (step 14b)
+    assert ROW_KEYS - {"input", "output", "error"} <= set(row) <= ROW_KEYS and row["kind"] in ("agent", "tool")
+    assert row["id"] in DEPTH
     assert row["d"] == DEPTH[row["id"]] + (row["kind"] == "tool")   # a tool call sits one level under its agent
     assert row["to"] is None or row["to"] >= row["from"]
 

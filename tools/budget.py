@@ -2,8 +2,8 @@
 
 Per job (a chat turn or a build), each source may make as many calls as its setting allows; 0 turns it off. Per day,
 YouTube searches stop at the youtube_daily_stop setting, counted across jobs and kept in the bucket so the count
-survives restarts. Per month, Tavily's credits are read from its /usage endpoint for the Quotas meter; Tavily itself
-refuses searches past the plan's limit.
+survives restarts. Per month, Tavily's credits are read from its /usage endpoint for the Quotas meter, plus the credits
+it doesn't show yet, kept in the bucket too; Tavily itself refuses searches past the plan's limit.
 """
 
 import asyncio
@@ -27,9 +27,8 @@ USED_UP = "budget used up, finish with what you have"
 LOCAL_COUNTS = Path(__file__).parent.parent / COUNTS
 
 counts_lock = asyncio.Lock()   # one read and write of the stored counts at a time
-tavily_read_at = -math.inf     # when Tavily's /usage was last read
-tavily_used = None             # the credits it reported at the last read that worked (None before one)
-tavily_spent = 0               # the credits this copy of the app has spent that Tavily's count doesn't show yet
+tavily_read_at = -math.inf     # when this copy of the app last read Tavily's /usage
+tavily_unsaved = 0             # Tavily credits this copy has spent and not yet added to the stored counts
 
 
 class Keeper:
@@ -43,12 +42,12 @@ class Keeper:
         """Count one call (for Tavily, one credit) before it is made, against the setting that caps it, such as
         "youtube_searches": None if allowed, or the message a tool returns instead of searching.
         """
-        global tavily_spent
+        global tavily_unsaved
         if self.used[setting] >= self.settings[setting]:
             return USED_UP
         self.used[setting] += 1   # before any wait, so searches made at once can't all pass the check
         if setting == "tavily_credits":
-            tavily_spent += 1
+            tavily_unsaved += 1
         if setting == "youtube_searches":
             try:
                 allowed = await take_today(self.settings["youtube_daily_stop"])
@@ -68,7 +67,11 @@ class Keeper:
             youtube = await youtube_today()
         except Exception:   # the stored counts couldn't be read
             youtube = None
-        return {"tavily_credits": self.used["tavily_credits"], "tavily_month": await tavily_month(),
+        try:
+            tavily = await tavily_month()
+        except Exception:   # the stored counts couldn't be read or saved
+            tavily = None
+        return {"tavily_credits": self.used["tavily_credits"], "tavily_month": tavily,
                 "youtube_searches": self.used["youtube_searches"], "youtube_today": youtube}
 
 
@@ -86,32 +89,49 @@ async def youtube_today() -> int:
 async def take_today(stop: int) -> bool:
     """Add one YouTube search to today's count, unless that would pass the stop."""
     async with counts_lock:
-        used = await youtube_today()
+        counts = await asyncio.to_thread(load_counts)
+        used = counts["youtube_searches"] if counts.get("day") == today() else 0
         if used >= stop:
             return False
-        await asyncio.to_thread(save_counts, {"day": today(), "youtube_searches": used + 1})
+        await asyncio.to_thread(save_counts, {**counts, "day": today(), "youtube_searches": used + 1})
         return True
 
 
 async def tavily_month() -> int | None:
-    """Tavily credits used this month: Tavily's /usage, reread every few minutes (or after a minute while this copy
-    has credits it doesn't show yet), plus those credits; None until Tavily has answered once.
+    """Tavily credits used this month: Tavily's /usage, reread every few minutes (or after a minute while some
+    credits aren't in it yet), plus the credits it doesn't show yet. Those are kept with YouTube's count, so a restart
+    or a second copy of the app keeps them. None until Tavily has answered once.
     """
-    global tavily_read_at, tavily_used, tavily_spent
+    global tavily_read_at, tavily_unsaved
+    stored = await asyncio.to_thread(load_counts)
+    used = None
     age = time.monotonic() - tavily_read_at
-    if age > LIMITS["tavily_usage_cache_s"] or (tavily_spent and age > LIMITS["tavily_usage_reread_s"]):
+    waiting = stored.get("tavily_pending", 0) + tavily_unsaved
+    if age > LIMITS["tavily_usage_cache_s"] or (waiting and age > LIMITS["tavily_usage_reread_s"]):
         tavily_read_at = time.monotonic()   # set first, so calls made meanwhile don't ask again
         try:
             used = await tavily_usage()
         except Exception:   # a failed call, or a reply in a shape Tavily doesn't document: the last count stands
             logging.warning("Tavily's usage couldn't be read")
-        else:
-            if tavily_used is not None:
-                # Its count lags minutes behind searches (12/6), so this copy's credits leave tavily_spent only as
-                # the count rises: a rise is taken as this copy's credits first
-                tavily_spent -= min(tavily_spent, max(0, used - tavily_used))
-            tavily_used = used
-    return None if tavily_used is None else tavily_used + tavily_spent
+    async with counts_lock:
+        counts = await asyncio.to_thread(load_counts)   # again: another job may have saved meanwhile
+        adding = tavily_unsaved
+        pending = counts.get("tavily_pending", 0) + adding
+        now = datetime.now().timestamp()   # the wall clock: copies of the app compare it
+        pending_at = now if adding else counts.get("tavily_pending_at", now)   # when the latest one was spent
+        if now - pending_at > LIMITS["tavily_lag_s"]:
+            pending = 0   # still not in Tavily's count: their searches failed, so they were never charged
+        last_read = counts.get("tavily_read")
+        if used is not None:
+            if last_read is not None:
+                # Its count lags minutes behind searches (12/6), so credits leave pending only as the count rises
+                pending -= min(pending, max(0, used - last_read))
+            last_read = used
+        updated = {**counts, "tavily_pending": pending, "tavily_pending_at": pending_at, "tavily_read": last_read}
+        if updated != counts:
+            await asyncio.to_thread(save_counts, updated)
+            tavily_unsaved -= adding   # credits spent while saving wait for the next time
+    return None if last_read is None else last_read + pending
 
 
 @functools.cache

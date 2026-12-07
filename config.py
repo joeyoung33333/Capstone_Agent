@@ -140,9 +140,12 @@ LIMITS = {
     "course_results": 5,               # MIT Learn courses to choose from per search
     "paper_results": 5,                # papers to choose from per arXiv or Hugging Face search
     "result_chars": 600,               # each result's text is trimmed to this before an agent reads it
+    "row_chars": 20000,                # an Activity row's input, output or error is cut to this for the page
     "quiz_options": 4,                 # choices per quiz question, one of them right
     "tavily_usage_cache_s": 120,       # Tavily's /usage allows 10 calls per 10 minutes, shared by every copy of the app
     "tavily_usage_reread_s": 60,       # sooner once this copy has spent credits since its last read
+    "tavily_lag_s": 1800,              # credits Tavily's count still doesn't show this long after the last one was
+                                       # spent were never charged (the search failed): they stop counting
 }
 
 TIMEOUTS = {

@@ -23,7 +23,7 @@ from team.researcher import ResearchedTopic, researcher
 from tools.budget import USED_UP, Keeper
 from tools.tools import Context, TopicBrief
 from workflow.chat import describe_cards
-from workflow.events import Job, TraceHooks
+from workflow.events import Job, TraceHooks, why
 
 # Each source the researchers search: the tool that searches it (as in Context.searched) and the setting that turns
 # it off. The open web and Hugging Face are searched only sometimes, inside another search, so that search's answer
@@ -33,11 +33,6 @@ SEARCHED_BY = {**{site: ("articles", "tavily_credits") for site in (*GO_TO_SITES
                "arxiv.org": ("papers", "arxiv_calls"), "huggingface.co": ("papers", "hugging_face_calls")}
 INSIDE_ANOTHER = {"web", "huggingface.co"}
 TIME_LIMITS = {"lead": "lead_s", "researcher": "researcher_s", "judge": "judge_s"}   # each agent's setting
-
-
-def why(e: Exception) -> str:
-    """A failed agent run in words."""
-    return "it took too long" if isinstance(e, TimeoutError) else f"{type(e).__name__}: {e}"
 
 
 def after_build(plan: Plan, settings: dict, flagged: dict[str, str], unchecked: list[str], out_of_time: set[str],
@@ -181,6 +176,7 @@ class Build:
                     await Runner.run(agent, text, context=self.ctx, hooks=self.hooks, max_turns=LIMITS["turns"]["lead"])
             except Exception as e:   # a timeout or a Vertex error
                 failure = why(e)
+                self.hooks.end_open_rows(error=failure)
                 if isinstance(e, TimeoutError):
                     self.out_of_time.add("lead")
             finally:
@@ -213,7 +209,7 @@ class Build:
                            max_turns=LIMITS["turns"]["researcher"]),
                 min(self.settings["researcher_s"], self.left()))
         except Exception as e:   # out of time or turns, a Vertex error, or an answer that doesn't fit
-            self.hooks.end_open_rows(f"r{k}")
+            self.hooks.end_open_rows(f"r{k}", why(e))
             if isinstance(e, TimeoutError):
                 self.out_of_time.add("researcher")
             self.failed.update({brief.node_id: f"Researcher {k} failed: {why(e)}" for brief in group})
@@ -254,6 +250,7 @@ class Build:
                                                 min(limit, self.left()))
                 return {f.node_id: f.note for f in result.final_output.flagged if f.node_id in node_ids}
             except Exception as e:   # a timeout, a Vertex error or an answer that doesn't fit
+                self.hooks.end_open_rows(error=why(e))
                 if isinstance(e, TimeoutError):
                     self.out_of_time.add("judge")
             finally:

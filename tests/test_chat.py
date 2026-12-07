@@ -260,6 +260,7 @@ def test_the_second_go_fits_in_the_total_time_and_leaves_no_row_running(monkeypa
 def test_if_the_second_go_fails_the_first_reply_stands(monkeypatch):
     got, calls = run_chat(monkeypatch, reply("Here is your map.", asks_question=False), fails(asyncio.TimeoutError()))
     assert len(calls) == 2 and got[-2][1]["text"] == "Here is your map." and got[-1][1] == {"status": "done"}
+    assert [data["error"] for kind, data in got if kind == "row"][-1] == "it took too long"
 
 
 def test_a_failed_reply_is_retried_once_with_another_seed_which_a_syllabus_records(monkeypatch):
@@ -274,6 +275,7 @@ def test_a_failed_try_leaves_no_activity_row_running(monkeypatch):
     got, _ = run_chat(monkeypatch, fails(RuntimeError("Vertex 503")), reply())
     rows = [data for kind, data in got if kind == "row"]
     assert [(r["row"], r["to"] is None) for r in rows] == [(1, True), (1, False)]
+    assert rows[1]["error"] == "RuntimeError: Vertex 503"
 
 
 def test_no_retry_once_a_card_was_made_so_it_isnt_repeated(monkeypatch):
@@ -286,6 +288,7 @@ def test_out_of_turns_is_not_retried(monkeypatch):
     got, calls = run_chat(monkeypatch, fails(MaxTurnsExceeded("Max turns (6) exceeded")), reply())
     assert len(calls) == 1 and got[-1][1] == {"status": "failed",
                                               "error": "RuntimeError: The mapper didn't answer: it ran out of turns"}
+    assert [data["error"] for kind, data in got if kind == "row"][-1] == "it ran out of turns"
 
 
 def test_with_no_answer_and_no_card_the_turn_fails_with_the_reason(monkeypatch):

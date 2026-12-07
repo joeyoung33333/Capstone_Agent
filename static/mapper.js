@@ -23,6 +23,7 @@ const AGENTS = [
   { id: "judge", k: "judge", label: "Judge", x: 107, y: 176, w: 70, tip: () => `Judge: reviews relevance, safety and quiz answers, and the report of Python's format check; flagged topics go back to the lead. ${VAL.judge_s} s.` }];
 const colorOf = (id) => AGENTS.find((a) => a.id === id).k;
 const TOAST_MS = 3500;
+const USAGE_MS = 60000;   // the page asks GET /quota again this often while it is in view
 const PANE_COVERS = 0.6;   // above this share of the map, the pane covers it and the view doesn't shift
 
 /* =========================================================================
@@ -87,7 +88,7 @@ const flagged = new Set();   // topics (node ids) the build is redoing, until th
 const pending = new Set();   // topics the running build hasn't written yet
 const openState = {}, seen = new Set();   // which Activity sections, timeline groups and rows are open; which timeline rows have been shown
 const filtered = new Set();   // config.FILTERS values switched off: a status ("completed"), a resource type ("video") or a source id ("youtube.com")
-let chat = [];   // the chat's messages: { who, body, cls }, and a reply's text, cards and the message it answers
+let chat = [];   // the chat's messages: { who, body, cls }, your messages' text, and a reply's text, cards and the message it answers
 
 /* =========================================================================
    Background dots on a canvas, so they can celebrate progress. Each level is bigger than the last:
@@ -193,19 +194,26 @@ const runEnd = (rows) => Math.max(0, ...rows.map((r) => r.to ?? r.from));
 const latest = (kind) => runs.filter((r) => r.kind === kind).at(-1);
 const runningAt = (r, t) => r.from <= t && (r.to === null || t < r.to);
 const doneBy = (r, t) => r.to !== null && r.to <= t;
-// Each agent's state, read from the rows of the latest chat turn and build (n not run yet, r running, w waiting, d done), plus the
+// Each agent's state, read from the rows of the latest chat turn and build (n not run yet, r running, w waiting, d done, f its
+// latest run failed), plus the
 // lines that depend on more than one agent. An agent waits while its tool call runs other agents: the lead, while research_topics runs.
 function agentStates() {
-  const chat = latest("chat"), build = latest("build"), S = { waitsOn: {} };
+  const chat = latest("chat"), build = latest("build"), S = { waitsOn: {}, errors: {} };
   S.you = runs.some((r) => !r.ended) ? "d" : "r";   // your turn whenever nothing is running
   const mapperRows = chat ? chat.rows.filter((r) => r.id === "mapper" && r.from <= chat.now) : [];
   S.mapper = mapperRows.some((r) => runningAt(r, chat.now)) ? "r" : mapperRows.length ? "d" : "n";
+  const failed = (id, rs) => {
+    const error = rs.filter((r) => r.kind === "agent").at(-1)?.error;
+    if (S[id] === "d" && error) { S[id] = "f"; S.errors[id] = error; }
+  };
+  failed("mapper", mapperRows);
   const rows = build ? build.rows : [], t = build ? build.now : 0;
   const own = (id) => rows.filter((r) => r.id === id && r.from <= t), turns = (id) => own(id).filter((r) => r.kind === "agent");
   for (const id of ["lead", "r1", "r2", "r3", "judge"]) {
     const call = own(id).find((r) => r.kind === "tool" && runningAt(r, t) && rows.some((x) => x.d > r.d && x.row > r.row && runningAt(x, t)));
     if (call) S.waitsOn[id] = call.label;
     S[id] = call ? "w" : turns(id).some((r) => runningAt(r, t)) ? "r" : own(id).some((r) => doneBy(r, t)) ? "d" : "n";
+    failed(id, own(id));
   }
   const judges = turns("judge"), judging = judges.some((r) => runningAt(r, t)), ended = judges.filter((r) => doneBy(r, t)).map((r) => r.to);
   const lastJudged = Math.max(-Infinity, ...ended), firstJudged = Math.min(Infinity, ...ended);
@@ -583,7 +591,7 @@ function agentGraph() {
   ["r1", "r2", "r3"].forEach((id, k) => (g += link(2, 3 + k, S[id], "res") + link(3 + k, 6, S.toJudge[k], "judge")));
   g += wire(`M${J.right + 1} ${J.mid} L${X} ${J.mid} L${X} ${L.mid} L${L.right + 1} ${L.mid}`, S.loop, "lead");
   AGENTS.forEach((a) => {
-    const st = S[a.id], tip = `${a.tip()} Now: ${a.id === "you" && st === "r" ? "your turn" : st === "w" ? "waiting for " + S.waitsOn[a.id] : word[st]}.`;
+    const st = S[a.id], tip = `${a.tip()} Now: ${a.id === "you" && st === "r" ? "your turn" : st === "w" ? "waiting for " + S.waitsOn[a.id] : st === "f" ? "failed: " + S.errors[a.id].split("\n")[0] : word[st]}.`;
     g += `<g class="ag ${st}${st !== "n" ? " k-" + a.k : ""}" data-tip="${esc(tip)}" tabindex="0" role="img" aria-label="${esc(tip)}"><rect class="ring" x="${a.x - gap}" y="${a.y - gap}" width="${a.w + 2 * gap}" height="${AG.box + 2 * gap}"/><rect class="box" x="${a.x}" y="${a.y}" width="${a.w}" height="${AG.box}"/><text x="${a.x + a.w / 2}" y="${a.y + 16}">${esc(a.label)}</text></g>`;
   });
   const sample = (st) => `<svg width="26" height="8" aria-hidden="true"><path class="wire edge-${st}" d="M1 4 L25 4"/></svg>`;
@@ -593,6 +601,9 @@ function agentGraph() {
 // <details> that remember being opened or closed across re-renders (one delegated listener keeps openState current)
 const remembered = (key, byDefault) => `data-open="${key}"${openState[key] ?? byDefault ? " open" : ""}`;
 const secs = (s) => `${s.toFixed(1)} s`;
+// A row's details once it is open (long, so not drawn for closed rows): any error, what it was sent and what it gave back.
+const io = (title, text, cls = "") => text ? `<div class="io ${cls}"><b>${title}</b><pre>${esc(text)}</pre></div>` : "";
+const rowIo = (r) => io("Error", r.error, "fail") + io("Sent", r.input) + io("Gave back", r.output);
 // One timeline group (a chat turn or a build): a header with its time so far, an axis, and one row per agent run or tool call.
 // Every lane runs to the panel's edge; the row's tooltip and details give the exact times.
 function section(key, title, rows, { now = runEnd(rows), open = true } = {}) {
@@ -603,8 +614,8 @@ function section(key, title, rows, { now = runEnd(rows), open = true } = {}) {
     const at = `left:${(r.from / span) * 100}%;width:${(((to ?? now) - r.from) / span) * 100}%`;
     const time = to === null ? `Running for ${secs(now - r.from)}, since ${secs(r.from)}` : `${secs(to - r.from)}, from ${secs(r.from)} to ${secs(to)}`;
     return `<details class="tl-row${fresh ? " new" : ""}" ${remembered(id, false)} style="--d:${r.d}"><summary tabindex="${idx ? -1 : 0}" data-tip="${esc(r.label)}: ${time}"><span class="tl-name ${r.kind}">${icon("chev", "sm disc")}${esc(r.label)}</span>
-      <span class="meter lane"><i class="${r.kind} k-${colorOf(r.id)}${to === null ? " run" : ""}" style="${at}"></i></span></summary>
-      <div class="inset">${esc(r.detail)}<span class="meta">${time}</span></div></details>`;
+      <span class="meter lane"><i class="${r.kind} k-${colorOf(r.id)}${to === null ? " run" : ""}${r.error ? " fail" : ""}" style="${at}"></i></span></summary>
+      <div class="inset">${esc(r.detail)}<span class="meta">${time}</span>${openState[id] ? rowIo(r) : ""}</div></details>`;
   }).join("");
   return `<details class="tl-group" ${remembered("g:" + key, open)}><summary class="tl-sec">${icon("chev", "disc")}<b>${title}</b><span>${Math.round(now)} s</span></summary>${axis}${body}</details>`;
 }
@@ -628,7 +639,12 @@ function renderActivity() {
   }
   const key = focusKey(a), build = latest("build"), now = build ? build.now : 0, running = runs.find((r) => !r.ended);
   const month = usage?.tavily_month, today = usage?.youtube_today;
+  // An open row's details keep where you scrolled them to: the timeline redraws every half second while a job runs
+  const openText = () => [...a.querySelectorAll("details.tl-row[open] .io pre")];
+  const where = (pre) => pre.closest("details").dataset.open + pre.previousSibling.textContent;   // its row and title
+  const scrolled = new Map(openText().map((pre) => [where(pre), pre.scrollTop]));
   $("agentsBody").innerHTML = agentGraph(); $("timelineBody").innerHTML = timeline();
+  openText().forEach((pre) => { if (scrolled.has(where(pre))) pre.scrollTop = scrolled.get(where(pre)); });
   $("srcs").innerHTML = plan ? plan.sources.map((s) => `<li class="${SOURCE_DOT[s.status]}"><span class="dot ${SOURCE_DOT[s.status]}"></span>${esc(s.name)}<span class="meta">${esc(s.detail || SOURCE_WORD[s.status])}</span></li>`).join("")
     : `<li class="off"><span class="dot off"></span>No map yet<span class="meta">nothing searched</span></li>`;
   [[build ? `${Math.round(now)} of ${VAL.build_s} s` : "Not running", (now / VAL.build_s) * 100],
@@ -647,7 +663,14 @@ function followRun(a) {
   if (below > 0) a.scrollTop += below;
   a.dataset.followed = a.scrollTop;
 }
-$("activity").addEventListener("toggle", (e) => { const k = e.target.dataset?.open; if (k) openState[k] = e.target.open; }, true);
+$("activity").addEventListener("toggle", (e) => {
+  const k = e.target.dataset?.open; if (!k) return;
+  openState[k] = e.target.open;
+  if (e.target.open && k.startsWith("row:") && !e.target.querySelector(".io")) {   // a row's details are drawn once it opens
+    const [, run, idx] = k.split(":");
+    e.target.querySelector(".inset").insertAdjacentHTML("beforeend", rowIo(runs[+run.slice(3)].rows[+idx]));
+  }
+}, true);
 // Within a timeline group, Up and Down move between rows (each group is a single Tab stop).
 $("activity").addEventListener("keydown", (e) => {
   if (!e.target.matches(".tl-row > summary") || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;

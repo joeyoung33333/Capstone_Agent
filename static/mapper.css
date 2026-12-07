@@ -51,7 +51,7 @@
   --wire:#666666; --agent-idle:#444444; --shade:#2A2A2A;
   --ink:#F5F5F5; --muted:#B4B4B4; --faint:#858585;
   --done:#2FD36F; --on-done:#04140A; --done-bg:#0E2B19;
-  --prog:#F2BE1A; --prog-bg:#2E2508; --prog-ink:#F8D24A; --run-bg:#16163C;
+  --prog:#F2BE1A; --prog-bg:#2E2508; --prog-ink:#F8D24A; --run-bg:#16163C; --fail:#F87171;
   --accent:#F5F5F5; --on-accent:#0A0A0A; --accent-edge:#9E9E9E;
   --mapper:#38bdf8; --lead:#60a5fa; --res:#c4b5fd; --judge:#f0abfc; --you:#F5F5F5;
   --dots:rgba(255,255,255,.12); --dots-hot:rgba(255,255,255,.8); --glass-hi:rgba(255,255,255,.10);
@@ -62,7 +62,7 @@
   --wire:#8C8C8C; --agent-idle:#D4D4D4; --shade:#CFCFCF;
   --ink:#171717; --muted:#4D4D4D; --faint:#6B6B6B;
   --done:#166534; --on-done:#FFFFFF; --done-bg:#DCFCE7;
-  --prog:#B45309; --prog-bg:#FEF3C7; --prog-ink:#92400E; --run-bg:#EEF2FF;
+  --prog:#B45309; --prog-bg:#FEF3C7; --prog-ink:#92400E; --run-bg:#EEF2FF; --fail:#B91C1C;
   --accent:#171717; --on-accent:#FFFFFF; --accent-edge:#000000;
   --mapper:#0369a1; --lead:#1d4ed8; --res:#6d28d9; --judge:#a21caf; --you:#171717;
   --dots:rgba(0,0,0,.10); --dots-hot:rgba(0,0,0,.35); --glass-hi:rgba(255,255,255,.7);
@@ -526,6 +526,14 @@ details.tl-row > div .meta { display:block; margin-top:var(--s1); }
 /* Lanes are meters; tool calls use a lighter fill of their agent's color, running bars are striped, your turns are a fixed block */
 .lane > i.tool { background:color-mix(in srgb, var(--k) 55%, transparent); }
 .lane > i.run { background-image:repeating-linear-gradient(-45deg, var(--stripe) 0 var(--bar), transparent var(--bar) calc(2 * var(--bar))); background-size:var(--stripe-size) var(--stripe-size); animation:slide var(--loop-t) linear infinite; }
+/* A row's details: what it was sent, what it gave back, and any error; a failed run's bar and box are in the failure color */
+.io { margin-top:var(--s1); }
+.io b { display:block; font-size:var(--fs-micro); color:var(--muted); }
+.io pre { margin:var(--s0) 0 0; max-height:12em; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:var(--fs-micro)/1.4 var(--font); }
+.io.fail b, .io.fail pre { color:var(--fail); }
+.lane > i.fail { background:var(--fail); }
+.ag.f .box { stroke:var(--fail); stroke-width:var(--stroke-bold); }
+.ag.f text { fill:var(--fail); }
 
 /* Sources and quotas */
 .srcs { display:grid; gap:var(--s1); margin:0; padding:0; list-style:none; font-size:var(--fs-meta); }

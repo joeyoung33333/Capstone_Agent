@@ -22,7 +22,7 @@ from plan import Plan, Strict, apply_changes
 from team.mapper import NO_CARD, NO_CARD_LAST, mapper
 from tools.budget import Keeper
 from tools.tools import Context
-from workflow.events import Job, TraceHooks
+from workflow.events import Job, TraceHooks, why
 
 
 class ChatMessage(Strict):
@@ -147,13 +147,15 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
             break
         except MaxTurnsExceeded:   # out of turns: no retry
             failure = "it ran out of turns"
+            hooks.end_open_rows(error=failure)
             break
         except Exception as e:   # a timeout, a Vertex error or an answer that doesn't fit
-            failure = "it took too long" if isinstance(e, asyncio.TimeoutError) else f"{type(e).__name__}: {e}"
+            failure = why(e)
+            hooks.end_open_rows(error=failure)
             if ctx.cards:   # a retry could repeat the card
                 break
         finally:
-            hooks.end_open_rows()   # rows a failed or stopped try left open
+            hooks.end_open_rows()   # rows a stopped try left open
     if output is None and not ctx.cards:
         raise RuntimeError(f"The mapper didn't answer: {failure}")
     if ctx.plan is None and not ctx.cards and not output.asks_question:
@@ -166,8 +168,9 @@ async def run_turn(job: Job, message: str, history: list[ChatMessage], plan: Pla
             result = await asyncio.wait_for(Runner.run(tried, nudged, context=ctx, hooks=hooks,
                                                        max_turns=LIMITS["turns"]["mapper"]), min(limit, left))
             output = result.final_output
-        except Exception:   # out of time or turns: the first reply stands
+        except Exception as e:   # out of time or turns: the first reply stands
             logging.warning("job %s: the mapper's second go failed", job.id)
+            hooks.end_open_rows(error=why(e))
         finally:
             hooks.end_open_rows()
     for card in ctx.cards:
