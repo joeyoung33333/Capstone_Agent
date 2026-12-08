@@ -1,0 +1,2088 @@
+{
+  "format_version": 1,
+  "graph_id": "ebf094ba-eef1-4c7c-9154-13c5240dd9b2",
+  "name": "Astrophysics",
+  "scope": "standard",
+  "updated_at": "2026-12-08T00:05:21Z",
+  "next_number": 286,
+  "brief": {
+    "learner": "A college student with introductory physics and calculus background wanting a solid overview of astrophysics.",
+    "include": [],
+    "exclude": [],
+    "pasted_topics": []
+  },
+  "built_with": {
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 1,
+    "seed": 7
+  },
+  "sources": [
+    {
+      "source_id": "ocw.mit.edu",
+      "name": "MIT OpenCourseWare",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-08T00:05:21Z"
+    },
+    {
+      "source_id": "wikipedia.org",
+      "name": "Wikipedia",
+      "hidden": false,
+      "status": "ok",
+      "detail": "33 kept",
+      "updated_at": "2026-12-08T00:05:21Z"
+    },
+    {
+      "source_id": "khanacademy.org",
+      "name": "Khan Academy",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-08T00:03:28Z"
+    },
+    {
+      "source_id": "openstax.org",
+      "name": "OpenStax",
+      "hidden": false,
+      "status": "ok",
+      "detail": "4 kept",
+      "updated_at": "2026-12-08T00:05:21Z"
+    },
+    {
+      "source_id": "libretexts.org",
+      "name": "LibreTexts",
+      "hidden": false,
+      "status": "ok",
+      "detail": "6 kept",
+      "updated_at": "2026-12-08T00:05:21Z"
+    },
+    {
+      "source_id": "instructables.com",
+      "name": "Instructables",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-08T00:03:28Z"
+    },
+    {
+      "source_id": "youtube.com",
+      "name": "YouTube",
+      "hidden": false,
+      "status": "failed",
+      "detail": "YouTube: rate limit",
+      "updated_at": "2026-12-08T00:04:37Z"
+    },
+    {
+      "source_id": "learn.mit.edu",
+      "name": "MIT Learn",
+      "hidden": false,
+      "status": "ok",
+      "detail": "1 kept",
+      "updated_at": "2026-12-08T00:03:38Z"
+    },
+    {
+      "source_id": "arxiv.org",
+      "name": "arXiv",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-08T00:04:37Z"
+    },
+    {
+      "source_id": "huggingface.co",
+      "name": "Hugging Face Papers",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-08T00:03:45Z"
+    },
+    {
+      "source_id": "web",
+      "name": "Web search",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-08T00:03:28Z"
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "n01",
+      "name": "Introduction to Celestial Coordinate Systems and Telescopes",
+      "description": "Understand celestial coordinates, timekeeping, and the basic instruments used to observe across the electromagnetic spectrum.",
+      "parent_ids": [],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n01-r139",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Celestial Coordinates Explained",
+          "url": "https://www.youtube.com/watch?v=k5v0ruw7LUQ",
+          "description": "A comprehensive video explaining the fundamental coordinate systems used in astronomy, including horizontal, equatorial, and ecliptic coordinates.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        },
+        {
+          "resource_id": "n01-r140",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Sidereal time",
+          "url": "https://en.wikipedia.org/wiki/Sidereal_time",
+          "description": "An article detailing sidereal time as a timekeeping scale based on Earth's rotation relative to the fixed stars.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n01-q141",
+          "question": "Which coordinate system uses the observer's local horizon as its fundamental plane, with coordinates of altitude and azimuth?",
+          "options": [
+            "Equatorial coordinate system",
+            "Horizontal coordinate system",
+            "Ecliptic coordinate system",
+            "Galactic coordinate system"
+          ],
+          "answer_index": 1,
+          "explanation": "The horizontal coordinate system is anchored to a specific observer's location and horizon, using altitude and azimuth.",
+          "resource_id": "n01-r139"
+        },
+        {
+          "question_id": "n01-q142",
+          "question": "What is right ascension analogous to in terrestrial geography?",
+          "options": [
+            "Latitude",
+            "Longitude",
+            "Altitude",
+            "Prime meridian"
+          ],
+          "answer_index": 1,
+          "explanation": "Right ascension is the celestial equivalent of terrestrial longitude, measured eastward along the celestial equator.",
+          "resource_id": "n01-r140"
+        },
+        {
+          "question_id": "n01-q143",
+          "question": "Why is a sidereal day slightly shorter than a solar day?",
+          "options": [
+            "Earth speeds up its rotation during winter.",
+            "Earth moves along its orbit around the Sun, requiring extra rotation to face the Sun again.",
+            "Precession of the equinoxes shortens stellar transits.",
+            "Atmospheric refraction alters apparent transit times."
+          ],
+          "answer_index": 1,
+          "explanation": "Because Earth orbits the Sun while rotating, it must rotate slightly more than 360 degrees for the Sun to return to the meridian, making solar days longer than sidereal rotation days.",
+          "resource_id": "n01-r140"
+        },
+        {
+          "question_id": "n01-q144",
+          "question": "What does declination measure in the equatorial coordinate system?",
+          "options": [
+            "Angular distance north or south of the celestial equator",
+            "Angular distance east of the vernal equinox",
+            "Angular height above the local horizon",
+            "Distance from the center of the Milky Way"
+          ],
+          "answer_index": 0,
+          "explanation": "Declination is analogous to latitude, measuring degrees north or south of the celestial equator.",
+          "resource_id": "n01-r139"
+        },
+        {
+          "question_id": "n01-q145",
+          "question": "What is the primary purpose of defining the First Point of Aries?",
+          "options": [
+            "It marks the celestial south pole.",
+            "It serves as the zero point for measuring right ascension.",
+            "It defines the maximum limit of telescope magnification.",
+            "It measures the local altitude of Polaris."
+          ],
+          "answer_index": 1,
+          "explanation": "The First Point of Aries (the vernal equinox) is the reference point where right ascension is defined as zero hours.",
+          "resource_id": "n01-r139"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n02",
+      "name": "Radiation Mechanisms and Celestial Spectra",
+      "description": "Study thermal radiation, spectral lines, and the interaction of light with matter in space.",
+      "parent_ids": [
+        "n01"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n02-r146",
+          "type": "article",
+          "source_id": "libretexts.org",
+          "name": "1.10: Blackbody Radiation",
+          "url": "https://chem.libretexts.org/Courses/Howard_University/Howard%3A_Physical_Chemistry_Laboratory/01%3A_New_Page/1.10%3A_Blackbody_Radiation",
+          "description": "An explanation of blackbody radiation and how its thermal spectrum depends solely on temperature.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        },
+        {
+          "resource_id": "n02-r147",
+          "type": "article",
+          "source_id": "libretexts.org",
+          "name": "4.3: Spectral Lines",
+          "url": "https://phys.libretexts.org/Workbench/De_Anza_-_ASTR10/04%3A_Stellar_Spectra/4.03%3A_Spectral_Lines",
+          "description": "An overview of atomic spectral lines, continuous spectra, emission, and absorption features.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n02-q148",
+          "question": "What fundamental property determines the shape and peak wavelength of a blackbody radiation curve?",
+          "options": [
+            "Chemical composition",
+            "Total mass",
+            "Temperature",
+            "Surface gravity"
+          ],
+          "answer_index": 2,
+          "explanation": "According to Planck's law and Wien's displacement law, the spectrum of a blackbody depends exclusively on its absolute temperature.",
+          "resource_id": "n02-r146"
+        },
+        {
+          "question_id": "n02-q149",
+          "question": "What causes dark absorption lines in a stellar spectrum?",
+          "options": [
+            "Cooler gas in the stellar atmosphere absorbing specific photon frequencies",
+            "Fast rotation of the stellar core",
+            "Interstellar dust scattering blue light",
+            "Synchrotron radiation from magnetic fields"
+          ],
+          "answer_index": 0,
+          "explanation": "Photons passing outward through the cooler stellar photosphere are absorbed at characteristic frequencies corresponding to atomic transitions.",
+          "resource_id": "n02-r147"
+        },
+        {
+          "question_id": "n02-q150",
+          "question": "Which hydrogen spectral series falls primarily in the visible region of the electromagnetic spectrum?",
+          "options": [
+            "Lyman series",
+            "Balmer series",
+            "Paschen series",
+            "Pfund series"
+          ],
+          "answer_index": 1,
+          "explanation": "The Balmer series corresponds to electron transitions to or from the n = 2 energy level, mostly located in the visible light spectrum.",
+          "resource_id": "n02-r147"
+        },
+        {
+          "question_id": "n02-q151",
+          "question": "What does Wien's displacement law state about hotter blackbodies compared to cooler ones?",
+          "options": [
+            "They emit less total energy per unit area.",
+            "Their peak emission shifts to shorter (bluer) wavelengths.",
+            "They only emit discrete line spectra.",
+            "Their spectral intensity is uniform across all frequencies."
+          ],
+          "answer_index": 1,
+          "explanation": "Wien's law shows that peak wavelength is inversely proportional to temperature, so hotter objects peak at shorter wavelengths.",
+          "resource_id": "n02-r146"
+        },
+        {
+          "question_id": "n02-q152",
+          "question": "What is Kirchhoff's law regarding continuous spectra?",
+          "options": [
+            "A hot, dense gas or solid emits a continuous spectrum.",
+            "A low-density hot gas emits a continuous spectrum.",
+            "A cool gas viewed against nothing emits a continuous spectrum.",
+            "All astronomical bodies emit strictly blackbody radiation."
+          ],
+          "answer_index": 0,
+          "explanation": "Dense, opaque materials under thermal conditions produce continuous thermal radiation spectra.",
+          "resource_id": "n02-r147"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n03",
+      "name": "Stellar Properties and the Hertzsprung-Russell Diagram",
+      "description": "Explore stellar distances, luminosities, temperatures, and the Hertzsprung-Russell diagram.",
+      "parent_ids": [
+        "n02"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n03-r153",
+          "type": "article",
+          "source_id": "libretexts.org",
+          "name": "10: Nature of Stars - Physics LibreTexts",
+          "url": "https://phys.libretexts.org/Courses/Grossmont_College/ASTR_110:_Astronomy_(Fitzgerald)/10:_Nature_of_Stars",
+          "description": "An introduction to the Hertzsprung-Russell diagram and how stellar luminosity correlates with surface temperature.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        },
+        {
+          "resource_id": "n03-r154",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Stellar Parallax - IB Physics",
+          "url": "https://www.youtube.com/watch?v=21xoXdlt_n8",
+          "description": "A lecture explaining stellar parallax and how geometric distance measurements are derived using astronomical units.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n03-q155",
+          "question": "What two stellar parameters are plotted on the axes of a standard Hertzsprung-Russell diagram?",
+          "options": [
+            "Mass and Radius",
+            "Luminosity and Surface Temperature (or spectral type)",
+            "Distance and Proper Motion",
+            "Age and Metallicity"
+          ],
+          "answer_index": 1,
+          "explanation": "An H-R diagram is a scatter plot of stellar luminosity versus surface temperature.",
+          "resource_id": "n03-r153"
+        },
+        {
+          "question_id": "n03-q156",
+          "question": "How is the distance of a star in parsecs related to its annual stellar parallax angle measured in arcseconds?",
+          "options": [
+            "Distance equals the parallax angle squared.",
+            "Distance is the reciprocal of the parallax angle.",
+            "Distance equals the parallax angle multiplied by the speed of light.",
+            "Distance is independent of parallax."
+          ],
+          "answer_index": 1,
+          "explanation": "By definition, a parsec is the distance at which a star has a parallax of one arcsecond, giving the simple relation d = 1 / p.",
+          "resource_id": "n03-r154"
+        },
+        {
+          "question_id": "n03-q157",
+          "question": "Where do the majority of stars lie on the Hertzsprung-Russell diagram?",
+          "options": [
+            "White dwarf branch",
+            "Supergiant region",
+            "Main sequence",
+            "Instability strip"
+          ],
+          "answer_index": 2,
+          "explanation": "About 90% of stars occupy the diagonal band known as the main sequence, where they fuse hydrogen into helium.",
+          "resource_id": "n03-r153"
+        },
+        {
+          "question_id": "n03-q158",
+          "question": "What characterizes stars found in the upper-right region of the H-R diagram?",
+          "options": [
+            "Hot and faint",
+            "Cool and highly luminous (giants/supergiants)",
+            "Hot and dense white dwarfs",
+            "Low-mass main sequence red dwarfs"
+          ],
+          "answer_index": 1,
+          "explanation": "Giants and supergiants are cool (red) but extremely luminous due to their very large surface areas.",
+          "resource_id": "n03-r153"
+        },
+        {
+          "question_id": "n03-q159",
+          "question": "Why is stellar parallax limited to relatively nearby stars when using ground-based telescopes?",
+          "options": [
+            "Distant stars do not move.",
+            "Atmospheric seeing limits the precision of extremely small angle measurements.",
+            "Distant stars do not emit visible light.",
+            "The speed of light delays parallax shifts."
+          ],
+          "answer_index": 1,
+          "explanation": "Parallax angles for distant stars are tiny fractions of an arcsecond, falling below the angular resolution limits imposed by Earth's atmosphere.",
+          "resource_id": "n03-r154"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n04",
+      "name": "Radiative Transfer and Stellar Interiors",
+      "description": "Examine the equations of stellar structure, energy transport, and thermodynamic equilibrium.",
+      "parent_ids": [
+        "n03"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n04-r160",
+          "type": "article",
+          "source_id": "libretexts.org",
+          "name": "4.7: Equations of Stellar Structure - Physics LibreTexts",
+          "url": "https://phys.libretexts.org/Bookshelves/Astronomy__Cosmology/The_Fundamentals_of_Stellar_Astrophysics_(Collins)/04%3A_Flow_of_Energy_through_the_Star_and_Construction_of_Stellar_Models/4.07%3A_Equations_of_Stellar_Structure",
+          "description": "An overview of the differential equations governing stellar structure, including hydrostatic equilibrium and energy transport.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        },
+        {
+          "resource_id": "n04-r161",
+          "type": "article",
+          "source_id": "openstax.org",
+          "name": "16.3 The Solar Interior: Theory - Astronomy 2e | OpenStax",
+          "url": "https://openstax.org/books/astronomy-2e/pages/16-3-the-solar-interior-theory",
+          "description": "An explanation of hydrostatic equilibrium and how internal pressure balances gravity in stable stars.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n04-q162",
+          "question": "What physical condition does the equation of hydrostatic equilibrium describe in a star?",
+          "options": [
+            "Thermal equilibrium where nuclear reactions exactly match surface luminosity",
+            "A balance between inward gravitational force and outward pressure gradient force",
+            "Rapid collapse due to gravity exceeding magnetic pressure",
+            "Uniform density throughout all stellar layers"
+          ],
+          "answer_index": 1,
+          "explanation": "Hydrostatic equilibrium requires that at every shell, the inward gravitational weight is balanced by the outward pressure gradient.",
+          "resource_id": "n04-r161"
+        },
+        {
+          "question_id": "n04-q163",
+          "question": "What does the stellar structure equation for mass conservation express?",
+          "options": [
+            "Mass increases exponentially with radius.",
+            "The rate of change of mass with radius equals the local density times spherical surface area.",
+            "Total mass is constant regardless of radius.",
+            "Core mass equals surface mass."
+          ],
+          "answer_index": 1,
+          "explanation": "Mass conservation is given by dM/dr = 4Ιr^2 Ι(r), linking shell mass increments directly to density and volume.",
+          "resource_id": "n04-r160"
+        },
+        {
+          "question_id": "n04-q164",
+          "question": "Under what condition does energy transport occur primarily via convection rather than radiation?",
+          "options": [
+            "When the temperature gradient becomes extremely steep",
+            "When the opacity is near zero",
+            "When the gas is completely degenerate",
+            "When nuclear reactions cease entirely"
+          ],
+          "answer_index": 0,
+          "explanation": "If the temperature gradient required to carry heat radiatively is too steep, the layer becomes buoyantly unstable, triggering convective motions.",
+          "resource_id": "n04-r160"
+        },
+        {
+          "question_id": "n04-q165",
+          "question": "How does opacity affect radiative energy transport in a stellar interior?",
+          "options": [
+            "Higher opacity assists photons in escaping more quickly.",
+            "Higher opacity acts like insulation, impeding radiative transport and steepening the temperature gradient.",
+            "Opacity has no effect on energy transport.",
+            "Opacity converts all radiation directly into neutrinos."
+          ],
+          "answer_index": 1,
+          "explanation": "Opacity measures how effectively material blocks photons; high opacity traps heat, making the radiative temperature gradient steeper.",
+          "resource_id": "n04-r160"
+        },
+        {
+          "question_id": "n04-q166",
+          "question": "Which of the following is one of the foundational differential equations of classical stellar structure?",
+          "options": [
+            "Navier-Stokes velocity equation",
+            "Radiative transport equation for temperature gradient",
+            "Schrödinger wave equation",
+            "Maxwell-Boltzmann velocity distribution"
+          ],
+          "answer_index": 1,
+          "explanation": "The standard set of stellar structure equations includes mass conservation, momentum conservation (hydrostatic equilibrium), energy conservation, and energy transport (radiative or convective).",
+          "resource_id": "n04-r160"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n05",
+      "name": "Stellar Nucleosynthesis and Energy Generation",
+      "description": "Learn about nuclear fusion reactions powering stars and the synthesis of heavier elements.",
+      "parent_ids": [
+        "n04"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n05-r167",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Proton–proton chain",
+          "url": "https://en.wikipedia.org/wiki/Proton%E2%80%93proton_chain",
+          "description": "An article detailing the proton-proton chain reactions that convert hydrogen into helium in lower-mass stars.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        },
+        {
+          "resource_id": "n05-r168",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Stellar nucleosynthesis",
+          "url": "https://en.wikipedia.org/wiki/Stellar_nucleosynthesis",
+          "description": "An overview of the carbon-nitrogen-oxygen (CNO) catalytic cycle for hydrogen fusion in higher-mass stars.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n05-q169",
+          "question": "What is the net nuclear reaction result of the proton-proton (p-p) chain?",
+          "options": [
+            "Four protons fuse to form one helium-4 nucleus, releasing energy and neutrinos.",
+            "Three helium nuclei fuse to form carbon.",
+            "Iron nuclei combine to form heavier elements.",
+            "Carbon and nitrogen atoms are consumed with no helium output."
+          ],
+          "answer_index": 0,
+          "explanation": "The p-p chain converts four hydrogen nuclei (protons) into an alpha particle (helium-4), releasing positrons, neutrinos, and energy.",
+          "resource_id": "n05-r167"
+        },
+        {
+          "question_id": "n05-q170",
+          "question": "What acts as catalysts in the CNO cycle?",
+          "options": [
+            "Free neutrons and electrons",
+            "Carbon, nitrogen, and oxygen nuclei",
+            "Iron and nickel isotopes",
+            "Deuterium and tritium"
+          ],
+          "answer_index": 1,
+          "explanation": "The CNO cycle uses intermediate nuclei of carbon, nitrogen, and oxygen to facilitate the fusion of hydrogen into helium.",
+          "resource_id": "n05-r168"
+        },
+        {
+          "question_id": "n05-q171",
+          "question": "Why does the CNO cycle dominate over the p-p chain only at higher core temperatures (above ~15 million Kelvin)?",
+          "options": [
+            "CNO nuclei are absent in low-temperature stars.",
+            "The Coulomb barrier for reactions involving heavier catalytic nuclei requires higher thermal kinetic energies.",
+            "Protons stop moving at lower temperatures.",
+            "Gravity is weaker in massive stars."
+          ],
+          "answer_index": 1,
+          "explanation": "CNO nuclear reactions have a much steeper temperature dependence because protons must overcome higher electrostatic repulsion when interacting with heavier nuclei.",
+          "resource_id": "n05-r168"
+        },
+        {
+          "question_id": "n05-q172",
+          "question": "Up to which element does standard stellar nucleosynthesis primarily produce energy via exothermic fusion in normal stellar cores?",
+          "options": [
+            "Lithium",
+            "Carbon",
+            "Iron peak",
+            "Uranium"
+          ],
+          "answer_index": 2,
+          "explanation": "Nuclear fusion releases energy for elements up to iron and nickel (the iron peak); fusing elements heavier than iron absorbs energy.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n05-q173",
+          "question": "What particle is emitted during the conversion of a proton into a neutron in the initial steps of the p-p chain?",
+          "options": [
+            "Alpha particle",
+            "Positron and neutrino",
+            "Gamma-ray photon only",
+            "Neutron"
+          ],
+          "answer_index": 1,
+          "explanation": "Weak-force beta-plus decay during proton fusion converts a proton to a neutron, emitting a positron and an electron neutrino.",
+          "resource_id": "n05-r167"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n06",
+      "name": "Stellar Evolution and Post-Main-Sequence Stages",
+      "description": "Trace the life cycles of stars from the main sequence to red giants and asymptotic giant branch stars.",
+      "parent_ids": [
+        "n05"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n06-r174",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Red-giant branch - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Red_giant_branch",
+          "description": "An overview of the red-giant branch phase following core hydrogen exhaustion in low- to intermediate-mass stars.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        },
+        {
+          "resource_id": "n06-r175",
+          "type": "article",
+          "source_id": "openstax.org",
+          "name": "22.1 Evolution from the Main Sequence to Red Giants - Astronomy 2e | OpenStax",
+          "url": "https://openstax.org/books/astronomy-2e/pages/22-1-evolution-from-the-main-sequence-to-red-giants",
+          "description": "An explanation of how stars evolve from the main sequence toward red giants as their cores contract and envelopes expand.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:36Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n06-q176",
+          "question": "What triggers a main-sequence star to evolve into a red giant?",
+          "options": [
+            "Exhaustion of hydrogen fuel in the core",
+            "Sudden accretion of external interstellar matter",
+            "Complete cessation of gravity",
+            "Onset of core iron fusion"
+          ],
+          "answer_index": 0,
+          "explanation": "When core hydrogen is depleted, the inert helium core contracts while hydrogen fusion moves to a surrounding shell, causing the outer envelope to expand and cool.",
+          "resource_id": "n06-r175"
+        },
+        {
+          "question_id": "n06-q177",
+          "question": "What characterizes the internal structure of a star on the red-giant branch (RGB)?",
+          "options": [
+            "An inert helium core surrounded by a hydrogen-fusing shell",
+            "An active carbon-burning core with no outer envelope",
+            "Complete convective mixing throughout the entire star",
+            "An iron core supported by neutron degeneracy"
+          ],
+          "answer_index": 0,
+          "explanation": "RGB stars feature an inert, contracting helium core enclosed by a shell where hydrogen undergoes fusion via the CNO cycle.",
+          "resource_id": "n06-r174"
+        },
+        {
+          "question_id": "n06-q178",
+          "question": "How does a star's position change on the Hertzsprung-Russell diagram as it evolves from the main sequence to the red giant branch?",
+          "options": [
+            "It moves downward and to the left (hotter and fainter).",
+            "It moves upward and to the right (more luminous and cooler).",
+            "It remains completely stationary.",
+            "It drops straight down to the white dwarf sequence."
+          ],
+          "answer_index": 1,
+          "explanation": "As the outer envelope expands and reddens while luminosity increases due to shell burning, the star tracks upward and rightward on the H-R diagram.",
+          "resource_id": "n06-r175"
+        },
+        {
+          "question_id": "n06-q179",
+          "question": "What is an Asymptotic Giant Branch (AGB) star characterized by?",
+          "options": [
+            "Advanced post-main-sequence stages with degenerate carbon-oxygen cores and multiple burning shells",
+            "Zero-age main-sequence core hydrogen burning",
+            "Stable planetary nebula contraction",
+            "Direct gravitational collapse into a black hole"
+          ],
+          "answer_index": 0,
+          "explanation": "AGB stars are evolved intermediate-mass stars featuring degenerate CO cores surrounded by helium- and hydrogen-burning shells.",
+          "resource_id": "n06-r174"
+        },
+        {
+          "question_id": "n06-q180",
+          "question": "Why does the envelope of a star expand significantly during the red giant phase?",
+          "options": [
+            "Increased energy generation in the hydrogen-burning shell drives up luminosity, expanding the outer layers.",
+            "Magnetic fields push the outer atmosphere away.",
+            "Centrifugal force from rapid rotation tears the star apart.",
+            "Cooling decreases gas pressure inside the core."
+          ],
+          "answer_index": 0,
+          "explanation": "The high luminosity generated by shell burning pours energy into the envelope, causing it to swell to enormous radii.",
+          "resource_id": "n06-r175"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n07",
+      "name": "Degenerate Stars: White Dwarfs",
+      "description": "Analyze the physics of degenerate matter, electron degeneracy pressure, and white dwarf cooling.",
+      "parent_ids": [
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n07-r181",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "White dwarf",
+          "url": "https://en.wikipedia.org/wiki/White_dwarf",
+          "description": "Explains white dwarf structure, composition, and the Chandrasekhar limit.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n07-r182",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "White Dwarfs: a Complete Astrophysics Lecture Series; Quantum Physics, Chandrasekhar Limit & Cooling",
+          "url": "https://www.youtube.com/watch?v=j1_kjG-Fkes",
+          "description": "A comprehensive lecture series covering degenerate electron gas physics and white dwarf cooling.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n07-r183",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "What Are White Dwarf Stars?",
+          "url": "https://www.youtube.com/watch?v=QhONoxabmdo",
+          "description": "Discusses how quantum mechanics and electron degeneracy pressure support white dwarfs against gravity.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n07-q184",
+          "question": "What fundamental quantum mechanical principle is primarily responsible for generating electron degeneracy pressure in a white dwarf?",
+          "options": [
+            "Heisenberg uncertainty principle combined with the Pauli exclusion principle",
+            "Bohr quantization condition",
+            "Planck radiation law",
+            "Stefan-Boltzmann thermodynamic law"
+          ],
+          "answer_index": 0,
+          "explanation": "Electron degeneracy pressure arises because fermions like electrons obey the Pauli exclusion principle and are confined to small volumes, raising their momentum via the uncertainty principle.",
+          "resource_id": "n07-r183"
+        },
+        {
+          "question_id": "n07-q185",
+          "question": "What is the approximate value of the Chandrasekhar mass limit for a non-rotating white dwarf?",
+          "options": [
+            "0.50 solar masses",
+            "1.44 solar masses",
+            "3.00 solar masses",
+            "5.00 solar masses"
+          ],
+          "answer_index": 1,
+          "explanation": "The Chandrasekhar limit is approximately 1.44 solar masses, beyond which electron degeneracy pressure can no longer support a white dwarf against gravitational collapse.",
+          "resource_id": "n07-r181"
+        },
+        {
+          "question_id": "n07-q186",
+          "question": "How does the radius of a white dwarf behave as its mass increases, prior to reaching the limit?",
+          "options": [
+            "Radius increases linearly with mass",
+            "Radius remains strictly constant regardless of mass",
+            "Radius shrinks as mass increases, resulting in higher densities",
+            "Radius expands exponentially with mass"
+          ],
+          "answer_index": 2,
+          "explanation": "Unlike ordinary stars, white dwarfs have an inverse mass-radius relationship where more massive white dwarfs are smaller in radius.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n07-q187",
+          "question": "During the long-term cooling phase of an isolated white dwarf, what primarily determines the rate at which the interior thermal energy is radiated away?",
+          "options": [
+            "Core hydrogen fusion rates",
+            "The insulating properties of the non-degenerate outer envelope",
+            "Magnetic field annihilation",
+            "Neutrino pair emission from the crust"
+          ],
+          "answer_index": 1,
+          "explanation": "While the degenerate core is highly conductive and isothermal, the thin non-degenerate outer envelope acts as an insulating blanket that controls the cooling rate.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n07-q188",
+          "question": "What chemical composition is typically found in the core of a standard carbon-oxygen white dwarf?",
+          "options": [
+            "Pure iron and nickel",
+            "Liquid hydrogen and helium",
+            "Carbon and oxygen nuclei surrounded by a degenerate electron gas",
+            "Unburned silicon and sulfur"
+          ],
+          "answer_index": 2,
+          "explanation": "Standard white dwarfs left over from intermediate-mass stars consist mainly of carbon and oxygen ions immersed in a degenerate Fermi sea of electrons.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n08",
+      "name": "Neutron Stars, Pulsars, and Magnetars",
+      "description": "Investigate neutron degeneracy, pulsar emission mechanisms, and magnetars.",
+      "parent_ids": [
+        "n07"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n08-r189",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "List of neutron stars",
+          "url": "https://en.wikipedia.org/wiki/List_of_neutron_stars",
+          "description": "Details neutron star formation, density, and classification as pulsars.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n08-r190",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Magnetar",
+          "url": "https://en.wikipedia.org/wiki/Magnetar",
+          "description": "Explores magnetars as highly magnetized neutron stars and their relation to transient high-energy emissions.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n08-r191",
+          "type": "article",
+          "source_id": "openstax.org",
+          "name": "23.4 Pulsars and the Discovery of Neutron Stars - Astronomy | OpenStax",
+          "url": "https://openstax.org/books/astronomy/pages/23-4-pulsars-and-the-discovery-of-neutron-stars",
+          "description": "Explains the beaming model and emission mechanisms of pulsars.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n08-q192",
+          "question": "What primary pressure mechanism supports a stable neutron star against gravitational collapse?",
+          "options": [
+            "Thermal radiation pressure",
+            "Neutron degeneracy pressure governed by the Pauli exclusion principle",
+            "Centrifugal rotational pressure",
+            "Electrostatic repulsion between protons"
+          ],
+          "answer_index": 1,
+          "explanation": "Neutron stars are supported primarily by neutron degeneracy pressure, arising from the quantum mechanical behavior of neutrons as fermions.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n08-q193",
+          "question": "Which observed phenomenon explains the regular, pulsed electromagnetic radiation received from rotating neutron stars?",
+          "options": [
+            "Episodic nuclear shell flashes on the surface",
+            "The lighthouse effect caused by beams aligned with magnetic poles offset from the rotation axis",
+            "Periodic orbital eclipses by a binary companion",
+            "Radial pulsations of the stellar radius"
+          ],
+          "answer_index": 1,
+          "explanation": "Pulsars act like cosmic lighthouses, sweeping beams of radiation across space as they rotate rapidly because their magnetic poles do not coincide with their rotation axes.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n08-q194",
+          "question": "What distinguishes magnetars from ordinary rotation-powered pulsars?",
+          "options": [
+            "Magnetars have extremely intense magnetic fields driving high-energy X-ray and gamma-ray bursts",
+            "Magnetars are composed entirely of quark-gluon plasma without neutrons",
+            "Magnetars do not rotate at all",
+            "Magnetars are located exclusively outside galaxies"
+          ],
+          "answer_index": 0,
+          "explanation": "Magnetars are a subclass of neutron stars characterized by exceptionally powerful magnetic fields that power soft gamma repeaters and anomalous X-ray pulsars.",
+          "resource_id": "n08-r190"
+        },
+        {
+          "question_id": "n08-q195",
+          "question": "What is the approximate typical radius of a canonical neutron star containing about 1.4 solar masses?",
+          "options": [
+            "About 10 to 12 kilometers",
+            "About 6,400 kilometers",
+            "About 700,000 kilometers",
+            "About 1 meter"
+          ],
+          "answer_index": 0,
+          "explanation": "Despite packing roughly 1.4 solar masses, neutron stars are compressed into an extremely compact radius of approximately 10 to 12 kilometers.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n08-q196",
+          "question": "In the standard core-collapse scenario, what process converts protons and electrons in the collapsing core into neutrons?",
+          "options": [
+            "Beta decay",
+            "Electron capture (inverse beta decay)",
+            "Alpha capture",
+            "Photo-disintegration"
+          ],
+          "answer_index": 1,
+          "explanation": "Under extreme densities during core collapse, electrons are forced into protons via electron capture, producing neutrons and electron neutrinos.",
+          "resource_id": "n08-r189"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n09",
+      "name": "Black Holes and Relativistic Astrophysics",
+      "description": "Understand general relativity basics, Schwarzschild geometry, and accretion disk physics around black holes.",
+      "parent_ids": [
+        "n08"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n09-r197",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Schwarzschild metric",
+          "url": "https://en.wikipedia.org/wiki/Schwarzschild_metric",
+          "description": "Covers the Schwarzschild metric and the identification of event horizons in general relativity.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n09-r198",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Accretion disk",
+          "url": "https://en.wikipedia.org/wiki/Accretion_disk",
+          "description": "Discusses accretion disk physics and relativistic effects around black holes.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n09-r199",
+          "type": "course",
+          "source_id": "learn.mit.edu",
+          "name": "Exploring Black Holes: General Relativity & Astrophysics",
+          "url": "https://learn.mit.edu/search?resource=3514&resource_title=exploring-black-holes-general-relativity-astrophysics",
+          "description": "An MIT course exploring general relativity and black hole astrophysics.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n09-q200",
+          "question": "What does the Schwarzschild radius represent for a spherically symmetric, non-rotating mass?",
+          "options": [
+            "The physical radius of the central singularity",
+            "The radius of the event horizon where the escape velocity equals the speed of light",
+            "The innermost stable circular orbit for photons",
+            "The boundary where gas pressure equals magnetic pressure"
+          ],
+          "answer_index": 1,
+          "explanation": "The Schwarzschild radius defines the boundary of the event horizon for a non-rotating black hole, enclosing the region from which nothing, not even light, can escape.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n09-q201",
+          "question": "How does the Schwarzschild radius scale with the mass of the black hole?",
+          "options": [
+            "It is inversely proportional to the mass ($r_s \\propto 1/M$)",
+            "It is directly proportional to the mass ($r_s \\propto M$)",
+            "It is proportional to the square root of the mass",
+            "It is proportional to the cube of the mass"
+          ],
+          "answer_index": 1,
+          "explanation": "The formula for the Schwarzschild radius is $r_s = 2GM/c^2$, showing a direct linear proportionality to the object's mass.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n09-q202",
+          "question": "What is the physical significance of the innermost stable circular orbit (ISCO) for test particles around a Schwarzschild black hole?",
+          "options": [
+            "Particles can orbit stably at any radius down to the singularity",
+            "It is the radius inside which stable circular Keplerian orbits are no longer possible, located at $3r_s$",
+            "It marks the exact location where the gravitational redshift becomes zero",
+            "It is the boundary where frame-dragging cancels out particle rotation"
+          ],
+          "answer_index": 1,
+          "explanation": "For a Schwarzschild black hole, the ISCO lies at $r = 3r_s$ (or $6GM/c^2$), inside which matter inevitably plunges toward the event horizon.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n09-q203",
+          "question": "What is the primary mechanism that powers the immense luminosity of accretion disks around black holes?",
+          "options": [
+            "Internal nuclear fusion of iron nuclei",
+            "Conversion of gravitational potential energy into thermal energy via viscous dissipation",
+            "Radioactive decay of heavy elements created in the disk",
+            "Direct annihilation of matter and antimatter"
+          ],
+          "answer_index": 1,
+          "explanation": "As material spirals inward through an accretion disk, gravitational potential energy is released and converted into heat and radiation through viscous friction.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n09-q204",
+          "question": "In the context of the Schwarzschild metric, what is the nature of the surface at $r = 2M$ (in geometric units)?",
+          "options": [
+            "A physical point of infinite density and tidal forces",
+            "A coordinate singularity that represents a true event horizon rather than a physical infinite density",
+            "A boundary where time stops entirely for all observers in the universe",
+            "A hard surface made of degenerate neutrons"
+          ],
+          "answer_index": 1,
+          "explanation": "The singularity at $r = 2M$ in Schwarzschild coordinates is a coordinate artifact; proper analysis shows it is a smooth event horizon, whereas true physical singularities occur at $r = 0$.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n10",
+      "name": "Interstellar Medium and Star Formation",
+      "description": "Study the gas and dust between stars, molecular clouds, and the conditions for star formation.",
+      "parent_ids": [
+        "n03"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n10-r205",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Jeans instability",
+          "url": "https://en.wikipedia.org/wiki/Jeans_instability",
+          "description": "Explains the Jeans instability criterion and gravitational collapse in interstellar gas clouds.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n10-r206",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "James Jeans",
+          "url": "https://en.wikipedia.org/wiki/James_Jeans",
+          "description": "Details the Jeans length and mass formulas governing star formation conditions.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n10-r207",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Westerhout 40",
+          "url": "https://en.wikipedia.org/wiki/Westerhout_40",
+          "description": "Discusses molecular clouds as the densest phase of the interstellar medium and sites of star formation.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n10-q208",
+          "question": "What are molecular clouds primarily composed of within the interstellar medium?",
+          "options": [
+            "Ionized hydrogen and free electrons",
+            "Molecular hydrogen ($H_2$) along with helium and dust grains",
+            "Pure carbon monoxide and methane ice",
+            "Relativistic cosmic ray protons"
+          ],
+          "answer_index": 1,
+          "explanation": "Molecular clouds represent the coldest and densest phase of the ISM, consisting predominantly of molecular hydrogen ($H_2$) and trace dust.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n10-q209",
+          "question": "What condition must an interstellar gas cloud satisfy in order to undergo gravitational collapse according to the Jeans criterion?",
+          "options": [
+            "Its internal thermal pressure must exceed its self-gravitational force",
+            "Its mass must exceed the Jeans mass, or its size must exceed the Jeans length",
+            "Its temperature must be raised to millions of kelvins",
+            "Its rotation rate must exceed the breakup speed"
+          ],
+          "answer_index": 1,
+          "explanation": "Gravitational collapse occurs when self-gravity overcomes thermal gas pressure, which happens when the cloud's mass exceeds the Jeans mass or its radius exceeds the Jeans length.",
+          "resource_id": "n10-r206"
+        },
+        {
+          "question_id": "n10-q210",
+          "question": "How do temperature and density affect the Jeans mass of an interstellar cloud?",
+          "options": [
+            "Higher temperature and lower density increase the Jeans mass, making collapse harder",
+            "Higher temperature and lower density decrease the Jeans mass, making collapse easier",
+            "Temperature has no effect on the Jeans mass",
+            "Density does not influence gravitational stability"
+          ],
+          "answer_index": 0,
+          "explanation": "The Jeans mass is directly proportional to temperature (increased pressure resists collapse) and inversely proportional to the square root of density, so higher temperatures and lower densities require larger masses to trigger collapse.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n10-q211",
+          "question": "What role do cosmic dust grains play in molecular clouds?",
+          "options": [
+            "They prevent the formation of molecules by blocking all radiation",
+            "They shield molecular hydrogen from destructive ultraviolet photons and facilitate chemical reactions",
+            "They provide the primary source of nuclear fusion energy inside the cloud",
+            "They ionize the gas to create H II regions"
+          ],
+          "answer_index": 1,
+          "explanation": "Dust grains act as catalysts for forming molecules like $H_2$ on their surfaces and protect molecules from being dissociated by ambient UV radiation.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n10-q212",
+          "question": "Which interstellar component is typically associated with regions where massive young stars ionize the surrounding gas?",
+          "options": [
+            "Coronal gas",
+            "H II regions",
+            "Cold neutral medium",
+            "Molecular cores"
+          ],
+          "answer_index": 1,
+          "explanation": "H II regions are clouds of glowing ionized hydrogen formed when ultraviolet radiation from newly formed massive stars strips electrons from hydrogen atoms.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n11",
+      "name": "Supernovae and Supernova Remnants",
+      "description": "Examine core-collapse and thermonuclear supernovae along with their expanding remnants.",
+      "parent_ids": [
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n11-r213",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Supernova - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Supernovae",
+          "description": "Compares Type Ia thermonuclear supernovae with core-collapse supernovae mechanisms.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n11-r214",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Type Ia supernova - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Type_Ia_supernovae",
+          "description": "Details the pre-explosion convection and runaway fusion model for Type Ia supernovae.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n11-r215",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Type II supernova - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Type_II-P_supernova",
+          "description": "Explains Type II core-collapse supernovae resulting from massive star evolution.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n11-q216",
+          "question": "What is the primary physical progenitor and energy source for a Type Ia supernova?",
+          "options": [
+            "Core collapse of an isolated 25 solar mass supergiant",
+            "Runaway thermonuclear fusion of carbon and oxygen in an accreting white dwarf",
+            "Collision between two neutron stars",
+            "Gravitational contraction of a protostellar cloud"
+          ],
+          "answer_index": 1,
+          "explanation": "Type Ia supernovae are triggered when a white dwarf in a binary system accretes sufficient matter to ignite runaway carbon and oxygen fusion, completely disrupting the star.",
+          "resource_id": "n11-r213"
+        },
+        {
+          "question_id": "n11-q217",
+          "question": "What triggers a core-collapse supernova (such as Type II, Ib, or Ic)?",
+          "options": [
+            "Exhaustion of core nuclear fuel in a massive star leading to degeneracy failure and core collapse",
+            "Surface helium flashes on a low-mass subgiant",
+            "Accretion of matter onto a black hole event horizon",
+            "Magnetic field reconnection in the outer envelope"
+          ],
+          "answer_index": 0,
+          "explanation": "Massive stars develop iron cores that cannot generate further fusion energy, leading to core collapse, bounce, and a catastrophic supernova explosion.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n11-q218",
+          "question": "What spectral feature distinguishes Type Ia supernovae from Type Ib and Ic supernovae?",
+          "options": [
+            "Type Ia spectra prominently feature silicon absorption lines, whereas Type Ib/c lack silicon and hydrogen",
+            "Type Ia spectra exhibit strong hydrogen Balmer lines",
+            "Type Ia spectra show no absorption lines whatsoever",
+            "Type Ia spectra are dominated by iron emission lines only"
+          ],
+          "answer_index": 0,
+          "explanation": "Type Ia supernovae show characteristic strong absorption lines of ionized silicon, whereas Type Ib and Ic spectra lack silicon and hydrogen due to stripped envelopes.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n11-q219",
+          "question": "What expanding structure is typically left behind in the interstellar medium following a supernova explosion?",
+          "options": [
+            "A planetary nebula",
+            "A supernova remnant bounded by an expanding shock wave sweeping up ambient gas",
+            "A stable H II region ionized by stellar winds",
+            "A quiescent molecular cloud core"
+          ],
+          "answer_index": 1,
+          "explanation": "Supernova explosions drive high-velocity shock waves into the surrounding interstellar medium, creating expanding supernova remnants rich in heavy elements.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n11-q220",
+          "question": "Why does the core of a massive star undergo iron core collapse rather than fusing iron to heavier elements?",
+          "options": [
+            "Iron fusion is endothermic and absorbs energy instead of releasing it",
+            "Iron nuclei are completely stable against all nuclear reactions",
+            "Iron atoms have too many electrons to fit in the core",
+            "Neutron degeneracy pressure prevents iron nuclei from interacting"
+          ],
+          "answer_index": 0,
+          "explanation": "Iron has the highest nuclear binding energy per nucleon; fusing iron requires an input of energy (endothermic), removing thermal support and triggering collapse.",
+          "resource_id": "n11-r213"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n12",
+      "name": "The Milky Way Galaxy and Kinematics",
+      "description": "Explore the structure, rotation curves, and stellar populations of the Milky Way.",
+      "parent_ids": [
+        "n03"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n12-r221",
+          "type": "article",
+          "source_id": "libretexts.org",
+          "name": "15.3: Mass of the Milky Way - Physics LibreTexts",
+          "url": "https://phys.libretexts.org/Workbench/De_Anza_-_ASTR10/15%3A_Milky_Way_Galaxy/15.03%3A_Mass_of_the_Milky_Way",
+          "description": "Discusses Milky Way rotation curves and evidence for dark matter halos extending beyond the disk.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n12-r222",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Stellar kinematics - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Stellar_kinematics",
+          "description": "Examines stellar kinematics and populations (Population I and II) in the Milky Way.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        },
+        {
+          "resource_id": "n12-r223",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "hourya Khanna Gal. dynamics with Gaia DR3 a new resonance-like feature in the outer disc of the MW",
+          "url": "https://www.youtube.com/watch?v=KxkUX2b-GFg",
+          "description": "Explores recent Gaia mission data mapping Milky Way disc kinematics and velocity fields.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:03:38Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n12-q224",
+          "question": "What feature of the Milky Way's observed rotation curve provided primary evidence for extended dark matter halos?",
+          "options": [
+            "Orbital speeds drop sharply to zero immediately outside the galactic center",
+            "Orbital speeds remain flat or slightly rising at large galactocentric distances rather than Keplerian decline",
+            "Orbital speeds increase linearly all the way to the edge of the observable universe",
+            "Stars in the outer disk rotate in the opposite direction to inner stars"
+          ],
+          "answer_index": 1,
+          "explanation": "Observed rotation curves stay flat far beyond the luminous disk, indicating that massive amounts of unseen dark matter exist in a halo surrounding the galaxy.",
+          "resource_id": "n12-r221"
+        },
+        {
+          "question_id": "n12-q225",
+          "question": "What is the primary difference between stellar Population I and Population II objects in the Milky Way?",
+          "options": [
+            "Population I stars are older and have lower metallicity, residing in random halo orbits",
+            "Population II stars are younger, metal-rich stars located strictly in spiral arms",
+            "Population I stars are younger, metal-rich stars found primarily in the galactic disk, while Population II stars are older and metal-poor",
+            "Population I stars consist entirely of white dwarfs"
+          ],
+          "answer_index": 2,
+          "explanation": "Population I stars are younger and metal-rich, orbiting in the galactic disk, whereas older, metal-poor Population II stars populate the halo and globular clusters.",
+          "resource_id": "n12-r222"
+        },
+        {
+          "question_id": "n12-q226",
+          "question": "What does differential rotation in the Milky Way disk imply about orbital speeds at different radii?",
+          "options": [
+            "All stars and gas clouds orbit the galactic center at the exact same linear speed regardless of distance",
+            "Orbital angular velocity varies with distance from the center, causing shearing across the disk",
+            "Inner stars orbit slower than outer stars",
+            "The disk rotates as a rigid solid body"
+          ],
+          "answer_index": 1,
+          "explanation": "The Milky Way exhibits differential rotation, meaning the angular rotation speed $\\Omega(r)$ depends on radius, resulting in velocity shear measured by Oort constants.",
+          "resource_id": "n12-r222"
+        },
+        {
+          "question_id": "n12-q227",
+          "question": "What observational method has been particularly crucial for mapping 3D positions and precise velocities (6D phase space) for millions of Milky Way stars recently?",
+          "options": [
+            "Radio pulsar timing arrays",
+            "Space astrometry missions like ESA's Gaia",
+            "Ground-based solar neutrino detectors",
+            "Gamma-ray burst afterglow triangulation"
+          ],
+          "answer_index": 1,
+          "explanation": "The Gaia astrometry mission has revolutionized Milky Way kinematics by providing precise parallax distances and proper motions for over a billion stars.",
+          "resource_id": "n12-r223"
+        },
+        {
+          "question_id": "n12-q228",
+          "question": "Where are globular clusters predominantly found within the structural morphology of the Milky Way?",
+          "options": [
+            "Strictly confined to narrow lanes within the spiral arms of the thin disk",
+            "Distributed in a spherical halo surrounding the galactic center",
+            "Inside the event horizon of the central supermassive black hole",
+            "Exclusively in the outermost tidal tails beyond 100 kiloparsecs"
+          ],
+          "answer_index": 1,
+          "explanation": "Globular clusters are dense, ancient collections of Population II stars orbiting within the spherical stellar and dark matter halo of the Milky Way.",
+          "resource_id": "n12-r222"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n13",
+      "name": "Galactic Dynamics and Dark Matter",
+      "description": "Investigate galactic rotation, virial mass estimation, and evidence for dark matter.",
+      "parent_ids": [
+        "n12"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n13-r229",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Milky Way",
+          "url": "https://en.wikipedia.org/wiki/Milky_Way",
+          "description": "Explains how spiral galaxy rotation curves remain flat instead of Keplerian-declining, providing prime evidence for dark matter halos.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:37Z"
+        },
+        {
+          "resource_id": "n13-r230",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Dark matter",
+          "url": "https://en.wikipedia.org/wiki/Dark_matter",
+          "description": "Details how the virial theorem is applied to bound astrophysical systems to estimate mass and reveal discrepancies like the missing mass problem.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:37Z"
+        },
+        {
+          "resource_id": "n13-r231",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Virial mass",
+          "url": "https://en.wikipedia.org/wiki/Virial_mass",
+          "description": "Defines virial mass and the virial radius in the context of gravitationally bound structures and dark matter halos.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:37Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n13-q232",
+          "question": "What behavior do observed rotation curves of spiral galaxies exhibit at large radii compared to what is expected from visible baryonic mass alone?",
+          "options": [
+            "Rotation speeds decline sharply following a Keplerian $1/\\sqrt{r}$ decrease.",
+            "Rotation speeds remain approximately flat out to large radii.",
+            "Rotation speeds increase linearly infinitely with distance.",
+            "Rotation speeds drop identically to zero right outside the nuclear bulge."
+          ],
+          "answer_index": 1,
+          "explanation": "Observed rotation curves flatten out at large radii rather than following the Keplerian drop expected if only luminous matter were present.",
+          "resource_id": "n13-r229"
+        },
+        {
+          "question_id": "n13-q233",
+          "question": "According to the virial theorem for a stable, gravitationally bound system, what is the relation between the time-averaged total kinetic energy ($T$) and total potential energy ($V$)?",
+          "options": [
+            "2T + V = 0",
+            "T + V = 0",
+            "T + 2V = 0",
+            "T = V"
+          ],
+          "answer_index": 0,
+          "explanation": "The virial theorem states that for a stable bound system under an inverse-square force, 2T + V = 0.",
+          "resource_id": "n13-r230"
+        },
+        {
+          "question_id": "n13-q234",
+          "question": "Why is the application of the virial theorem to galaxy clusters significant regarding cosmology?",
+          "options": [
+            "It proves that galaxies contain no rotational kinetic energy.",
+            "It yields total mass estimates significantly larger than the luminous matter, indicating extensive dark matter.",
+            "It demonstrates that clusters are currently unbounded and rapidly dispersing.",
+            "It directly measures the precise individual masses of stars without spectroscopic data."
+          ],
+          "answer_index": 1,
+          "explanation": "Velocity dispersions applied via the virial theorem show that clusters require far more mass than is visible in stars and gas, pointing to large amounts of dark matter.",
+          "resource_id": "n13-r230"
+        },
+        {
+          "question_id": "n13-q235",
+          "question": "What does the 'virial radius' designate in the structural study of dark matter halos?",
+          "options": [
+            "The exact physical radius where a star's surface ends.",
+            "The radius within which a gravitationally bound system satisfies the virial theorem and a specific overdensity threshold.",
+            "The boundary where the gravitational potential of the halo equals zero.",
+            "The innermost radius containing the supermassive black hole."
+          ],
+          "answer_index": 1,
+          "explanation": "The virial radius defines the outer boundary of a virialized system where the mean interior density relates to the critical cosmological density.",
+          "resource_id": "n13-r231"
+        },
+        {
+          "question_id": "n13-q236",
+          "question": "If circular velocity $v_c(r) = \\sqrt{GM(r)/r}$, what does a flat rotation curve ($v_c \\approx \\text{constant}$) imply about the enclosed mass $M(r)$ as a function of radius $r$?",
+          "options": [
+            "M(r) is constant and independent of r.",
+            "M(r) is proportional to $r^2$.",
+            "M(r) increases linearly with r.",
+            "M(r) decreases as $1/r$."
+          ],
+          "answer_index": 2,
+          "explanation": "Setting $v_c$ as constant means $GM(r)/r \\propto r^0$, which implies $M(r) \\propto r$, growing linearly with distance.",
+          "resource_id": "n13-r231"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n14",
+      "name": "Normal and Active Galaxies",
+      "description": "Classify galaxy types and study active galactic nuclei powered by supermassive black holes.",
+      "parent_ids": [
+        "n13"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n14-r237",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Hubble sequence",
+          "url": "https://en.wikipedia.org/wiki/Hubble_sequence",
+          "description": "Explains the Hubble tuning-fork classification scheme dividing regular galaxies into ellipticals, lenticulars, and spirals.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:37Z"
+        },
+        {
+          "resource_id": "n14-r238",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Quasar",
+          "url": "https://en.wikipedia.org/wiki/Quasar",
+          "description": "Describes quasars and active galactic nuclei powered by accretion onto supermassive black holes.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:37Z"
+        },
+        {
+          "resource_id": "n14-r239",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Accretion disk",
+          "url": "https://en.wikipedia.org/wiki/Accretion_disk",
+          "description": "Covers accretion disk dynamics, frictional heating, and angular momentum loss in powering high-energy astrophysical objects.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:37Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n14-q240",
+          "question": "In the Hubble morphological classification tuning-fork diagram, how are normal spiral galaxies further subdivided?",
+          "options": [
+            "Into barred (SB) and unbarred (S) spirals, each ranging from tightly to loosely wound arms.",
+            "Into dwarf and giant categories based strictly on absolute metallicity.",
+            "Into active (AGN) and quiescent star-forming subclasses.",
+            "Into edge-on and face-on projection subtypes."
+          ],
+          "answer_index": 0,
+          "explanation": "The Hubble sequence separates spirals into normal spirals (S) and barred spirals (SB), spanning subclasses based on the prominence of the bulge and winding of the arms.",
+          "resource_id": "n14-r237"
+        },
+        {
+          "question_id": "n14-q241",
+          "question": "What is the primary power source responsible for the extreme luminosities observed in Active Galactic Nuclei (AGN)?",
+          "options": [
+            "Unusually dense clusters of young main-sequence O and B stars.",
+            "Gravitational potential energy released via matter accreting onto a supermassive black hole.",
+            "Chemical combustion within massive molecular clouds.",
+            "Synchrotron radiation from planetary nebulae."
+          ],
+          "answer_index": 1,
+          "explanation": "AGN are powered by the accretion of gas and dust onto a central supermassive black hole, converting gravitational energy into radiation with high efficiency.",
+          "resource_id": "n14-r238"
+        },
+        {
+          "question_id": "n14-q242",
+          "question": "What role do viscous forces and friction play in an astrophysical accretion disk around a black hole?",
+          "options": [
+            "They accelerate infalling matter to escape velocity.",
+            "They remove angular momentum from the gas, allowing it to spiral inward while converting gravitational energy into thermal radiation.",
+            "They freeze the plasma into solid crystalline structures.",
+            "They prevent any matter from ever crossing the event horizon."
+          ],
+          "answer_index": 1,
+          "explanation": "Friction and turbulence within the accretion disk transport angular momentum outward and allow gas to drift inward while radiatively dissipating thermal energy.",
+          "resource_id": "n14-r239"
+        },
+        {
+          "question_id": "n14-q243",
+          "question": "How do Type 1 and Type 2 active galactic nuclei differ spectroscopically?",
+          "options": [
+            "Type 1 exhibits both broad and narrow optical emission lines, whereas Type 2 displays only narrow lines.",
+            "Type 2 has stronger X-ray jets than Type 1.",
+            "Type 1 galaxies are exclusively elliptical, while Type 2 are strictly irregular.",
+            "Type 2 contains no central black hole."
+          ],
+          "answer_index": 0,
+          "explanation": "Type 1 AGN show broad permitted emission lines from fast-moving gas near the central engine, while Type 2 have their broad-line region obscured by a dusty torus, leaving only narrow lines visible.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n14-q244",
+          "question": "Which major morphological class in the Hubble sequence features little to no disk structure, random stellar orbits, and smooth elliptical light profiles?",
+          "options": [
+            "Spiral galaxies",
+            "Lenticular galaxies",
+            "Elliptical galaxies",
+            "Irregular galaxies"
+          ],
+          "answer_index": 2,
+          "explanation": "Elliptical galaxies are characterized by an ellipsoidal shape, random stellar orbits, and an absence of cold rotationally supported disks.",
+          "resource_id": "n14-r237"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n15",
+      "name": "Clusters of Galaxies and Large-Scale Structure",
+      "description": "Examine galaxy clusters, intracluster medium, and the large-scale distribution of matter.",
+      "parent_ids": [
+        "n14"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n15-r261",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Intracluster medium - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Intracluster_medium",
+          "description": "Learn about the superheated plasma and properties of the intracluster medium.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:55Z"
+        },
+        {
+          "resource_id": "n15-r262",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Galaxy groups and clusters",
+          "url": "https://en.wikipedia.org/wiki/Galaxy_groups_and_clusters",
+          "description": "Understand how the Sunyaev-Zel'dovich effect and gravitational lensing probe clusters.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:55Z"
+        },
+        {
+          "resource_id": "n15-r263",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Galaxy cluster",
+          "url": "https://en.wikipedia.org/wiki/Galaxy_cluster",
+          "description": "Explore the three main components of galaxy clusters: galaxies, ICM, and dark matter.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:55Z"
+        },
+        {
+          "resource_id": "n15-r264",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Large-scale structure of the universe - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Large-scale_structure",
+          "description": "Discover the hierarchical organization of matter and the cosmic web structure.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:55Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n15-q265",
+          "question": "What is the primary component by mass in a typical rich galaxy cluster?",
+          "options": [
+            "Stars in member galaxies",
+            "Intracluster gas (ICM)",
+            "Dark matter",
+            "Supermassive black holes"
+          ],
+          "answer_index": 2,
+          "explanation": "Dark matter constitutes roughly 80 to 90 percent of the total mass of a galaxy cluster.",
+          "resource_id": "n15-r263"
+        },
+        {
+          "question_id": "n15-q266",
+          "question": "How is the intracluster medium (ICM) primarily observed across cosmological distances?",
+          "options": [
+            "Through 21-cm radio emission",
+            "Through X-ray radiation emitted via thermal bremsstrahlung",
+            "Through direct optical imaging of individual atoms",
+            "Through gamma-ray Cherenkov telescopes"
+          ],
+          "answer_index": 1,
+          "explanation": "The ICM consists of superheated plasma at tens of millions of kelvins that shines brightly in X-rays.",
+          "resource_id": "n15-r261"
+        },
+        {
+          "question_id": "n15-q267",
+          "question": "What physical mechanism causes the Sunyaev-Zel'dovich effect in galaxy clusters?",
+          "options": [
+            "Inverse Compton scattering of CMB photons by hot electrons in the ICM",
+            "Synchrotron radiation from relativistic electrons in cluster cores",
+            "Gravitational micro-lensing of background quasars",
+            "Atomic line absorption by cold gas clouds"
+          ],
+          "answer_index": 0,
+          "explanation": "Hot electrons in the intracluster medium scatter cosmic microwave background photons, distorting the spectrum.",
+          "resource_id": "n15-r262"
+        },
+        {
+          "question_id": "n15-q268",
+          "question": "Which of the following best describes the large-scale distribution of matter in the universe?",
+          "options": [
+            "A completely uniform and isotropic gas cloud",
+            "A cosmic web of filaments, sheets, and large voids",
+            "A random distribution without any large-scale correlation",
+            "A set of concentric spherical shells centered on the Milky Way"
+          ],
+          "answer_index": 1,
+          "explanation": "Cosmic structures form a hierarchical web characterized by dense filaments and massive clusters surrounding vast voids.",
+          "resource_id": "n15-r264"
+        },
+        {
+          "question_id": "n15-q269",
+          "question": "What process strips gas from spiral galaxies as they travel rapidly through a dense cluster?",
+          "options": [
+            "Tidal stripping by individual stars",
+            "Ram-pressure stripping due to the intracluster medium",
+            "Photoionization by active galactic nuclei",
+            "Magnetic reconnection in stellar coronas"
+          ],
+          "answer_index": 1,
+          "explanation": "As galaxies move through the dense ICM, the ram pressure sweeps out their cold gas, forming tails.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n16",
+      "name": "Gravitational Lensing",
+      "description": "Understand the bending of light by massive objects and its use as a cosmological probe.",
+      "parent_ids": [
+        "n13"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n16-r270",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Dark matter - Wikipedia",
+          "url": "http://www.wikipedia.org/wiki/Dark%20_matter",
+          "description": "Examine how strong lensing produces arcs and measures cluster mass.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:55Z"
+        },
+        {
+          "resource_id": "n16-r271",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Weak gravitational lensing",
+          "url": "https://en.wikipedia.org/wiki/Weak_gravitational_lensing",
+          "description": "Understand weak lensing and how coherent distortions map dark matter.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:55Z"
+        },
+        {
+          "resource_id": "n16-r272",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Dark matter halo",
+          "url": "https://en.wikipedia.org/wiki/Dark_matter_halo",
+          "description": "Learn about dark matter halos and their role in cosmic structure.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:55Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n16-q273",
+          "question": "What is the primary distinction between strong and weak gravitational lensing?",
+          "options": [
+            "Strong lensing only occurs around stars, while weak lensing occurs around black holes.",
+            "Strong lensing produces dramatic arcs and multiple images, whereas weak lensing causes subtle statistical distortions.",
+            "Strong lensing bends light via quantum effects, while weak lensing is purely classical.",
+            "Weak lensing only affects radio waves, while strong lensing affects visible light."
+          ],
+          "answer_index": 1,
+          "explanation": "Strong lensing creates visible multiple images or arcs, while weak lensing produces tiny, measurable shear distortions.",
+          "resource_id": "n16-r270"
+        },
+        {
+          "question_id": "n16-q274",
+          "question": "Why is gravitational lensing a powerful tool for cosmology?",
+          "options": [
+            "It directly measures total mass, including dark matter, independent of its luminosity.",
+            "It allows astronomers to measure the exact temperature of the emitting source.",
+            "It proves that the speed of light depends on the wavelength in a vacuum.",
+            "It eliminates the need for photometric redshift measurements."
+          ],
+          "answer_index": 0,
+          "explanation": "Lensing depends entirely on the gravitational potential along the line of sight, mapping dark and luminous matter alike.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n16-q275",
+          "question": "What observable feature is analyzed in weak gravitational lensing studies of galaxy clusters?",
+          "options": [
+            "The Doppler shift of individual stars in the foreground lens",
+            "The coherent alignment or apparent shear deformation of background galaxies",
+            "The X-ray luminosity drop across the cluster center",
+            "The polarization of the cosmic microwave background"
+          ],
+          "answer_index": 1,
+          "explanation": "Weak lensing looks at statistical shear patterns in large numbers of background galaxies.",
+          "resource_id": "n16-r270"
+        },
+        {
+          "question_id": "n16-q276",
+          "question": "What is a dark matter halo in the context of modern physical cosmology?",
+          "options": [
+            "A luminous ring of gas surrounding active galactic nuclei",
+            "A basic unit of cosmological structure enveloping galaxies and clusters",
+            "An artifact caused by instrumental aberrations in telescopes",
+            "A shell of antimatter surrounding the observable universe"
+          ],
+          "answer_index": 1,
+          "explanation": "Dark matter halos form the foundational potential wells where galaxies and clusters assemble.",
+          "resource_id": "n16-r272"
+        },
+        {
+          "question_id": "n16-q277",
+          "question": "In gravitational lensing theory, what does the bending angle of a light ray primarily depend on?",
+          "options": [
+            "The color and chemical composition of the background source",
+            "The mass distribution and gravitational potential of the foreground lens",
+            "The orbital speed of the observer around the Sun",
+            "The expansion rate of the universe at the location of the source"
+          ],
+          "answer_index": 1,
+          "explanation": "General relativity dictates that light deflection is governed by the mass profile and gravitational potential of the lens.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n17",
+      "name": "Cosmology and the Expanding Universe",
+      "description": "Study Hubble's law, Robertson-Walker metrics, and cosmological models of the expanding universe.",
+      "parent_ids": [
+        "n15"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n17-r278",
+          "type": "article",
+          "source_id": "libretexts.org",
+          "name": "7.2: The Friedmann-Lemaitre-Robertson-Walker Metric - Physics LibreTexts",
+          "url": "https://phys.libretexts.org/Courses/Skidmore_College/Introduction_to_General_Relativity/07%3A_Cosmology/7.02%3A_The_Friedmann-Lemaitre-Robertson-Walker_Metric",
+          "description": "Explains the derivation and components of the Friedmann-Lemaître-Robertson-Walker (FLRW) metric under homogeneity and isotropy.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:05:21Z"
+        },
+        {
+          "resource_id": "n17-r279",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Hubble's law",
+          "url": "https://en.wikipedia.org/wiki/Hubble%27s_law",
+          "description": "Details Hubble's law, the definition of proper distance, and its connection to the cosmological metric expansion.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:05:21Z"
+        },
+        {
+          "resource_id": "n17-r280",
+          "type": "article",
+          "source_id": "openstax.org",
+          "name": "26.5 The Expanding Universe - Astronomy | OpenStax",
+          "url": "https://openstax.org/books/astronomy/pages/26-5-the-expanding-universe",
+          "description": "Provides introductory concepts and historical/observational context on the linear velocity-distance relation in the expanding universe.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:05:21Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n17-q281",
+          "question": "What fundamental geometric assumption underlies the derivation of the Friedmann-Lemaître-Robertson-Walker (FLRW) metric?",
+          "options": [
+            "Homogeneity and isotropy on large scales",
+            "Static and eternal equilibrium",
+            "Anisotropy and non-uniform density fluctuations",
+            "Flat Euclidean geometry without time dependence"
+          ],
+          "answer_index": 0,
+          "explanation": "The FLRW metric is uniquely determined by assuming that the universe is both homogeneous and isotropic on large scales.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n17-q282",
+          "question": "In the context of Hubble's law, how is the recessional velocity $v$ of a distant galaxy related to its proper distance $d$?",
+          "options": [
+            "v is inversely proportional to d squared",
+            "v is directly proportional to proper distance d via the Hubble parameter",
+            "v is constant regardless of proper distance d",
+            "v depends exponentially on the square root of d"
+          ],
+          "answer_index": 1,
+          "explanation": "Hubble's law states that proper recession velocity is proportional to proper distance, expressed as v = H times d.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n17-q283",
+          "question": "What role does the scale factor $a(t)$ play in the FLRW metric?",
+          "options": [
+            "It measures the local gravitational potential of individual stars.",
+            "It determines the angular momentum of rotating galaxies.",
+            "It characterizes the relative expansion or contraction of spatial slices as a function of cosmic time.",
+            "It acts as a constant parameter limiting maximum particle velocity."
+          ],
+          "answer_index": 2,
+          "explanation": "The scale factor a(t) scales spatial distances in the FLRW metric over cosmic time, describing the overall kinematics of expansion.",
+          "resource_id": "n17-r278"
+        },
+        {
+          "question_id": "n17-q284",
+          "question": "Why can distant galaxies in an expanding universe recede at speeds exceeding the speed of light in a vacuum?",
+          "options": [
+            "Because special relativity applies only locally, while cosmological expansion involves the dynamical stretching of the metric itself.",
+            "Because light travels faster through intergalactic plasma.",
+            "Because particles acquire relativistic mass increases that cancel speed limits.",
+            "Because the cosmological constant creates a local vacuum breakdown."
+          ],
+          "answer_index": 0,
+          "explanation": "Superluminal recession velocities arise because the space between galaxies is expanding, which is not restricted by special relativity's speed limit for objects moving through local space.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n17-q285",
+          "question": "How is the Hubble parameter $H(t)$ formally defined using the scale factor $a(t)$?",
+          "options": [
+            "H(t) = a(t) / t",
+            "H(t) = \\dot{a}(t) \\cdot a(t)",
+            "H(t) = \\frac{\\dot{a}(t)}{a(t)}",
+            "H(t) = \\frac{d^2a}{dt^2} / \\dot{a}(t)"
+          ],
+          "answer_index": 2,
+          "explanation": "The Hubble parameter is defined as the fractional rate of change of the scale factor, H(t) = \\dot{a}(t)/a(t).",
+          "resource_id": "n17-r279"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n18",
+      "name": "The Early Universe and Cosmic Microwave Background",
+      "description": "Explore primordial nucleosynthesis, inflation, and the physics of the cosmic microwave background.",
+      "parent_ids": [
+        "n17"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n18-r253",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Lambda-CDM model",
+          "url": "https://en.wikipedia.org/wiki/Lambda-CDM_model",
+          "description": "Discusses how cosmic inflation and the Lambda-CDM model successfully account for CMB anisotropies and spatial irregularities.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:44Z"
+        },
+        {
+          "resource_id": "n18-r254",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Big Bang",
+          "url": "https://en.wikipedia.org/wiki/Big_Bang",
+          "description": "Explains how cosmic inflation solves the horizon problem by causing a period of exponential expansion in the early universe.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:44Z"
+        },
+        {
+          "resource_id": "n18-r255",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Cosmic inflation",
+          "url": "https://en.wikipedia.org/wiki/Cosmic_inflation",
+          "description": "Describes how cosmic inflation smooths out inhomogeneities and stretches tiny quantum fluctuations to macroscopic scales.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:04:44Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n18-q256",
+          "question": "Which major cosmological puzzle is directly resolved by the rapid exponential expansion postulated during cosmic inflation?",
+          "options": [
+            "The stellar aberration problem",
+            "The horizon problem",
+            "The planetary retrograde motion problem",
+            "The solar neutrino puzzle"
+          ],
+          "answer_index": 1,
+          "explanation": "Inflation solves the horizon problem by allowing regions now on opposite sides of the observable universe to have been in causal contact prior to the inflationary epoch.",
+          "resource_id": "n18-r254"
+        },
+        {
+          "question_id": "n18-q257",
+          "question": "What is the origin of the tiny temperature fluctuations (anisotropies) observed in the Cosmic Microwave Background (CMB)?",
+          "options": [
+            "Thermal noise from instrumental receivers",
+            "Quantum fluctuations generated and amplified during cosmic inflation",
+            "Interference from nearby galactic dust clouds",
+            "Collisions between active galactic nuclei"
+          ],
+          "answer_index": 1,
+          "explanation": "Minute density perturbations originating from quantum fluctuations during inflation are stretched by expansion, ultimately seeding the CMB anisotropies and cosmic structure.",
+          "resource_id": "n18-r253"
+        },
+        {
+          "question_id": "n18-q258",
+          "question": "During which early cosmological epoch did the synthesis of light atomic nuclei like deuterium, helium, and lithium primarily take place?",
+          "options": [
+            "Recombination epoch",
+            "Big Bang nucleosynthesis",
+            "Quark-gluon deconfinement phase",
+            "Epoch of reionization"
+          ],
+          "answer_index": 1,
+          "explanation": "Big Bang nucleosynthesis occurred within the first few minutes of the universe when temperatures dropped sufficiently for protons and neutrons to form stable light nuclei.",
+          "resource_id": "n18-r253"
+        },
+        {
+          "question_id": "n18-q259",
+          "question": "How does cosmic inflation affect the spatial curvature parameter of the early universe?",
+          "options": [
+            "It drastically increases spatial curvature away from flat geometry.",
+            "It drives the spatial curvature parameter toward flatness.",
+            "It induces an unstable hyperbolic geometry.",
+            "It has no discernible impact on spatial curvature."
+          ],
+          "answer_index": 1,
+          "explanation": "Inflation stretches space enormously, which rapidly flushes out initial curvature and leaves the observable universe extremely close to spatially flat.",
+          "resource_id": "n18-r255"
+        },
+        {
+          "question_id": "n18-q260",
+          "question": "What physical state change of the universe allowed the CMB photons to freely travel across space without frequent scattering, leading to the last scattering surface?",
+          "options": [
+            "Neutrino decoupling",
+            "Quark-gluon plasma formation",
+            "Recombination of electrons and nuclei into neutral atoms",
+            "Supernova explosions of the first stars"
+          ],
+          "answer_index": 2,
+          "explanation": "During recombination, electrons combined with protons to form neutral hydrogen, making the universe transparent to photons and creating the last scattering surface of the CMB.",
+          "resource_id": "n18-r253"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    }
+  ]
+}

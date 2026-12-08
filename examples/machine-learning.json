@@ -1,0 +1,2001 @@
+{
+  "format_version": 1,
+  "graph_id": "1fb2cc50-7757-4fd3-830e-3989a46133f6",
+  "name": "Machine Learning",
+  "scope": "standard",
+  "updated_at": "2026-12-08T00:07:05Z",
+  "next_number": 158,
+  "brief": {
+    "learner": "A student with Python and basic linear algebra skills wanting a solid overview of machine learning.",
+    "include": [],
+    "exclude": [],
+    "pasted_topics": []
+  },
+  "built_with": {
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 1,
+    "seed": 7
+  },
+  "sources": [
+    {
+      "source_id": "ocw.mit.edu",
+      "name": "MIT OpenCourseWare",
+      "hidden": false,
+      "status": "ok",
+      "detail": "3 kept",
+      "updated_at": "2026-12-08T00:06:43Z"
+    },
+    {
+      "source_id": "wikipedia.org",
+      "name": "Wikipedia",
+      "hidden": false,
+      "status": "ok",
+      "detail": "27 kept",
+      "updated_at": "2026-12-08T00:07:05Z"
+    },
+    {
+      "source_id": "khanacademy.org",
+      "name": "Khan Academy",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-08T00:06:43Z"
+    },
+    {
+      "source_id": "openstax.org",
+      "name": "OpenStax",
+      "hidden": false,
+      "status": "ok",
+      "detail": "2 kept",
+      "updated_at": "2026-12-08T00:06:47Z"
+    },
+    {
+      "source_id": "libretexts.org",
+      "name": "LibreTexts",
+      "hidden": false,
+      "status": "ok",
+      "detail": "1 kept",
+      "updated_at": "2026-12-08T00:07:05Z"
+    },
+    {
+      "source_id": "instructables.com",
+      "name": "Instructables",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-08T00:06:43Z"
+    },
+    {
+      "source_id": "youtube.com",
+      "name": "YouTube",
+      "hidden": false,
+      "status": "skipped",
+      "detail": "budget used up",
+      "updated_at": "2026-12-08T00:07:05Z"
+    },
+    {
+      "source_id": "learn.mit.edu",
+      "name": "MIT Learn",
+      "hidden": false,
+      "status": "ok",
+      "detail": "1 kept",
+      "updated_at": "2026-12-08T00:06:47Z"
+    },
+    {
+      "source_id": "arxiv.org",
+      "name": "arXiv",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-08T00:06:43Z"
+    },
+    {
+      "source_id": "huggingface.co",
+      "name": "Hugging Face Papers",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-08T00:06:43Z"
+    },
+    {
+      "source_id": "web",
+      "name": "Web search",
+      "hidden": false,
+      "status": "ok",
+      "detail": "3 kept",
+      "updated_at": "2026-12-08T00:06:48Z"
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "n01",
+      "name": "Introduction to Machine Learning",
+      "description": "Overview of machine learning paradigms, types of learning, and real-world applications.",
+      "parent_ids": [],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n01-r66",
+          "type": "article",
+          "source_id": "web",
+          "name": "Machine Learning Paradigms - Introduction to Machine Learning",
+          "url": "https://www.wolfram.com/language/introduction-machine-learning/machine-learning-paradigms",
+          "description": "Explains the fundamental machine learning paradigms including supervised, unsupervised, and reinforcement learning.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        },
+        {
+          "resource_id": "n01-r67",
+          "type": "course",
+          "source_id": "learn.mit.edu",
+          "name": "Introduction to Machine Learning",
+          "url": "https://learn.mit.edu/search?resource=16193&resource_title=introduction-to-machine-learning",
+          "description": "An MIT course introducing core machine learning principles and applications.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n01-q68",
+          "question": "What defines supervised learning?",
+          "options": [
+            "Learning from input-output pairs or labeled examples",
+            "Exploring data without any guidance or labels",
+            "Maximizing rewards through trial and error in an environment",
+            "Randomly guessing outcomes until correct"
+          ],
+          "answer_index": 0,
+          "explanation": "Supervised learning relies on labeled datasets containing both input features and corresponding target outputs.",
+          "resource_id": "n01-r66"
+        },
+        {
+          "question_id": "n01-q69",
+          "question": "Which of the following is a classic goal of unsupervised learning?",
+          "options": [
+            "Predicting a continuous stock price from past data",
+            "Grouping unlabeled data into clusters based on similarity",
+            "Training an agent to win a video game via rewards",
+            "Classifying emails strictly as spam or not spam using labels"
+          ],
+          "answer_index": 1,
+          "explanation": "Unsupervised learning discovers hidden patterns or intrinsic structures, such as clustering, in unlabeled data.",
+          "resource_id": "n01-r66"
+        },
+        {
+          "question_id": "n01-q70",
+          "question": "How does reinforcement learning differ primarily from supervised learning?",
+          "options": [
+            "It uses massive pre-labeled image datasets",
+            "It relies on trial-and-error interactions and scalar rewards to achieve a goal",
+            "It requires no data whatsoever",
+            "It only works for linear regression problems"
+          ],
+          "answer_index": 1,
+          "explanation": "Reinforcement learning involves an agent learning optimal actions through sequential interactions and rewards.",
+          "resource_id": "n01-r66"
+        },
+        {
+          "question_id": "n01-q71",
+          "question": "Which real-world task is best suited for a supervised classification algorithm?",
+          "options": [
+            "Segmenting customer purchase history into unknown market segments",
+            "Diagnosing whether a tumor is malignant or benign based on historical medical records",
+            "Navigating an autonomous drone through an unknown obstacle course",
+            "Compressing high-dimensional audio files"
+          ],
+          "answer_index": 1,
+          "explanation": "Medical diagnosis using historical labeled records is a standard supervised classification problem.",
+          "resource_id": "n01-r67"
+        },
+        {
+          "question_id": "n01-q72",
+          "question": "Why is dimensionality reduction categorized under unsupervised learning?",
+          "options": [
+            "Because it requires target labels for every feature",
+            "Because it simplifies data representation by finding structure without relying on explicit class labels",
+            "Because it optimizes cumulative reward signals",
+            "Because it only applies to supervised neural networks"
+          ],
+          "answer_index": 1,
+          "explanation": "Dimensionality reduction techniques operate on unlabeled data to capture essential features or lower dimensions.",
+          "resource_id": "n01-r66"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n02",
+      "name": "Exploratory Data Analysis and Preprocessing",
+      "description": "Techniques for cleaning, transforming, and visualizing data prior to modeling.",
+      "parent_ids": [
+        "n01"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n02-r73",
+          "type": "article",
+          "source_id": "openstax.org",
+          "name": "pandas - Python Data Analysis Library",
+          "url": "https://openstax.org/r/panda",
+          "description": "Official documentation and overview of pandas for data manipulation and analysis in Python.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        },
+        {
+          "resource_id": "n02-r74",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Matplotlib",
+          "url": "https://en.wikipedia.org/wiki/Matplotlib",
+          "description": "Overview of Matplotlib as a fundamental Python library for data visualization.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n02-q75",
+          "question": "What is the primary purpose of exploratory data analysis (EDA) prior to machine learning modeling?",
+          "options": [
+            "To deploy the model into a production web server",
+            "To understand data distributions, spot anomalies, handle missing values, and clean the dataset",
+            "To compute exact derivatives of neural network loss functions",
+            "To write final research papers"
+          ],
+          "answer_index": 1,
+          "explanation": "EDA allows practitioners to inspect data properties, handle imperfections, and guide subsequent modeling choices.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n02-q76",
+          "question": "Which Python library is most commonly used for tabular data manipulation and handling missing values?",
+          "options": [
+            "Matplotlib",
+            "Pandas",
+            "Urllib",
+            "Math"
+          ],
+          "answer_index": 1,
+          "explanation": "Pandas provides high-performance, easy-to-use data structures like DataFrames specifically designed for tabular data handling.",
+          "resource_id": "n02-r73"
+        },
+        {
+          "question_id": "n02-q77",
+          "question": "Why is feature scaling (such as standardization or normalization) important in data preprocessing?",
+          "options": [
+            "It guarantees that models will never overfit",
+            "It ensures features with larger numerical ranges do not disproportionately dominate distance-based or gradient-based algorithms",
+            "It automatically generates missing labels",
+            "It converts categorical text into integers"
+          ],
+          "answer_index": 1,
+          "explanation": "Scaling places all features on a comparable scale, preventing variables with large magnitudes from skewing learning algorithms.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n02-q78",
+          "question": "Which Matplotlib function is typically used to create a basic scatter plot to examine the relationship between two continuous variables?",
+          "options": [
+            "plt.plot()",
+            "plt.scatter()",
+            "plt.hist()",
+            "plt.bar()"
+          ],
+          "answer_index": 1,
+          "explanation": "plt.scatter() is designed to display points on a two-dimensional plane to visualize correlations between two variables.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n02-q79",
+          "question": "What is a standard approach in pandas for addressing missing numerical values in a dataset column?",
+          "options": [
+            "Deleting the entire dataset immediately",
+            "Imputing missing values with statistical measures like the mean or median, or dropping affected rows",
+            "Multiplying all rows by zero",
+            "Replacing them with random strings"
+          ],
+          "answer_index": 1,
+          "explanation": "Common preprocessing steps for missing data include imputation (using mean/median) or dropping incomplete entries.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n03",
+      "name": "Linear Regression",
+      "description": "Predicting continuous outcomes using linear models and least squares optimization.",
+      "parent_ids": [
+        "n02"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n03-r80",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Linear regression - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Linear_regression",
+          "description": "Comprehensive overview of linear regression and least squares estimation principles.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        },
+        {
+          "resource_id": "n03-r81",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Ordinary least squares",
+          "url": "https://en.wikipedia.org/wiki/Ordinary_least_squares",
+          "description": "Explanation of ordinary least squares (OLS) and geometric interpretations of linear regression.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n03-q82",
+          "question": "What is the primary goal of simple linear regression?",
+          "options": [
+            "To categorize inputs into distinct discrete classes",
+            "To model the linear relationship between a single independent predictor and a continuous dependent outcome",
+            "To maximize a reward function through environmental feedback",
+            "To cluster unlabeled observations"
+          ],
+          "answer_index": 1,
+          "explanation": "Simple linear regression estimates a continuous target variable using a linear function of one predictor.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n03-q83",
+          "question": "What optimization criterion does Ordinary Least Squares (OLS) use to fit a linear regression model?",
+          "options": [
+            "Maximizing the sum of absolute errors",
+            "Minimizing the sum of squared residuals (differences between actual and predicted values)",
+            "Maximizing classification accuracy",
+            "Minimizing the number of features"
+          ],
+          "answer_index": 1,
+          "explanation": "OLS finds model parameters by minimizing the sum of squared prediction errors.",
+          "resource_id": "n03-r80"
+        },
+        {
+          "question_id": "n03-q84",
+          "question": "How do you interpret the coefficient (slope) of an independent variable in a multiple linear regression model?",
+          "options": [
+            "The expected change in the dependent variable for a one-unit increase in that predictor, holding all other predictors constant",
+            "The exact probability that the target is true",
+            "The total variance of the dataset",
+            "The learning rate of the gradient descent algorithm"
+          ],
+          "answer_index": 0,
+          "explanation": "Regression coefficients represent the partial derivative effect of each feature on the outcome while controlling for others.",
+          "resource_id": "n03-r81"
+        },
+        {
+          "question_id": "n03-q85",
+          "question": "What distinguishes multiple linear regression from simple linear regression?",
+          "options": [
+            "Multiple linear regression uses a logistic sigmoid activation function",
+            "Multiple linear regression incorporates two or more independent predictor variables",
+            "Multiple linear regression cannot be solved using least squares",
+            "Multiple linear regression only predicts binary outcomes"
+          ],
+          "answer_index": 1,
+          "explanation": "Multiple linear regression extends the simple model to handle multiple explanatory predictor variables.",
+          "resource_id": "n03-r80"
+        },
+        {
+          "question_id": "n03-q86",
+          "question": "In the context of OLS linear regression, what does a residual represent?",
+          "options": [
+            "The difference between the actual observed target value and the model's predicted value",
+            "The regularization penalty applied to large weights",
+            "The correlation between two independent features",
+            "The proportion of missing data points"
+          ],
+          "answer_index": 0,
+          "explanation": "A residual is the vertical distance (error) between the actual data point and the regression line.",
+          "resource_id": "n03-r81"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n04",
+      "name": "Logistic Regression",
+      "description": "Solving binary classification problems using the logistic sigmoid function.",
+      "parent_ids": [
+        "n03"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n04-r87",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Logistic regression - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Logistic_regression",
+          "description": "Detailed overview of logistic regression, log-odds, and binary classification models.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        },
+        {
+          "resource_id": "n04-r88",
+          "type": "article",
+          "source_id": "openstax.org",
+          "name": "6.2 Classification Using Machine Learning - Principles of Data Science | OpenStax",
+          "url": "https://openstax.org/books/principles-data-science/pages/6-2-classification-using-machine-learning",
+          "description": "Explanation of logistic regression classification and the sigmoid function.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n04-q89",
+          "question": "What is the primary purpose of logistic regression?",
+          "options": [
+            "Predicting arbitrary continuous unbounded numerical values",
+            "Solving binary classification problems by estimating the probability of a given input belonging to a class",
+            "Clustering unlabeled data points into groups",
+            "Optimizing robot navigation policies"
+          ],
+          "answer_index": 1,
+          "explanation": "Logistic regression is a supervised learning model used for predicting categorical binary outcomes.",
+          "resource_id": "n04-r87"
+        },
+        {
+          "question_id": "n04-q90",
+          "question": "What is the range of output values produced by the logistic sigmoid function?",
+          "options": [
+            "Negative infinity to positive infinity",
+            "Between 0 and 1",
+            "Exactly -1 or +1",
+            "Zero to infinity"
+          ],
+          "answer_index": 1,
+          "explanation": "The sigmoid function maps any real-valued number into a bounded range between 0 and 1, interpretable as a probability.",
+          "resource_id": "n04-r88"
+        },
+        {
+          "question_id": "n04-q91",
+          "question": "How is a decision boundary established in binary logistic regression?",
+          "options": [
+            "By setting a probability threshold (commonly 0.5) above which an instance is classified as the positive class",
+            "By calculating the exact determinant of the feature covariance matrix",
+            "By running unsupervised hierarchical clustering",
+            "By finding the minimum squared residual sum"
+          ],
+          "answer_index": 0,
+          "explanation": "A decision boundary separates the feature space, typically determined by thresholding the predicted probability at 0.5.",
+          "resource_id": "n04-r88"
+        },
+        {
+          "question_id": "n04-q92",
+          "question": "What does the log-odds (logit) represent in logistic regression?",
+          "options": [
+            "The natural logarithm of the probability of success divided by the probability of failure",
+            "The direct squared error of the predictions",
+            "The sum of all feature weights multiplied by zero",
+            "The ratio of true positives to false positives"
+          ],
+          "answer_index": 0,
+          "explanation": "The logit link function models the log-odds of the event as a linear combination of the independent variables.",
+          "resource_id": "n04-r87"
+        },
+        {
+          "question_id": "n04-q93",
+          "question": "Why is standard linear regression generally unsuitable for binary classification problems?",
+          "options": [
+            "Linear regression outputs can fall outside [0, 1] and lead to poor probability thresholds and distorted sensitivities",
+            "Linear regression requires categorical target variables",
+            "Linear regression cannot handle more than one feature",
+            "Linear regression is computationally slower than logistic regression"
+          ],
+          "answer_index": 0,
+          "explanation": "Linear regression produces unbounded continuous predictions, making it poorly suited for modeling bounded probabilities.",
+          "resource_id": "n04-r88"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n05",
+      "name": "Regularization Techniques",
+      "description": "Preventing overfitting in linear models using L1 and L2 penalty terms.",
+      "parent_ids": [
+        "n03"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n05-r94",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Regularization (mathematics)",
+          "url": "https://en.wikipedia.org/wiki/Regularization_(mathematics)",
+          "description": "Overview of regularization techniques, including L1 (Lasso) and L2 (Ridge) penalties to prevent overfitting.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        },
+        {
+          "resource_id": "n05-r95",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Lasso (statistics)",
+          "url": "https://en.wikipedia.org/wiki/Lasso_(statistics)",
+          "description": "Explanation of Lasso regression for shrinkage and feature selection.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n05-q96",
+          "question": "What is the main purpose of regularization in linear models?",
+          "options": [
+            "To speed up data loading times in pandas",
+            "To prevent overfitting by penalizing overly complex models with large coefficients",
+            "To convert unsupervised problems into supervised ones",
+            "To completely eliminate the need for training data"
+          ],
+          "answer_index": 1,
+          "explanation": "Regularization adds a penalty term to the loss function to discourage extreme weights, improving generalization to unseen data.",
+          "resource_id": "n05-r94"
+        },
+        {
+          "question_id": "n05-q97",
+          "question": "How does Ridge (L2) regularization affect coefficient magnitudes?",
+          "options": [
+            "It shrinks all coefficients closer to zero uniformly without typically setting them exactly to zero",
+            "It sets irrelevant coefficients strictly to zero for feature selection",
+            "It increases coefficient magnitudes exponentially",
+            "It leaves coefficients completely unaffected"
+          ],
+          "answer_index": 0,
+          "explanation": "Ridge regression adds a penalty proportional to the sum of squared coefficients, shrinking them smoothly toward zero.",
+          "resource_id": "n05-r94"
+        },
+        {
+          "question_id": "n05-q98",
+          "question": "What distinct feature does Lasso (L1) regularization provide compared to Ridge regression?",
+          "options": [
+            "It performs automatic feature selection by driving some coefficients exactly to zero",
+            "It prevents models from using more than one feature",
+            "It relies entirely on unconstrained least squares",
+            "It only works on non-linear neural networks"
+          ],
+          "answer_index": 0,
+          "explanation": "Due to the absolute value penalty in L1 regularization, Lasso can force coefficients of unimportant features to be exactly zero.",
+          "resource_id": "n05-r95"
+        },
+        {
+          "question_id": "n05-q99",
+          "question": "How does introducing regularization impact the bias-variance tradeoff?",
+          "options": [
+            "It intentionally introduces a small amount of bias to significantly reduce variance and improve overall test performance",
+            "It increases model variance infinitely",
+            "It eliminates both bias and variance completely",
+            "It has no effect on bias or variance"
+          ],
+          "answer_index": 0,
+          "explanation": "Regularization trades a slight increase in training bias for a substantial reduction in model variance on test data.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n05-q100",
+          "question": "What penalty term is added to the loss function in Lasso (L1) regression?",
+          "options": [
+            "The sum of the squared coefficient values",
+            "The sum of the absolute values of the coefficients",
+            "The product of all features",
+            "The maximum residual value"
+          ],
+          "answer_index": 1,
+          "explanation": "Lasso regularization penalizes the sum of the absolute values of the regression coefficients.",
+          "resource_id": "n05-r94"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n06",
+      "name": "Evaluation Metrics and Model Validation",
+      "description": "Assessing model performance using cross-validation, precision, recall, and ROC-AUC.",
+      "parent_ids": [
+        "n04"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n06-r101",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Receiver operating characteristic",
+          "url": "https://en.wikipedia.org/wiki/Receiver_operating_characteristic",
+          "description": "Explanation of Receiver Operating Characteristic (ROC) curves, AUC, and binary classification evaluation metrics.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        },
+        {
+          "resource_id": "n06-r102",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Cross-validation (statistics)",
+          "url": "https://en.wikipedia.org/wiki/Cross-validation_(statistics)",
+          "description": "Overview of cross-validation strategies for statistical model validation.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:47Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n06-q103",
+          "question": "What is the primary purpose of k-fold cross-validation?",
+          "options": [
+            "To robustly estimate a model's performance on unseen data by training and testing on multiple data splits",
+            "To accelerate the training speed of linear regressions",
+            "To convert unstructured text data into numerical vectors",
+            "To replace the need for a test dataset entirely"
+          ],
+          "answer_index": 0,
+          "explanation": "Cross-validation splits data into k subsets, iteratively training on k-1 and validating on the remaining part to ensure reliable performance estimates.",
+          "resource_id": "n06-r102"
+        },
+        {
+          "question_id": "n06-q104",
+          "question": "What does a confusion matrix display for a binary classification model?",
+          "options": [
+            "The exact distribution of missing values in pandas DataFrames",
+            "A tabular breakdown of true positives, false positives, true negatives, and false negatives",
+            "The correlation coefficients between all input features",
+            "The learning rate decay schedule"
+          ],
+          "answer_index": 1,
+          "explanation": "A confusion matrix summarizes classification results by comparing predicted classes against actual ground truth labels.",
+          "resource_id": "n06-r101"
+        },
+        {
+          "question_id": "n06-q105",
+          "question": "How is precision defined in the context of binary classification evaluation?",
+          "options": [
+            "The proportion of predicted positives that are actually correct (True Positives / Predicted Positives)",
+            "The total number of correct predictions divided by all samples",
+            "The ratio of false negatives to true positives",
+            "The area under the ROC curve"
+          ],
+          "answer_index": 0,
+          "explanation": "Precision measures the accuracy of positive predictions made by the classifier.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n06-q106",
+          "question": "What does recall (sensitivity) measure?",
+          "options": [
+            "The ability of the model to identify all actual positive instances (True Positives / Actual Positives)",
+            "The proportion of negative instances correctly classified",
+            "The speed of model inference",
+            "The amount of regularization applied"
+          ],
+          "answer_index": 0,
+          "explanation": "Recall measures the completeness or coverage of the positive class by finding all true positive instances.",
+          "resource_id": "n06-r101"
+        },
+        {
+          "question_id": "n06-q107",
+          "question": "What does the ROC-AUC score evaluate for a binary classifier?",
+          "options": [
+            "The exact training time in seconds",
+            "The ability of the classifier to discriminate between positive and classes across all possible classification thresholds",
+            "The optimal number of clusters in unsupervised learning",
+            "The degree of multicollinearity among features"
+          ],
+          "answer_index": 1,
+          "explanation": "ROC-AUC evaluates ranking and separability performance across all classification thresholds.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n07",
+      "name": "Decision Trees",
+      "description": "Building tree-based models for classification and regression tasks based on feature splits.",
+      "parent_ids": [
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n07-r19",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Information gain (decision tree) - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Information_gain_in_decision_trees",
+          "description": "Explains information gain and entropy concepts used for splitting nodes in decision trees.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n07-r20",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Decision tree learning",
+          "url": "https://en.wikipedia.org/wiki/Decision_tree_learning",
+          "description": "Covers Gini impurity as an alternative impurity measure to entropy.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n07-r21",
+          "type": "article",
+          "source_id": "ocw.mit.edu",
+          "name": "15.097 Lecture 8: Decision trees - MIT OpenCourseWare",
+          "url": "https://ocw.mit.edu/courses/15-097-prediction-machine-learning-and-statistics-spring-2012/f5678de0e329ce097fc6ec6182ebaea2_MIT15_097S12_lec08.pdf",
+          "description": "MIT lecture notes detailing entropy calculation and information gain for decision tree construction.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n07-q22",
+          "question": "What does entropy measure in the context of decision trees?",
+          "options": [
+            "The physical temperature of the model",
+            "The impurity or randomness of a dataset",
+            "The total number of terminal leaves",
+            "The execution time of the algorithm"
+          ],
+          "answer_index": 1,
+          "explanation": "Entropy quantifies the impurity or uncertainty of a set of labels at a given node.",
+          "resource_id": "n07-r19"
+        },
+        {
+          "question_id": "n07-q23",
+          "question": "How is information gain defined when splitting a node on an attribute?",
+          "options": [
+            "The sum of parent and child entropies",
+            "The entropy of the parent node minus the weighted sum of child entropies",
+            "The ratio of correctly classified points to total points",
+            "The maximum depth of the resulting subtree"
+          ],
+          "answer_index": 1,
+          "explanation": "Information gain measures the expected reduction in entropy achieved by splitting on a particular attribute.",
+          "resource_id": "n07-r21"
+        },
+        {
+          "question_id": "n07-q24",
+          "question": "What is the primary purpose of Gini impurity in decision trees?",
+          "options": [
+            "To measure how often a randomly chosen element would be incorrectly labeled",
+            "To regulate the learning rate of gradient descent",
+            "To calculate the Euclidean distance between data points",
+            "To determine the optimal number of clusters"
+          ],
+          "answer_index": 0,
+          "explanation": "Gini impurity measures the probability of a hypothetical misclassification of a randomly chosen element.",
+          "resource_id": "n07-r20"
+        },
+        {
+          "question_id": "n07-q25",
+          "question": "When is a node considered completely pure?",
+          "options": [
+            "When its entropy is at its maximum possible value",
+            "When it contains equal proportions of all target classes",
+            "When all samples in the node belong to a single class",
+            "When the split feature is continuous"
+          ],
+          "answer_index": 2,
+          "explanation": "A node is pure when all its elements belong to a single class, resulting in zero entropy or Gini impurity.",
+          "resource_id": "n07-r19"
+        },
+        {
+          "question_id": "n07-q26",
+          "question": "How do decision trees handle regression tasks during construction?",
+          "options": [
+            "By computing softmax probabilities across all classes",
+            "By minimizing variance or mean squared error within the nodes",
+            "By mapping features onto linear hyperplanes",
+            "By assigning the median of the entire dataset to every leaf"
+          ],
+          "answer_index": 1,
+          "explanation": "For regression, decision trees typically split nodes to minimize variance or mean squared error.",
+          "resource_id": "n07-r21"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n08",
+      "name": "K-Nearest Neighbors",
+      "description": "Instance-based learning for classification and regression using distance metrics.",
+      "parent_ids": [
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n08-r27",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "k-nearest neighbors algorithm - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/K-Nearest_Neighbours",
+          "description": "Details the K-nearest neighbors algorithm and common distance metrics like Euclidean distance.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n08-r28",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Curse of dimensionality",
+          "url": "https://en.wikipedia.org/wiki/Curse_of_dimensionality",
+          "description": "Explains the curse of dimensionality and its impact on distance functions in high-dimensional spaces.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n08-r29",
+          "type": "article",
+          "source_id": "ocw.mit.edu",
+          "name": "15.097 Lecture 6: k-nearest neighbors",
+          "url": "https://ocw.mit.edu/courses/15-097-prediction-machine-learning-and-statistics-spring-2012/31acd2338cdcd636d1599c98a7bf1743_MIT15_097S12_lec06.pdf",
+          "description": "MIT lecture notes discussing hyperparameter K tuning and computational complexity in K-NN.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n08-q30",
+          "question": "What type of learning algorithm is K-Nearest Neighbors (KNN)?",
+          "options": [
+            "Parametric optimization learning",
+            "Instance-based (lazy) learning",
+            "Unsupervised centroid clustering",
+            "Sequential boosting"
+          ],
+          "answer_index": 1,
+          "explanation": "KNN is an instance-based or lazy learning algorithm because it stores the training data rather than deriving an explicit parametric function.",
+          "resource_id": "n08-r27"
+        },
+        {
+          "question_id": "n08-q31",
+          "question": "What does Euclidean distance measure between two points in feature space?",
+          "options": [
+            "The straight-line segment length between them",
+            "The sum of absolute differences along each coordinate axis",
+            "The cosine of the angle between their vectors",
+            "The probability of belonging to the same class"
+          ],
+          "answer_index": 0,
+          "explanation": "Euclidean distance computes the straight-line L2 distance between two points.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n08-q32",
+          "question": "How does Manhattan distance differ from Euclidean distance?",
+          "options": [
+            "It computes squared differences instead of absolute differences",
+            "It measures distance along axis-parallel paths (L1 norm)",
+            "It only applies to categorical variables",
+            "It is immune to the curse of dimensionality"
+          ],
+          "answer_index": 1,
+          "explanation": "Manhattan distance calculates the sum of absolute differences along each dimension, simulating grid-like movement.",
+          "resource_id": "n08-r27"
+        },
+        {
+          "question_id": "n08-q33",
+          "question": "What is the 'curse of dimensionality' in the context of KNN?",
+          "options": [
+            "As dimensions increase, computational memory decreases exponentially",
+            "As dimensions grow, distances between points converge, making nearest neighbor queries less meaningful",
+            "High dimensions ensure that Euclidean and Manhattan distances become identical",
+            "Models become too simple and suffer from high bias"
+          ],
+          "answer_index": 1,
+          "explanation": "In high-dimensional spaces, the distance between any two points tends to converge, reducing the discriminative power of distance metrics.",
+          "resource_id": "n08-r28"
+        },
+        {
+          "question_id": "n08-q34",
+          "question": "What typically happens when the hyperparameter K is set to a very small value (e.g., K=1)?",
+          "options": [
+            "The model underfits and ignores local data patterns",
+            "The decision boundary becomes overly smooth and linear",
+            "The model becomes sensitive to noise, leading to high variance and overfitting",
+            "Computation time increases exponentially"
+          ],
+          "answer_index": 2,
+          "explanation": "A very small K causes the model to overfit noise in the immediate neighborhood of individual training points.",
+          "resource_id": "n08-r29"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n09",
+      "name": "Support Vector Machines",
+      "description": "Finding optimal separating hyperplanes for classification using kernel methods.",
+      "parent_ids": [
+        "n04",
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n09-r150",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Support vector machine - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/support%20vector%20machine",
+          "description": "An overview of support vector machines detailing max-margin models and non-linear classification via the kernel trick.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:07:05Z"
+        },
+        {
+          "resource_id": "n09-r151",
+          "type": "article",
+          "source_id": "libretexts.org",
+          "name": "10.5: Non-Linearly Separable Data and the Kernel Trick - Business LibreTexts",
+          "url": "https://biz.libretexts.org/Workbench/OER_Textbook_for_Data_Analytics/10%3A_Support_Vector_Machines/10.05%3A_Non-Linearly_Separable_Data_and_the_Kernel_Trick",
+          "description": "An exploration of non-linearly separable data and how the kernel trick implicitly maps data to higher dimensions.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:07:05Z"
+        },
+        {
+          "resource_id": "n09-r152",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Least-squares support vector machine - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Least_squares_support_vector_machine",
+          "description": "An explanation of soft-margin classification using slack variables and Lagrangian optimization.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:07:05Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n09-q153",
+          "question": "What is the primary objective when training a standard linear Support Vector Machine?",
+          "options": [
+            "To minimize the number of training instances",
+            "To maximize the margin between the separating hyperplane and the closest data points of any class",
+            "To ensure all features have a mean of zero and variance of one",
+            "To minimize the dimensionality of the input feature space"
+          ],
+          "answer_index": 1,
+          "explanation": "SVMs find the optimal separating hyperplane by maximizing the margin, which provides better generalization to unseen data.",
+          "resource_id": "n09-r150"
+        },
+        {
+          "question_id": "n09-q154",
+          "question": "What are support vectors in the context of an SVM?",
+          "options": [
+            "All data points belonging to the negative class",
+            "The data points that lie closest to the decision boundary and define the optimal hyperplane",
+            "The orthogonal vectors used to project the data into lower dimensions",
+            "The coefficients of the regularization penalty"
+          ],
+          "answer_index": 1,
+          "explanation": "Support vectors are the critical data points that lie on the margin boundaries and fully determine the position of the optimal hyperplane.",
+          "resource_id": "n09-r150"
+        },
+        {
+          "question_id": "n09-q155",
+          "question": "Why are slack variables introduced in soft-margin classification?",
+          "options": [
+            "To allow some misclassifications or points within the margin when data is not perfectly separable",
+            "To completely eliminate the need for a kernel function",
+            "To speed up matrix inversion during gradient descent",
+            "To remove outlier features before training begins"
+          ],
+          "answer_index": 0,
+          "explanation": "Slack variables permit a controlled degree of constraint violation, making the optimization feasible for noisy or overlapping data distributions.",
+          "resource_id": "n09-r152"
+        },
+        {
+          "question_id": "n09-q156",
+          "question": "What purpose does the kernel trick serve in Support Vector Machines?",
+          "options": [
+            "It computes the explicit high-dimensional coordinates for every individual data point.",
+            "It speeds up linear matrix multiplication by reducing dataset size.",
+            "It calculates inner products in a higher-dimensional feature space implicitly without explicitly mapping the data there.",
+            "It converts multi-class problems into regression tasks."
+          ],
+          "answer_index": 2,
+          "explanation": "The kernel trick evaluates dot products in high dimensions directly using kernel functions, avoiding the heavy computational cost of explicit transformations.",
+          "resource_id": "n09-r151"
+        },
+        {
+          "question_id": "n09-q157",
+          "question": "Which of the following is a common kernel function used for non-linear SVM classification?",
+          "options": [
+            "Sigmoid cross-entropy kernel",
+            "Radial Basis Function (RBF) kernel",
+            "Linear regression kernel",
+            "Softmax activation kernel"
+          ],
+          "answer_index": 1,
+          "explanation": "The Radial Basis Function (RBF) kernel is widely used to project data into an infinite-dimensional space to handle complex non-linear boundaries.",
+          "resource_id": "n09-r151"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n10",
+      "name": "Ensemble Methods: Bagging and Random Forests",
+      "description": "Combining multiple decision trees to improve stability and predictive accuracy.",
+      "parent_ids": [
+        "n07"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n10-r43",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Bootstrap aggregating - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Bootstrap_aggregating",
+          "description": "Introduction to bootstrap aggregating (bagging) as an ensemble meta-algorithm.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n10-r44",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Random forest",
+          "url": "https://en.wikipedia.org/wiki/Random_forest",
+          "description": "Explains how random forests apply bagging and random feature selection to decision trees.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n10-r45",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Random subspace method - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Random_subspace_method",
+          "description": "Describes the random subspace method for reducing correlation among ensemble estimators.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n10-q46",
+          "question": "What is bootstrapping in the context of bagging?",
+          "options": [
+            "Training models sequentially on residual errors",
+            "Sampling the training dataset randomly with replacement to create diverse subsets",
+            "Normalizing input features to have zero mean and unit variance",
+            "Pruning deep decision trees to prevent overfitting"
+          ],
+          "answer_index": 1,
+          "explanation": "Bootstrapping involves drawing random samples with replacement from the original dataset to form new training sets.",
+          "resource_id": "n10-r44"
+        },
+        {
+          "question_id": "n10-q47",
+          "question": "How does bagging reduce generalization error for decision trees?",
+          "options": [
+            "By significantly increasing model bias",
+            "By reducing model variance through averaging multiple independently trained trees",
+            "By enforcing strict linear constraints on tree splits",
+            "By removing all out-of-bag samples from the computation"
+          ],
+          "answer_index": 1,
+          "explanation": "Bagging reduces variance without increasing bias by averaging the predictions of multiple models trained on different bootstrap samples.",
+          "resource_id": "n10-r44"
+        },
+        {
+          "question_id": "n10-q48",
+          "question": "What key feature distinguishes Random Forests from standard bagged decision trees?",
+          "options": [
+            "Random Forests train trees sequentially using gradient descent",
+            "Random Forests consider only a random subset of features at each tree split",
+            "Random Forests never use bootstrapping",
+            "Random Forests are strictly restricted to linear regression tasks"
+          ],
+          "answer_index": 1,
+          "explanation": "Random Forests introduce extra randomness by selecting a random subset of features at each split, decorrelating the individual trees.",
+          "resource_id": "n10-r44"
+        },
+        {
+          "question_id": "n10-q49",
+          "question": "What are 'out-of-bag' (OOB) samples?",
+          "options": [
+            "Training instances that were left out of the bootstrap sample for a particular tree",
+            "Data points that contain missing feature values",
+            "Test instances used during final model deployment",
+            "Features that are dropped by the random subspace method"
+          ],
+          "answer_index": 0,
+          "explanation": "OOB samples are the data points not included in a specific bootstrap sample, serving as a natural validation set for that tree.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n10-q50",
+          "question": "Why is feature randomization important in Random Forests?",
+          "options": [
+            "It ensures that every tree in the forest is identical",
+            "It decorrelates the individual trees, improving the overall ensemble performance",
+            "It eliminates the need to compute Gini impurity",
+            "It guarantees zero training error"
+          ],
+          "answer_index": 1,
+          "explanation": "Restricting features at each split decorrelates the trees so that averaging them provides a more robust ensemble.",
+          "resource_id": "n10-r45"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n11",
+      "name": "Ensemble Methods: Boosting",
+      "description": "Sequentially training models to correct predecessor errors using Gradient Boosting and XGBoost.",
+      "parent_ids": [
+        "n07"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n11-r51",
+          "type": "article",
+          "source_id": "ocw.mit.edu",
+          "name": "6.034 Boosting Notes",
+          "url": "https://ocw.mit.edu/courses/6-034-artificial-intelligence-fall-2010/6f12118abb4d06b7fe816142e59dc883_MIT6_034F10_boosting.pdf",
+          "description": "Detailed notes on AdaBoost, sample reweighting, and adaptive error correction.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n11-r52",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "XGBoost",
+          "url": "https://en.wikipedia.org/wiki/XGBoost",
+          "description": "Covers gradient boosting and XGBoost mathematical formulations using Taylor expansions.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n11-q53",
+          "question": "How do boosting algorithms train base models compared to bagging?",
+          "options": [
+            "Boosting trains models in parallel on independent bootstrap samples",
+            "Boosting trains models sequentially, where each new model focuses on the errors of its predecessors",
+            "Boosting trains a single massive model without any ensemble components",
+            "Boosting relies exclusively on K-nearest neighbors as weak learners"
+          ],
+          "answer_index": 1,
+          "explanation": "Unlike bagging which trains models in parallel, boosting trains models sequentially to correct prior mistakes.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n11-q54",
+          "question": "How does AdaBoost adaptively adjust the training data between iterations?",
+          "options": [
+            "By increasing the weights of misclassified examples so subsequent weak learners focus on them",
+            "By completely discarding all difficult data points from memory",
+            "By applying K-means clustering to the residual errors",
+            "By shifting all feature values using Euclidean distance"
+          ],
+          "answer_index": 0,
+          "explanation": "AdaBoost increases the weights of incorrectly classified training instances so the next weak learner pays more attention to them.",
+          "resource_id": "n11-r51"
+        },
+        {
+          "question_id": "n11-q55",
+          "question": "What does Gradient Boosting fit at each sequential step?",
+          "options": [
+            "Direct class labels using random guessing",
+            "The pseudo-residuals or gradients of the loss function with respect to the current predictions",
+            "Exact Euclidean distances between test and training points",
+            "Unsupervised principal components"
+          ],
+          "answer_index": 1,
+          "explanation": "Gradient Boosting trains each new base learner to predict the negative gradient (residuals) of the loss function.",
+          "resource_id": "n11-r52"
+        },
+        {
+          "question_id": "n11-q56",
+          "question": "What is a major advantage of XGBoost over traditional gradient boosting implementations?",
+          "options": [
+            "It uses regularized objective functions (L1 and L2) and second-order Taylor expansion optimization for speed and performance",
+            "It completely replaces decision trees with linear support vector machines",
+            "It runs entirely in unsupervised mode without target labels",
+            "It eliminates the need for any hyperparameter tuning"
+          ],
+          "answer_index": 0,
+          "explanation": "XGBoost incorporates regularization terms and second-order gradients (Hessians) to optimize tree structures efficiently and prevent overfitting.",
+          "resource_id": "n11-r52"
+        },
+        {
+          "question_id": "n11-q57",
+          "question": "What is the primary difference in model bias between bagging and boosting?",
+          "options": [
+            "Bagging primarily reduces variance, whereas boosting primarily reduces bias by combining weak learners",
+            "Bagging reduces bias, whereas boosting reduces variance",
+            "Both methods only affect model training time without altering bias or variance",
+            "Boosting increases overall model bias to improve interpretability"
+          ],
+          "answer_index": 0,
+          "explanation": "Bagging targets high-variance models (like deep trees) to reduce variance, while boosting targets high-bias weak learners (like shallow trees/stumps) to reduce bias.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n12",
+      "name": "Unsupervised Learning: K-Means Clustering",
+      "description": "Partitioning unlabeled data into distinct groups based on feature similarity.",
+      "parent_ids": [
+        "n02"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n12-r58",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "k-means clustering - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/K-means_clustering",
+          "description": "Overview of K-means clustering, iterative centroid updating, and the elbow method.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n12-r59",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Elbow method (clustering) - Wikipedia",
+          "url": "https://wikipedia.org/wiki/Elbow_method_(clustering)",
+          "description": "Explains the elbow method heuristic for determining the optimal number of clusters.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        },
+        {
+          "resource_id": "n12-r60",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Unsupervised learning - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Unsupervised_machine_learning",
+          "description": "Introduction to unsupervised learning frameworks and clustering algorithms.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:43Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n12-q61",
+          "question": "What is the primary goal of unsupervised learning algorithms like K-Means?",
+          "options": [
+            "To learn patterns and structures from unlabeled data without predefined target classes",
+            "To maximize the classification margin using support vectors",
+            "To sequentially correct errors using boosting meta-algorithms",
+            "To build regression trees based on entropy and information gain"
+          ],
+          "answer_index": 0,
+          "explanation": "Unsupervised learning deals with unlabeled data, discovering inherent groupings or structures like clusters.",
+          "resource_id": "n12-r60"
+        },
+        {
+          "question_id": "n12-q62",
+          "question": "What are the two main alternating steps in the K-Means clustering algorithm?",
+          "options": [
+            "Bootstrapping samples and aggregating predictions",
+            "Assigning data points to the nearest centroid, then recomputing centroids as the mean of assigned points",
+            "Calculating entropy and splitting nodes on information gain",
+            "Maximizing margins and applying kernel tricks"
+          ],
+          "answer_index": 1,
+          "explanation": "K-Means alternates between assigning each point to its closest cluster centroid and updating centroids based on cluster means.",
+          "resource_id": "n12-r58"
+        },
+        {
+          "question_id": "n12-q63",
+          "question": "What does the 'Elbow Method' help determine in K-Means clustering?",
+          "options": [
+            "The optimal number of clusters K by locating the inflection point of explained inertia or variance",
+            "The exact learning rate for gradient descent optimization",
+            "The ideal distance metric to replace Euclidean distance",
+            "The maximum depth of the decision tree"
+          ],
+          "answer_index": 0,
+          "explanation": "The elbow method plots variance/inertia against K, looking for an 'elbow' where adding more clusters yields diminishing returns.",
+          "resource_id": "n12-r58"
+        },
+        {
+          "question_id": "n12-q64",
+          "question": "Why is careful centroid initialization (such as K-Means++) important?",
+          "options": [
+            "To guarantee that K-Means always converges to the global optimum",
+            "To prevent the algorithm from getting stuck in poor local optima caused by random initial placements",
+            "To eliminate the curse of dimensionality in high-dimensional spaces",
+            "To convert unsupervised data into supervised labels"
+          ],
+          "answer_index": 1,
+          "explanation": "Smart initialization methods like K-Means++ spread out initial centroids, avoiding poor local minima and improving convergence quality.",
+          "resource_id": "n12-r58"
+        },
+        {
+          "question_id": "n12-q65",
+          "question": "What objective function does K-Means attempt to minimize?",
+          "options": [
+            "The cross-entropy loss between predicted and true class labels",
+            "The within-cluster sum of squares (inertia) between points and their assigned centroids",
+            "The maximum margin between support vectors",
+            "The structural risk minimization bound"
+          ],
+          "answer_index": 1,
+          "explanation": "K-Means minimizes inertia, which is the sum of squared Euclidean distances from each data point to its assigned cluster centroid.",
+          "resource_id": "n12-r58"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n13",
+      "name": "Unsupervised Learning: Hierarchical Clustering",
+      "description": "Building nested clusters of data points using agglomerative or divisive approaches.",
+      "parent_ids": [
+        "n12"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n13-r108",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Cluster analysis",
+          "url": "https://en.wikipedia.org/wiki/Cluster_analysis",
+          "description": "Explains the hierarchical clustering process and how groupings are visualized using dendrograms.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        },
+        {
+          "resource_id": "n13-r109",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Hierarchical clustering",
+          "url": "https://en.wikipedia.org/wiki/Hierarchical_clustering",
+          "description": "Details agglomerative hierarchical clustering steps, distance metrics, and linkage criteria like Ward's method.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n13-q110",
+          "question": "What is the primary difference between agglomerative and divisive hierarchical clustering?",
+          "options": [
+            "Agglomerative is top-down, whereas divisive is bottom-up.",
+            "Agglomerative is bottom-up starting with individual points, whereas divisive is top-down starting with all data in one cluster.",
+            "Agglomerative only works for categorical data, while divisive works for numerical data.",
+            "Divisive requires a pre-specified number of clusters, whereas agglomerative does not use distances."
+          ],
+          "answer_index": 1,
+          "explanation": "Agglomerative clustering builds a hierarchy bottom-up by successively merging small clusters, whereas divisive clustering starts with all data in a single cluster and recursively splits them top-down.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n13-q111",
+          "question": "How are the heights of the merges represented in a dendrogram?",
+          "options": [
+            "By the number of data points assigned to the noise category.",
+            "By the learning rate of the optimization algorithm.",
+            "By the distance or dissimilarity between the merged clusters.",
+            "By the computational time required to merge the nodes."
+          ],
+          "answer_index": 2,
+          "explanation": "In a dendrogram, the vertical axis typically represents the distance or dissimilarity level at which clusters are merged.",
+          "resource_id": "n13-r108"
+        },
+        {
+          "question_id": "n13-q112",
+          "question": "What does complete-linkage clustering measure when determining the distance between two clusters?",
+          "options": [
+            "The distance between their farthest pair of elements.",
+            "The distance between their centroids only.",
+            "The average distance between all possible pairs of elements.",
+            "The shortest distance between any single pair of elements."
+          ],
+          "answer_index": 0,
+          "explanation": "Complete-linkage clustering merges clusters based on the maximum (farthest) difference between any two elements in the candidate clusters.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n13-q113",
+          "question": "Which of the following is a key contrast between K-Means and Hierarchical Clustering?",
+          "options": [
+            "K-Means produces a deterministic tree structure, while hierarchical clustering requires k to be known beforehand.",
+            "Hierarchical clustering produces a deterministic hierarchy visualized via a dendrogram without requiring a pre-specified number of clusters, unlike K-Means.",
+            "K-Means does not calculate Euclidean distances.",
+            "Hierarchical clustering is exclusively supervised."
+          ],
+          "answer_index": 1,
+          "explanation": "Hierarchical clustering provides a tree of partitions at various distance thresholds and does not require pre-specifying k, unlike standard K-Means.",
+          "resource_id": "n13-r108"
+        },
+        {
+          "question_id": "n13-q114",
+          "question": "What is Ward's method in agglomerative hierarchical clustering based on?",
+          "options": [
+            "Maximizing the probability distribution overlap.",
+            "Minimizing the increase in total intra-cluster variance upon merging.",
+            "Minimizing the maximum distance between neighbors.",
+            "Randomly selecting pairs of clusters to merge."
+          ],
+          "answer_index": 1,
+          "explanation": "Ward's method merges clusters in a way that minimizes the increase in total within-cluster variance.",
+          "resource_id": "n13-r109"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n14",
+      "name": "Dimensionality Reduction: PCA",
+      "description": "Projecting high-dimensional data into lower dimensions using Principal Component Analysis.",
+      "parent_ids": [
+        "n02"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n14-r115",
+          "type": "article",
+          "source_id": "web",
+          "name": "kindatechnical() | A Guide to Linear Algebra for Data Science - Introduction to Dimensionality Reduction",
+          "url": "https://kindatechnical.com/linear-algebra-for-data-science/lesson-48-introduction-to-dimensionality-reduction.html",
+          "description": "Outlines the mathematical steps of PCA including data centering, covariance matrix calculation, and eigendecomposition.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        },
+        {
+          "resource_id": "n14-r116",
+          "type": "article",
+          "source_id": "web",
+          "name": "Principal Component Analysis (PCA) - GeeksforGeeks",
+          "url": "https://www.geeksforgeeks.org/data-analysis/principal-component-analysis-pca",
+          "description": "Explains how PCA uses linear algebra to project data onto orthogonal principal components that capture maximum variance.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n14-q117",
+          "question": "What is the primary objective of Principal Component Analysis (PCA)?",
+          "options": [
+            "To maximize classification error using non-linear decision boundaries.",
+            "To project high-dimensional data into a lower-dimensional space while preserving as much variance as possible.",
+            "To impute missing categorical values in a dataset.",
+            "To cluster data points into discrete groups without linear transformations."
+          ],
+          "answer_index": 1,
+          "explanation": "PCA performs a linear mapping of data to a lower-dimensional subspace such that the variance of the projected data is maximized.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n14-q118",
+          "question": "Why is data typically centered (mean subtracted) before computing the covariance matrix in PCA?",
+          "options": [
+            "To ensure that the mean of the transformed data along each principal component is zero, simplifying variance calculations.",
+            "To normalize all features to have a maximum value of one.",
+            "To convert non-linear relationships into linear ones.",
+            "To eliminate the need for calculating eigenvectors."
+          ],
+          "answer_index": 0,
+          "explanation": "Centering the data ensures that the covariance matrix calculation accurately reflects the spread and variance around the origin.",
+          "resource_id": "n14-r115"
+        },
+        {
+          "question_id": "n14-q119",
+          "question": "In the context of PCA, what do the eigenvalues of the covariance matrix represent?",
+          "options": [
+            "The number of missing values in each feature column.",
+            "The magnitude of the variance captured along the direction of their corresponding eigenvectors.",
+            "The learning rate used during model training.",
+            "The exact number of clusters present in the dataset."
+          ],
+          "answer_index": 1,
+          "explanation": "Eigenvalues quantify the amount of variance explained by each corresponding principal component (eigenvector).",
+          "resource_id": null
+        },
+        {
+          "question_id": "n14-q120",
+          "question": "How are the principal components (new feature axes) related geometrically to one another?",
+          "options": [
+            "They are completely collinear.",
+            "They are orthogonal (perpendicular) to each other.",
+            "They are parallel to the original feature axes.",
+            "They intersect at 45-degree angles."
+          ],
+          "answer_index": 1,
+          "explanation": "Principal components are orthogonal axes that capture successive orthogonal directions of maximal variance.",
+          "resource_id": "n14-r115"
+        },
+        {
+          "question_id": "n14-q121",
+          "question": "Given a centered data matrix X and a matrix of selected eigenvectors W, how is the dimensionality-reduced data Z computed?",
+          "options": [
+            "Z = X + W",
+            "Z = inverse(X) * W",
+            "Z = X * W",
+            "Z = W / X"
+          ],
+          "answer_index": 2,
+          "explanation": "The projection onto the lower-dimensional subspace is computed via matrix multiplication of the centered data matrix by the selected eigenvector matrix (Z = XW).",
+          "resource_id": "n14-r115"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n15",
+      "name": "Introduction to Neural Networks",
+      "description": "Fundamentals of artificial neural networks, activation functions, and forward propagation.",
+      "parent_ids": [
+        "n04"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n15-r122",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Types of artificial neural networks - Wikipedia",
+          "url": "https://wikipedia.org/wiki/Types_of_artificial_neural_networks",
+          "description": "Explains feedforward neural network architectures, perceptrons, and continuous units with activation functions.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        },
+        {
+          "resource_id": "n15-r123",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Deep learning",
+          "url": "https://en.wikipedia.org/wiki/Deep_learning",
+          "description": "Covers foundational deep learning concepts including the universal approximation theorem and activation functions like ReLU.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n15-q124",
+          "question": "What is the primary function of an artificial neuron (perceptron) before applying an activation function?",
+          "options": [
+            "Computing a weighted sum of its inputs plus a bias term.",
+            "Calculating the inverse of the covariance matrix.",
+            "Performing backpropagation of error gradients.",
+            "Splitting data into nested hierarchical clusters."
+          ],
+          "answer_index": 0,
+          "explanation": "A perceptron computes a linear combination of its inputs by taking the dot product with the weights and adding a bias term.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n15-q125",
+          "question": "Why are non-linear activation functions (such as ReLU or Sigmoid) essential in neural networks?",
+          "options": [
+            "To ensure the network output is always binary.",
+            "To allow the network to learn and approximate complex non-linear functions.",
+            "To prevent the calculation of weighted sums.",
+            "To eliminate the need for bias terms entirely."
+          ],
+          "answer_index": 1,
+          "explanation": "Without non-linear activation functions, a multilayer neural network would collapse into a simple linear transformation capable only of linear approximations.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n15-q126",
+          "question": "What is the mathematical output formula for the ReLU (Rectified Linear Unit) activation function given an input z?",
+          "options": [
+            "max(0, z)",
+            "1 / (1 + exp(-z))",
+            "tanh(z)",
+            "z^2"
+          ],
+          "answer_index": 0,
+          "explanation": "ReLU outputs the input directly if it is positive; otherwise, it outputs zero: max(0, z).",
+          "resource_id": "n15-r123"
+        },
+        {
+          "question_id": "n15-q127",
+          "question": "What happens during the forward propagation pass of a neural network?",
+          "options": [
+            "Error gradients are computed recursively from the output layer to the input layer.",
+            "Weights are updated using stochastic gradient descent.",
+            "Inputs are passed forward through the layers to compute intermediate activations and final predictions.",
+            "Hyperparameters are tuned using grid search."
+          ],
+          "answer_index": 2,
+          "explanation": "Forward propagation involves passing input data through each layer's weights and activation functions to generate a prediction.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n15-q128",
+          "question": "What range of output values does the standard Sigmoid activation function produce?",
+          "options": [
+            "[-1, 1]",
+            "[0, infinity)",
+            "(0, 1]",
+            "[-infinity, infinity]"
+          ],
+          "answer_index": 2,
+          "explanation": "The sigmoid function squashes any real-valued number into a range between 0 and 1, often interpreted as a probability.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n16",
+      "name": "Training Neural Networks",
+      "description": "Optimizing neural networks using backpropagation, gradient descent, and loss functions.",
+      "parent_ids": [
+        "n15"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n16-r129",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Gradient descent, how neural networks learn | Deep Learning Chapter 2",
+          "url": "https://www.youtube.com/watch?v=IHZwWFHWa-w",
+          "description": "Visually explains cost functions and how gradient descent trains neural networks.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        },
+        {
+          "resource_id": "n16-r130",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Backpropagation, intuitively | Deep Learning Chapter 3",
+          "url": "https://www.youtube.com/watch?v=Ilg3gGewQ5U",
+          "description": "Provides an intuitive explanation of the mechanics behind backpropagation in neural networks.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n16-q131",
+          "question": "What is the primary purpose of a loss function in training a neural network?",
+          "options": [
+            "To measure the discrepancy between the network's predictions and the true target values.",
+            "To determine the optimal number of hidden layers.",
+            "To perform feature tokenization on raw text.",
+            "To project data onto lower-dimensional orthogonal axes."
+          ],
+          "answer_index": 0,
+          "explanation": "A loss function quantifies how well the neural network is performing by evaluating the penalty associated with incorrect predictions.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n16-q132",
+          "question": "How does gradient descent optimize the weights of a neural network?",
+          "options": [
+            "By randomly guessing weight combinations until zero error is reached.",
+            "By taking iterative steps in the opposite direction of the gradient of the loss function with respect to the weights.",
+            "By analytically solving a system of linear equations in a single step.",
+            "By increasing the learning rate whenever the loss increases."
+          ],
+          "answer_index": 1,
+          "explanation": "Gradient descent minimizes the loss function by updating parameters iteratively along the negative gradient direction.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n16-q133",
+          "question": "What mathematical rule underpins the backpropagation algorithm for computing gradients across multiple layers?",
+          "options": [
+            "The Chain Rule",
+            "Bayes' Theorem",
+            "The Pythagorean Theorem",
+            "Eigendecomposition"
+          ],
+          "answer_index": 0,
+          "explanation": "Backpropagation efficiently computes partial derivatives of the loss with respect to weights across composite layers using the calculus chain rule.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n16-q134",
+          "question": "What is the role of the learning rate hyperparameter in gradient descent?",
+          "options": [
+            "It determines the size of the steps taken along the gradient during weight updates.",
+            "It sets the exact number of neurons in the input layer.",
+            "It defines the threshold for hierarchical clustering merges.",
+            "It controls the dimensionality of PCA projections."
+          ],
+          "answer_index": 0,
+          "explanation": "The learning rate scales the gradient step size; too large can cause overshooting, while too small can result in extremely slow convergence.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n16-q135",
+          "question": "What is a primary risk of setting the learning rate excessively high during neural network training?",
+          "options": [
+            "The model will train instantaneously without error.",
+            "The optimization algorithm may overshoot local or global minima and fail to converge.",
+            "The activation functions will automatically convert to linear functions.",
+            "The backpropagation algorithm will stop using the chain rule."
+          ],
+          "answer_index": 1,
+          "explanation": "A high learning rate causes parameter updates to be too large, potentially causing the loss to oscillate or diverge rather than converge.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n17",
+      "name": "Natural Language Processing Basics",
+      "description": "Processing and representing text data for machine learning using tokenization and TF-IDF.",
+      "parent_ids": [
+        "n02"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n17-r136",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Bag-of-words model",
+          "url": "https://en.wikipedia.org/wiki/Bag-of-words_model",
+          "description": "Explains the bag-of-words model and how word frequencies can be normalized using TF-IDF.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        },
+        {
+          "resource_id": "n17-r137",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Tf–idf",
+          "url": "https://en.wikipedia.org/wiki/Tf%E2%80%93idf",
+          "description": "Details the mathematical definition and components of Term Frequency-Inverse Document Frequency (TF-IDF).",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n17-q138",
+          "question": "What is the purpose of tokenization in text preprocessing?",
+          "options": [
+            "To convert raw text strings into smaller units such as words or subwords.",
+            "To project text vectors into principal components.",
+            "To compute the exact eigendecomposition of a document matrix.",
+            "To train a deep transformer model."
+          ],
+          "answer_index": 0,
+          "explanation": "Tokenization breaks down a continuous text stream into discrete individual tokens (like words or tokens) for machine learning models.",
+          "resource_id": "n17-r136"
+        },
+        {
+          "question_id": "n17-q139",
+          "question": "What does stemming or lemmatization aim to achieve?",
+          "options": [
+            "To remove punctuation and uppercase letters exclusively.",
+            "To reduce inflectional forms and derivationally related words of a word to a common base root.",
+            "To calculate the inverse document frequency across a corpus.",
+            "To increase the dimensionality of text feature vectors."
+          ],
+          "answer_index": 1,
+          "explanation": "Stemming and lemmatization normalize words (e.g., 'running', 'runs' -> 'run') to reduce vocabulary redundancy.",
+          "resource_id": "n17-r136"
+        },
+        {
+          "question_id": "n17-q140",
+          "question": "What does the Bag-of-Words (BoW) model represent text as?",
+          "options": [
+            "A sequential ordered grammar tree.",
+            "An unordered collection (or vector) of word counts or frequencies.",
+            "A hierarchical dendrogram of semantic concepts.",
+            "A deep neural network embedding."
+          ],
+          "answer_index": 1,
+          "explanation": "BoW represents text as a numeric vector tracking word frequencies, disregarding grammar and word order.",
+          "resource_id": "n17-r136"
+        },
+        {
+          "question_id": "n17-q141",
+          "question": "In TF-IDF, what does the Inverse Document Frequency (IDF) component accomplish?",
+          "options": [
+            "It assigns higher weight to words that appear frequently across all documents in the corpus.",
+            "It penalizes rare words and rewards common stop words.",
+            "It down-weights words that appear very frequently across many documents, highlighting more informative rare terms.",
+            "It normalizes document length to a constant value of one."
+          ],
+          "answer_index": 2,
+          "explanation": "IDF measures how informative a word is by giving lower weights to ubiquitous terms across the corpus and higher weights to rare, distinctive terms.",
+          "resource_id": "n17-r137"
+        },
+        {
+          "question_id": "n17-q142",
+          "question": "Why is text vectorization necessary for machine learning models?",
+          "options": [
+            "Machine learning algorithms require numerical input arrays rather than raw text strings.",
+            "Vectorization prevents gradient descent from diverging.",
+            "It replaces the need for data train-test splits.",
+            "It automatically deploys models to production."
+          ],
+          "answer_index": 0,
+          "explanation": "Standard machine learning algorithms operate on numerical vectors and matrices, so text must be converted into numerical representations.",
+          "resource_id": "n17-r136"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n18",
+      "name": "Machine Learning Pipeline and Deployment",
+      "description": "Building end-to-end ML workflows and deploying models into production environments.",
+      "parent_ids": [
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n18-r143",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Machine Learning Pipelines in Python: Step-by-Step Guide with Scikit-Learn",
+          "url": "https://www.youtube.com/watch?v=777Qb0gHuJU",
+          "description": "Demonstrates step-by-step how to build machine learning pipelines using Python and scikit-learn.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        },
+        {
+          "resource_id": "n18-r144",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Scikit-learn for Machine Learning | Production Pipelines & Deployment Guide",
+          "url": "https://www.youtube.com/watch?v=cUkotUxjl6g",
+          "description": "Covers scikit-learn estimators, leak-free pipelines, and production deployment workflows.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-08T00:06:48Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n18-q145",
+          "question": "What is the primary benefit of using a scikit-learn Pipeline?",
+          "options": [
+            "It automatically writes research papers for deep learning.",
+            "It sequentially chains transformers and an estimator together, ensuring reproducible workflows and preventing data leakage.",
+            "It replaces the need for cross-validation and hyperparameter tuning.",
+            "It converts unstructured text directly into neural network weights."
+          ],
+          "answer_index": 1,
+          "explanation": "Pipelines bundle preprocessing and modeling steps into a single object, streamlining execution and preventing data leakage during cross-validation.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n18-q146",
+          "question": "Why is it important to prevent data leakage during feature preprocessing and model validation?",
+          "options": [
+            "To ensure that information from the test set does not contaminate the training process, leading to overly optimistic performance estimates.",
+            "To make gradient descent converge faster.",
+            "To eliminate the need for loss functions.",
+            "To reduce text tokenization errors."
+          ],
+          "answer_index": 0,
+          "explanation": "Data leakage occurs when training/preprocessing procedures peek at validation or test data, resulting in flawed and overly optimistic evaluation metrics.",
+          "resource_id": "n18-r144"
+        },
+        {
+          "question_id": "n18-q147",
+          "question": "What method must intermediate steps in a scikit-learn pipeline implement?",
+          "options": [
+            "fit and predict only",
+            "fit and transform",
+            "score and evaluate",
+            "backpropagate"
+          ],
+          "answer_index": 1,
+          "explanation": "Intermediate pipeline steps are transformers and must implement both fit and transform methods.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n18-q148",
+          "question": "What is a standard practice when preparing an ML model for production deployment?",
+          "options": [
+            "Hardcoding training data into the source code.",
+            "Serializing the trained pipeline (e.g., using joblib or pickle) so it can be loaded and used for inference on new data.",
+            "Manual calculation of test set gradients.",
+            "Disabling model validation checks."
+          ],
+          "answer_index": 1,
+          "explanation": "Model serialization allows the entire trained pipeline to be saved and loaded efficiently in production serving environments.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n18-q149",
+          "question": "How do ML pipelines integrate cross-validation effectively?",
+          "options": [
+            "By performing preprocessing steps independently on each cross-validation fold to prevent leakage.",
+            "By skipping the training phase entirely.",
+            "By computing eigenvalues of the test set.",
+            "By converting all categorical features into dendrograms."
+          ],
+          "answer_index": 0,
+          "explanation": "Pipelines ensure that transformations like scaling or imputation are fitted separately on each training fold during cross-validation, avoiding data leakage.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    }
+  ]
+}

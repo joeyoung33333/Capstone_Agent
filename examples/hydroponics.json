@@ -1,0 +1,1380 @@
+{
+  "format_version": 1,
+  "graph_id": "6be87781-1b0d-4517-9d18-487a56b496d8",
+  "name": "Hydroponics Gardening and Production",
+  "scope": "focused",
+  "updated_at": "2026-12-07T23:52:53Z",
+  "next_number": 117,
+  "brief": {
+    "learner": "A beginner starting a home hydroponic garden to grow food and eventually scale up to a small commercial operation.",
+    "include": [],
+    "exclude": [],
+    "pasted_topics": []
+  },
+  "built_with": {
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 1,
+    "seed": 7
+  },
+  "sources": [
+    {
+      "source_id": "ocw.mit.edu",
+      "name": "MIT OpenCourseWare",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:52:15Z"
+    },
+    {
+      "source_id": "wikipedia.org",
+      "name": "Wikipedia",
+      "hidden": false,
+      "status": "ok",
+      "detail": "9 kept",
+      "updated_at": "2026-12-07T23:52:53Z"
+    },
+    {
+      "source_id": "khanacademy.org",
+      "name": "Khan Academy",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:52:15Z"
+    },
+    {
+      "source_id": "openstax.org",
+      "name": "OpenStax",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:52:15Z"
+    },
+    {
+      "source_id": "libretexts.org",
+      "name": "LibreTexts",
+      "hidden": false,
+      "status": "ok",
+      "detail": "1 kept",
+      "updated_at": "2026-12-07T23:52:15Z"
+    },
+    {
+      "source_id": "instructables.com",
+      "name": "Instructables",
+      "hidden": false,
+      "status": "ok",
+      "detail": "6 kept",
+      "updated_at": "2026-12-07T23:52:16Z"
+    },
+    {
+      "source_id": "youtube.com",
+      "name": "YouTube",
+      "hidden": false,
+      "status": "failed",
+      "detail": "YouTube: rate limit",
+      "updated_at": "2026-12-07T23:52:53Z"
+    },
+    {
+      "source_id": "learn.mit.edu",
+      "name": "MIT Learn",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:52:15Z"
+    },
+    {
+      "source_id": "arxiv.org",
+      "name": "arXiv",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-07T23:52:40Z"
+    },
+    {
+      "source_id": "huggingface.co",
+      "name": "Hugging Face Papers",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-07T23:52:40Z"
+    },
+    {
+      "source_id": "web",
+      "name": "Web search",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-07T23:52:15Z"
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "n01",
+      "name": "Introduction to Hydroponics",
+      "description": "Overview of soil-less growing, advantages, and basic system types.",
+      "parent_ids": [],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n01-r13",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Hydroponics 101 | A BEGINNERS GUIDE TO EVERYTHING YOU NEED AND NEED TO KNOW TO GROW PLANTS IN WATER.",
+          "url": "https://www.youtube.com/watch?v=0EklopLQqyk",
+          "description": "A beginner-friendly video introduction to the essentials of hydroponic growing and equipment needed.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n01-r14",
+          "type": "article",
+          "source_id": "instructables.com",
+          "name": "DIY Hydroponics - With Raspberry Pi : 5 Steps - Instructables",
+          "url": "https://www.instructables.com/DIY-Hydroponics-With-Raspberry-Pi",
+          "description": "An article outlining the core advantages of hydroponics including higher yields and water savings.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n01-q15",
+          "question": "What is the primary characteristic of hydroponic gardening compared to traditional soil farming?",
+          "options": [
+            "Plants are grown entirely without soil using a water-nutrient solution",
+            "Plants require zero water during their growth cycle",
+            "Plants are grown exclusively in dark underground cellars",
+            "Plants depend on natural soil microbes for all nutrient processing"
+          ],
+          "answer_index": 0,
+          "explanation": "Hydroponics is defined by growing plants without soil, delivering water and essential nutrients directly to the root zone.",
+          "resource_id": "n01-r13"
+        },
+        {
+          "question_id": "n01-q16",
+          "question": "Which of the following is a major advantage of hydroponics regarding resource efficiency?",
+          "options": [
+            "It uses up to 90% less water than traditional soil-based agriculture",
+            "It requires ten times more land space than conventional farming",
+            "It completely eliminates the need for any light source",
+            "It prevents plants from ever needing oxygen at their roots"
+          ],
+          "answer_index": 0,
+          "explanation": "Hydroponic systems are closed-loop or recirculating, drastically reducing water usage compared to open-air soil farming.",
+          "resource_id": "n01-r14"
+        },
+        {
+          "question_id": "n01-q17",
+          "question": "Why do plant roots often grow faster in hydroponic systems than in compacted soil?",
+          "options": [
+            "They have constant and direct access to high levels of dissolved oxygen and nutrients",
+            "They are constantly kept submerged in stagnant, unmoving water",
+            "They are restricted by heavy clay particles that lock in heat",
+            "They receive no liquid moisture until harvest day"
+          ],
+          "answer_index": 0,
+          "explanation": "Soil often lacks sufficient oxygen and nutrient availability, whereas hydroponic systems deliver highly oxygenated solutions directly to roots.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n01-q18",
+          "question": "Which basic hydroponic setup uses a shallow stream of continuously flowing nutrient solution over the roots?",
+          "options": [
+            "Nutrient Film Technique (NFT)",
+            "Deep Dry Soil Trench",
+            "Underground Sand Pit",
+            "Manual Mud Drip"
+          ],
+          "answer_index": 0,
+          "explanation": "Nutrient Film Technique (NFT) involves a continuous, shallow stream of nutrient-rich water flowing past the plant roots.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n01-q19",
+          "question": "What is a key benefit of controlling the growing environment in indoor hydroponics?",
+          "options": [
+            "Enabling year-round crop production regardless of external weather",
+            "Making plants immune to all forms of physical damage forever",
+            "Removing the need to ever monitor or measure plant growth",
+            "Allowing farmers to grow crops without any mineral nutrients"
+          ],
+          "answer_index": 0,
+          "explanation": "Controlled environment agriculture allows home growers to cultivate fresh food year-round regardless of outdoor seasons.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n02",
+      "name": "Plant Biology and Nutrient Requirements",
+      "description": "Understanding essential macro and micronutrients required for healthy plant growth.",
+      "parent_ids": [
+        "n01"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n02-r20",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Plant Nutrition 101: All Plant Nutrients and Deficiencies Explained",
+          "url": "https://www.youtube.com/watch?v=QALxEt6OFpc",
+          "description": "A comprehensive breakdown of all essential plant nutrients and how to recognize deficiencies.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n02-r21",
+          "type": "article",
+          "source_id": "libretexts.org",
+          "name": "10.12: Plant Nutrition - Biology LibreTexts",
+          "url": "https://bio.libretexts.org/Courses/Lumen_Learning/Biology_for_Non_Majors_II_(Lumen)/10%3A_Module_7-_Plant_Structure_and_Function/10.12%3A_Plant_Nutrition",
+          "description": "A detailed reference table categorizing essential plant macronutrients and micronutrients.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n02-q22",
+          "question": "Which of the following represents a primary macronutrient essential for plant growth?",
+          "options": [
+            "Nitrogen",
+            "Gold",
+            "Lead",
+            "Mercury"
+          ],
+          "answer_index": 0,
+          "explanation": "Nitrogen is one of the essential macronutrients required in large quantities by plants for healthy vegetative growth.",
+          "resource_id": "n02-r21"
+        },
+        {
+          "question_id": "n02-q23",
+          "question": "How do plants typically absorb mineral nutrients in a hydroponic system?",
+          "options": [
+            "As dissolved inorganic ions in the water-nutrient solution",
+            "As solid rock fragments swallowed by root tips",
+            "As organic soil worms crawling through the reservoir",
+            "As airborne dust particles captured by leaf hairs"
+          ],
+          "answer_index": 0,
+          "explanation": "Plant roots absorb mineral nutrients that have been dissolved as inorganic ions directly from the nutrient solution.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n02-q24",
+          "question": "What distinguishes macronutrients from micronutrients in plant biology?",
+          "options": [
+            "Macronutrients are required by the plant in much larger quantities",
+            "Macronutrients are only needed during the final week of harvest",
+            "Micronutrients are toxic if present in any liquid solution",
+            "Micronutrients are the only elements involved in photosynthesis"
+          ],
+          "answer_index": 0,
+          "explanation": "The prefix 'macro-' refers to the large quantity needed by the plant, whereas micronutrients are needed in trace amounts.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n02-q25",
+          "question": "Which of the following is classified as a micronutrient for plants?",
+          "options": [
+            "Iron",
+            "Phosphorus",
+            "Potassium",
+            "Calcium"
+          ],
+          "answer_index": 0,
+          "explanation": "Iron is a vital micronutrient required in trace amounts, whereas phosphorus, potassium, and calcium are macronutrients.",
+          "resource_id": "n02-r21"
+        },
+        {
+          "question_id": "n02-q26",
+          "question": "Why is it important to provide a complete balance of both macro and micronutrients in hydroponics?",
+          "options": [
+            "Because lacking even a single essential element can stunt growth and cause deficiency symptoms",
+            "Because plants can synthesize missing elements out of pure water alone",
+            "Because micronutrients are completely optional and only used for plant color",
+            "Because macronutrients will burn roots if micronutrients are absent"
+          ],
+          "answer_index": 0,
+          "explanation": "All essential macro and micronutrients are indispensable for proper plant metabolism, and deficiencies lead to poor health.",
+          "resource_id": "n02-r20"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n03",
+      "name": "Water Quality and pH Management",
+      "description": "Techniques for testing water and managing pH and electrical conductivity (EC).",
+      "parent_ids": [
+        "n02"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n03-r27",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "What are pH, EC, TDS, and PPM and How Are They Connected?",
+          "url": "https://www.youtube.com/watch?v=SvksjH9gedQ",
+          "description": "An instructional guide explaining pH, EC, TDS, and PPM and how they connect in hydroponic management.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n03-r28",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Quick Tutorial - Understanding and Optimizing pH and EC/TDS for Hydroponic Nutrient System",
+          "url": "https://www.youtube.com/watch?v=SWDi8OE3ciE",
+          "description": "A tutorial on understanding and optimizing pH and nutrient concentration for healthy hydroponic systems.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n03-q29",
+          "question": "What does pH measure in a hydroponic nutrient solution?",
+          "options": [
+            "The concentration of hydrogen ions, indicating how acidic or alkaline the water is",
+            "The total weight of solid suspended debris in the reservoir",
+            "The amount of dissolved oxygen available for root respiration",
+            "The speed at which water flows through irrigation tubing"
+          ],
+          "answer_index": 0,
+          "explanation": "A pH meter determines the concentration of hydrogen ions to show whether the nutrient solution is acidic or alkaline.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n03-q30",
+          "question": "What does Electrical Conductivity (EC) measure in hydroponics?",
+          "options": [
+            "The ability of the nutrient solution to conduct an electrical current, reflecting total dissolved nutrient ions",
+            "The exact voltage of electricity running through the water pump motor",
+            "The resistance of the plant roots against external fungal pathogens",
+            "The temperature of the reservoir during daylight hours"
+          ],
+          "answer_index": 0,
+          "explanation": "EC meters estimate nutrient strength by measuring how well the solution transmits an electrical current via dissolved ions.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n03-q31",
+          "question": "Why is maintaining the correct pH range crucial in hydroponics?",
+          "options": [
+            "It ensures that essential nutrient ions remain soluble and available for root uptake",
+            "It prevents the water pump from overheating during operation",
+            "It turns the nutrient solution into a solid gel for better root support",
+            "It eliminates the need to ever change or refill the reservoir"
+          ],
+          "answer_index": 0,
+          "explanation": "If pH drifts too high or low, key nutrients like iron become insoluble and locked out, starving the plant.",
+          "resource_id": "n03-r28"
+        },
+        {
+          "question_id": "n03-q32",
+          "question": "What common unit or calculation is directly derived from EC to show total dissolved solids in PPM?",
+          "options": [
+            "TDS (Total Dissolved Solids)",
+            "PSI (Pounds per Square Inch)",
+            "RPM (Rotations Per Minute)",
+            "CFM (Cubic Feet per Minute)"
+          ],
+          "answer_index": 0,
+          "explanation": "Meters calculate TDS in parts per million (PPM) based on the electrical conductivity (EC) reading of the solution.",
+          "resource_id": "n03-r27"
+        },
+        {
+          "question_id": "n03-q33",
+          "question": "What tools are typically used by a home grower to monitor water quality parameters?",
+          "options": [
+            "pH meter/test strips and an EC/TDS meter",
+            "A thermometer and a kitchen food scale",
+            "A barometer and a rain gauge",
+            "A soil auger and a moisture probe"
+          ],
+          "answer_index": 0,
+          "explanation": "Home hydroponic growers rely on pH test kits or meters and EC/TDS meters to monitor and adjust nutrient solutions.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n04",
+      "name": "Growing Media and Substrates",
+      "description": "Exploring inert media like perlite, rockwool, and coco coir for root support.",
+      "parent_ids": [
+        "n01"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n04-r34",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Rockwool vs Coco Coir vs Clay Pebbles: Best Hydroponic Growing Medium?",
+          "url": "https://www.youtube.com/watch?v=VYRxTxzIc1Y",
+          "description": "A comparative guide covering rockwool, coco coir, clay pebbles, perlite, and their best system uses.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n04-r35",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "I Found the Best Grow Medium for Kratky Hydroponics",
+          "url": "https://www.youtube.com/watch?v=xW903nHH_zA",
+          "description": "A beginner-friendly breakdown of selecting and mixing grow media like perlite and coco coir.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n04-q36",
+          "question": "What is the primary function of growing media in hydroponic systems?",
+          "options": [
+            "To provide physical root support and anchor the plant in place",
+            "To supply all the necessary carbon and sunlight to the leaves",
+            "To act as a chemical pesticide against crawling insects",
+            "To permanently heat the nutrient solution to boiling point"
+          ],
+          "answer_index": 0,
+          "explanation": "In inert hydroponic media, the medium's main role is physical root support rather than providing nutrients.",
+          "resource_id": "n04-r34"
+        },
+        {
+          "question_id": "n04-q37",
+          "question": "Which of the following is an example of an inert, lightweight volcanic glass medium commonly used in hydroponics?",
+          "options": [
+            "Perlite",
+            "Topsoil",
+            "Garden clay",
+            "Compost"
+          ],
+          "answer_index": 0,
+          "explanation": "Perlite is an expanded volcanic glass that provides excellent aeration and drainage as an inert growing medium.",
+          "resource_id": "n04-r34"
+        },
+        {
+          "question_id": "n04-q38",
+          "question": "What is coco coir derived from?",
+          "options": [
+            "Processed coconut husks",
+            "Melted rock fibers",
+            "Compressed peat bogs",
+            "Recycled plastic bottles"
+          ],
+          "answer_index": 0,
+          "explanation": "Coco coir is a natural, sustainable byproduct made from the fibrous outer husks of coconuts.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n04-q39",
+          "question": "Why must rockwool typically be conditioned or soaked before use in hydroponics?",
+          "options": [
+            "To adjust its naturally high alkaline pH to a stable, plant-friendly level",
+            "To infuse it with heavy field fertilizers",
+            "To melt down its sharp outer edges",
+            "To turn it into liquid plant food"
+          ],
+          "answer_index": 0,
+          "explanation": "Raw rockwool has a naturally high pH that requires pre-soaking and conditioning in an adjusted nutrient solution.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n04-q40",
+          "question": "What is a popular and effective mixture often used by home growers for great water retention and aeration?",
+          "options": [
+            "A blend of coco coir and perlite",
+            "A mix of heavy garden mud and sand",
+            "Pure concrete and gravel",
+            "Shredded paper and motor oil"
+          ],
+          "answer_index": 0,
+          "explanation": "A mix of coco coir and perlite balances moisture retention and aeration, creating an ideal environment for roots.",
+          "resource_id": "n04-r35"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n05",
+      "name": "The Kratky Method and Passive Systems",
+      "description": "Setting up simple, non-circulating passive setups like the Kratky method.",
+      "parent_ids": [
+        "n01",
+        "n04"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n05-r41",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Simple Hydroponic Gardening Indoors with LED Grow Lights: The Kratky Method for Herbs & Greens",
+          "url": "https://www.youtube.com/watch?v=H2QLmDrOOkE",
+          "description": "A beginner-friendly guide showing how to set up a pump-free passive Kratky hydroponic system using household jars and LED lights.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n05-r42",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Kratky method",
+          "url": "https://en.wikipedia.org/wiki/Kratky_method",
+          "description": "An overview of how the Kratky method works by suspending plants above a non-circulating reservoir that forms an expanding air gap.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n05-r43",
+          "type": "article",
+          "source_id": "instructables.com",
+          "name": "Making a Cheap Hydroponic System, the Kratky Way",
+          "url": "https://www.instructables.com/Making-a-Cheap-Hydroponic-System-the-Kratky-Way",
+          "description": "Instructions for building a cheap, passive hydroponic system without needing electricity, air stones, or pumps.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n05-q44",
+          "question": "What primary feature distinguishes the Kratky method from active hydroponic systems?",
+          "options": [
+            "It requires a constant electricity supply",
+            "It uses a non-circulating nutrient reservoir without pumps or air stones",
+            "It forces high-pressure water through spray nozzles",
+            "It requires daily manual water replacement"
+          ],
+          "answer_index": 1,
+          "explanation": "The Kratky method is a passive technique that relies on an initial volume of nutrient solution without requiring pumps, motors, or electricity.",
+          "resource_id": "n05-r43"
+        },
+        {
+          "question_id": "n05-q45",
+          "question": "What develops between the water surface and the base of the plant as the nutrient level drops in a Kratky system?",
+          "options": [
+            "A dry root zone susceptible to immediate death",
+            "An expanding moist air gap that allows roots to access oxygen",
+            "A high-pressure zone of compressed air",
+            "A secondary reservoir of pure rainwater"
+          ],
+          "answer_index": 1,
+          "explanation": "As the plant consumes water and the level drops, a humid air gap forms, allowing specialized root structures to breathe atmospheric oxygen.",
+          "resource_id": "n05-r42"
+        },
+        {
+          "question_id": "n05-q46",
+          "question": "Which of the following is typically grown most successfully using a simple home Kratky setup?",
+          "options": [
+            "Large root crops like potatoes",
+            "Fast-growing leafy greens and herbs like lettuce and basil",
+            "Massive fruit trees",
+            "Aquatic swamp reeds"
+          ],
+          "answer_index": 1,
+          "explanation": "Leafy greens and herbs with short growth cycles and lower total nutrient demands thrive exceptionally well in static passive setups.",
+          "resource_id": "n05-r41"
+        },
+        {
+          "question_id": "n05-q47",
+          "question": "What holds the plant and its growing medium securely above the reservoir opening in a standard Kratky jar setup?",
+          "options": [
+            "A net cup supported by the container rim",
+            "Metal wire tied directly to the stem",
+            "Heavy waterproof glue",
+            "Floating plastic foam with no container support"
+          ],
+          "answer_index": 0,
+          "explanation": "Net cups filled with inert media like clay pellets or rockwool sit snugly in the opening to hold the plant upright over the liquid.",
+          "resource_id": "n05-r41"
+        },
+        {
+          "question_id": "n05-q48",
+          "question": "Why is it important not to completely refill a Kratky reservoir once the air gap has formed during plant growth?",
+          "options": [
+            "It would waste expensive water",
+            "It would drown the specialized roots that have adapted to breathe air in the gap",
+            "It will immediately cause the container to crack",
+            "It stops the plant from absorbing any nutrients at all"
+          ],
+          "answer_index": 1,
+          "explanation": "Submerging the root zone that has adapted to the air gap can suffocate the plant due to lack of oxygen.",
+          "resource_id": "n05-r41"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n06",
+      "name": "Deep Water Culture (DWC) Systems",
+      "description": "Building and maintaining active oxygenated Deep Water Culture systems.",
+      "parent_ids": [
+        "n03",
+        "n04"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n06-r49",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "DWC Hydroponics for Beginners | Deep Water Culture at Home",
+          "url": "https://www.youtube.com/watch?v=zmYIl4FYhYA",
+          "description": "A beginner-friendly guide to building and maintaining a single-bucket Deep Water Culture (DWC) system with an air pump.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n06-r50",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Deep water culture - Wikipedia",
+          "url": "http://en.wikipedia.org/wiki/Deep_water_culture",
+          "description": "An encyclopedic overview of Deep Water Culture explaining how plant roots are suspended in nutrient-rich, oxygenated water.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n06-r51",
+          "type": "article",
+          "source_id": "instructables.com",
+          "name": "Easy DWC Hydroponics System",
+          "url": "https://www.instructables.com/Easy-DWC-Hydroponics-System",
+          "description": "A step-by-step tutorial on constructing a simple and scalable DIY DWC system using a reservoir and air stones.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n06-q52",
+          "question": "What is the primary purpose of the air pump and air stone in a Deep Water Culture (DWC) system?",
+          "options": [
+            "To pump nutrient solution upward into overhead channels",
+            "To actively oxygenate the nutrient solution so the submerged roots do not suffocate",
+            "To automatically regulate the pH level of the water",
+            "To filter out solid organic waste particles"
+          ],
+          "answer_index": 1,
+          "explanation": "Because roots are fully submerged in water, an active air pump and stone are required to keep dissolved oxygen levels high.",
+          "resource_id": "n06-r50"
+        },
+        {
+          "question_id": "n06-q53",
+          "question": "What component holds the plant and medium (such as clay pebbles) securely at the top of a DWC bucket lid?",
+          "options": [
+            "A mesh net cup",
+            "A wooden stake",
+            "A siphon valve",
+            "An inverted glass bottle"
+          ],
+          "answer_index": 0,
+          "explanation": "Mesh net cups filled with inert media hold the plant in position while allowing roots to grow down into the nutrient solution below.",
+          "resource_id": "n06-r51"
+        },
+        {
+          "question_id": "n06-q54",
+          "question": "Which factor is critical to monitor regularly in a DWC reservoir due to continuous root immersion?",
+          "options": [
+            "The tidal schedule",
+            "Water temperature, pH, and nutrient concentration (EC/PPM)",
+            "The speed of the overhead drip emitters",
+            "The angle of the drain slope"
+          ],
+          "answer_index": 1,
+          "explanation": "Active DWC systems require close monitoring of water parameters like pH, nutrient strength, and temperature to prevent root stress and disease.",
+          "resource_id": "n06-r49"
+        },
+        {
+          "question_id": "n06-q55",
+          "question": "How do DWC systems generally compare to passive Kratky systems regarding plant growth speed?",
+          "options": [
+            "DWC plants grow faster because constant aeration provides abundant oxygen and nutrients",
+            "DWC plants grow much slower due to pump vibrations",
+            "There is no difference in growth rate",
+            "DWC plants cannot grow past the seedling stage"
+          ],
+          "answer_index": 0,
+          "explanation": "Continuous active aeration in DWC supercharges root oxygenation, resulting in rapid, vigorous plant development.",
+          "resource_id": "n06-r50"
+        },
+        {
+          "question_id": "n06-q56",
+          "question": "What is an essential hygiene step before setting up a new DIY DWC bucket system?",
+          "options": [
+            "Painting the outside with bright neon paint",
+            "Thoroughly cleaning and disinfecting the reservoir to prevent algae and bacteria",
+            "Adding garden soil to the bottom of the bucket",
+            "Boiling the air pump tubing"
+          ],
+          "answer_index": 1,
+          "explanation": "Sanitizing equipment ensures that harmful pathogens, molds, and algae do not ruin the closed aquatic environment.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n07",
+      "name": "Nutrient Film Technique (NFT) Systems",
+      "description": "Understanding continuous-flow channel setups using the Nutrient Film Technique.",
+      "parent_ids": [
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n07-r57",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Nutrient film technique",
+          "url": "https://en.wikipedia.org/wiki/Nutrient_film_technique",
+          "description": "An overview of the Nutrient Film Technique (NFT), where a shallow stream of nutrient solution recirculates past bare plant roots.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n07-r58",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Nutrient Film Technique (NFT) Hydroponics System Tutorial",
+          "url": "https://www.youtube.com/watch?v=8sbwypDFVgM",
+          "description": "A tutorial explaining how NFT systems work and why they are popular for growing commercial herbs and leafy greens.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n07-r59",
+          "type": "article",
+          "source_id": "instructables.com",
+          "name": "DIY Nutrient Film Technique (NFT) Hydroponic System! : 5 Steps (with Pictures) - Instructables",
+          "url": "https://www.instructables.com/DIY-Nutrient-Film-Technique-NFT-Hydroponic-System",
+          "description": "A DIY guide detailing how to measure, cut, and assemble channels for a home Nutrient Film Technique system.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n07-q60",
+          "question": "What is the defining characteristic of the Nutrient Film Technique (NFT)?",
+          "options": [
+            "Roots are completely submerged in deep, stagnant water tanks",
+            "A very shallow, continuous stream or 'film' of nutrient solution flows past the roots",
+            "Plants are watered once a week via manual flooding",
+            "Water is sprayed as a fine mist into a dark chamber"
+          ],
+          "answer_index": 1,
+          "explanation": "NFT systems rely on a continuous, shallow stream of nutrient solution running across the base of the root system.",
+          "resource_id": "n07-r57"
+        },
+        {
+          "question_id": "n07-q61",
+          "question": "Why must NFT channels or gullies be built with a slight slope or gradient?",
+          "options": [
+            "To ensure the nutrient solution flows smoothly toward the drain without pooling",
+            "To make the system look aesthetically pleasing",
+            "To prevent the plants from growing too tall",
+            "To allow rainwater to enter the system"
+          ],
+          "answer_index": 0,
+          "explanation": "A gentle slope ensures gravity pulls the thin film of water steadily down the channel back to the reservoir.",
+          "resource_id": "n07-r57"
+        },
+        {
+          "question_id": "n07-q62",
+          "question": "What type of crops are generally best suited for standard home NFT channels?",
+          "options": [
+            "Large heavy root vegetables like carrots and potatoes",
+            "Lightweight leafy greens and herbs like lettuce and basil",
+            "Vining plants that require massive root support structures",
+            "Large fruit-bearing orchard trees"
+          ],
+          "answer_index": 1,
+          "explanation": "NFT channels accommodate small root masses and lightweight crops that do not require heavy physical staking.",
+          "resource_id": "n07-r58"
+        },
+        {
+          "question_id": "n07-q63",
+          "question": "What happens if the water flow rate in an NFT channel is reduced to almost zero?",
+          "options": [
+            "Plants will grow twice as fast",
+            "Roots may dry out quickly, leading to nutrient deficiency and plant wilting",
+            "The water will become hyper-oxygenated",
+            "The system will automatically switch to a DWC setup"
+          ],
+          "answer_index": 1,
+          "explanation": "Because the stream is very thin, any interruption in flow quickly deprives the roots of moisture and nutrients.",
+          "resource_id": "n07-r57"
+        },
+        {
+          "question_id": "n07-q64",
+          "question": "Where does the nutrient solution typically go after flowing down an NFT channel?",
+          "options": [
+            "It is drained directly onto bare garden soil",
+            "It collects in a recovery channel and returns to a central reservoir for recirculation",
+            "It evaporates completely into the air",
+            "It is bottled for household cleaning"
+          ],
+          "answer_index": 1,
+          "explanation": "NFT is a recirculating system where the solution flows through the channels and returns to the main reservoir pump.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n08",
+      "name": "Ebb and Flow Systems",
+      "description": "Mechanics and timers for flood and drain automated watering cycles.",
+      "parent_ids": [
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n08-r65",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Hydroponics",
+          "url": "https://en.wikipedia.org/wiki/Hydroponics",
+          "description": "An explanation of Ebb and Flow (flood and drain) systems where a timer periodically pumps nutrient solution into the grow bed.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n08-r66",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Ebb and flow hydroponics",
+          "url": "https://en.wikipedia.org/wiki/Ebb_and_flow_hydroponics",
+          "description": "Details on how ebb and flow mechanics work using a single path for filling and draining based on medium water retention.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        },
+        {
+          "resource_id": "n08-r67",
+          "type": "article",
+          "source_id": "instructables.com",
+          "name": "Backyard Ebb and Flow Hydroponics",
+          "url": "https://www.instructables.com/Backyard-Ebb-and-Flow-Hydroponics",
+          "description": "A practical DIY guide on setting up a backyard ebb and flow system using a water pump, timer, and grow media.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:15Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n08-q68",
+          "question": "How does an Ebb and Flow (flood and drain) system operate?",
+          "options": [
+            "Water continuously trickles over bare roots 24/7",
+            "A timer periodically floods the grow bed with nutrient solution before letting it drain back out",
+            "Plants float freely in a deep, aerated basin of water",
+            "Water is sprayed intermittently as a mist onto suspended roots"
+          ],
+          "answer_index": 1,
+          "explanation": "Ebb and flow systems use timed cycles to temporarily flood the root zone and then drain the liquid back into the reservoir.",
+          "resource_id": "n08-r65"
+        },
+        {
+          "question_id": "n08-q69",
+          "question": "What device is primarily responsible for automating the watering cycles in an Ebb and Flow setup?",
+          "options": [
+            "An electronic timer connected to the water pump",
+            "A manual hand valve operated every hour",
+            "A high-pressure air compressor",
+            "An overhead grow light dimmer"
+          ],
+          "answer_index": 0,
+          "explanation": "Timers control when the pump turns on to flood the bed and when it turns off to allow the water to drain.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n08-q70",
+          "question": "What purpose does the growing medium serve in an Ebb and Flow grow bed?",
+          "options": [
+            "It anchors the plants and retains moisture between floods",
+            "It acts as a permanent waterproof lining",
+            "It pumps water upwards without electricity",
+            "It filters out all mineral nutrients permanently"
+          ],
+          "answer_index": 0,
+          "explanation": "Porous media like expanded clay support the plant roots and hold adequate moisture during the 'ebb' cycle.",
+          "resource_id": "n08-r65"
+        },
+        {
+          "question_id": "n08-q71",
+          "question": "Why is allowing the system to drain completely (the 'ebb' phase) crucial?",
+          "options": [
+            "To ensure the pump does not overheat",
+            "To pull fresh oxygen down into the root zone as the water recedes",
+            "To freeze the plant roots for dormancy",
+            "To flush all nutrients out of the system forever"
+          ],
+          "answer_index": 1,
+          "explanation": "Draining the water draws fresh atmospheric oxygen into the root zone, preventing root rot and suffocation.",
+          "resource_id": "n08-r65"
+        },
+        {
+          "question_id": "n08-q72",
+          "question": "How is the flooding frequency determined for an Ebb and Flow system?",
+          "options": [
+            "By the water-holding capacity of the growing medium and plant size",
+            "By the outdoor weather forecast only",
+            "By the color of the nutrient solution",
+            "By the height of the greenhouse ceiling"
+          ],
+          "answer_index": 0,
+          "explanation": "Media that retain water longer require fewer daily flood cycles, whereas fast-draining media require more frequent cycles.",
+          "resource_id": "n08-r66"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n09",
+      "name": "Lighting and Controlled Environments",
+      "description": "Managing indoor grow lights, photoperiods, temperature, and humidity.",
+      "parent_ids": [
+        "n01"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n09-r73",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "How to Maintain a Thriving Hydroponic Garden in Winter - HydroponicsTown",
+          "url": "https://www.youtube.com/watch?v=CbFI-bSEy40",
+          "description": "Explains how to maintain ideal lighting, photoperiods, and humidity levels for year-round indoor hydroponic success.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:16Z"
+        },
+        {
+          "resource_id": "n09-r74",
+          "type": "article",
+          "source_id": "instructables.com",
+          "name": "How to Build a Basement Hydroponic Garden",
+          "url": "https://www.instructables.com/How-to-Build-a-Basement-Hydroponic-Garden",
+          "description": "Covers how indoor grow lights and moving water generate heat and humidity, requiring proper ventilation and temperature monitoring.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:16Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n09-q75",
+          "question": "What is the primary purpose of a grow light timer in an indoor hydroponic setup?",
+          "options": [
+            "To control the water pump flow rate",
+            "To maintain a consistent photoperiod for the plants",
+            "To regulate the nutrient reservoir temperature",
+            "To automatically adjust the room's relative humidity"
+          ],
+          "answer_index": 1,
+          "explanation": "Timers are used to establish a reliable and consistent photoperiod (hours of light vs. darkness) required for plant growth stages.",
+          "resource_id": "n09-r73"
+        },
+        {
+          "question_id": "n09-q76",
+          "question": "Why is ambient humidity management critical when operating high-intensity grow lights indoors?",
+          "options": [
+            "High lights cause extreme dryness that stops photosynthesis completely",
+            "Excess humidity combined with warm air from lights can easily trigger mold and mildew issues",
+            "Humidity directly alters the electrical voltage of LED drivers",
+            "Water vapor blocks all artificial light wavelengths"
+          ],
+          "answer_index": 1,
+          "explanation": "Operating wet systems and warm lights in a confined indoor space generates significant moisture, which can lead to destructive mold if humidity is unmanaged.",
+          "resource_id": "n09-r74"
+        },
+        {
+          "question_id": "n09-q77",
+          "question": "Which factor is most commonly adjusted to prevent plant stretching and encourage compact vegetative growth under indoor lights?",
+          "options": [
+            "Fixture height and light intensity",
+            "Reservoir tank capacity",
+            "Floor color inside the room",
+            "Water pipe diameter"
+          ],
+          "answer_index": 0,
+          "explanation": "Proper light intensity and fixture positioning prevent plants from stretching upward weakly in search of light.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n09-q78",
+          "question": "How does extreme ambient heat impact an indoor hydroponic room?",
+          "options": [
+            "It increases dissolved oxygen indefinitely",
+            "It causes rapid plant transpiration stress and lowers root zone oxygen absorption",
+            "It eliminates the need for any ventilation fans",
+            "It automatically optimizes the photoperiod"
+          ],
+          "answer_index": 1,
+          "explanation": "High temperatures stress plants, increase water loss through leaves, and reduce oxygen solubility in water, harming overall plant health.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n09-q79",
+          "question": "What does 'photoperiod' refer to in indoor controlled-environment agriculture?",
+          "options": [
+            "The total wattage consumed by the lighting array",
+            "The daily duration of time that plants are exposed to light",
+            "The distance between the canopy and the ceiling",
+            "The frequency of nutrient solution flushes"
+          ],
+          "answer_index": 1,
+          "explanation": "Photoperiod specifically describes the number of hours of light a plant receives in a 24-hour cycle.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n10",
+      "name": "Pest and Disease Management",
+      "description": "Identifying and treating common pests and diseases in soil-less environments.",
+      "parent_ids": [
+        "n02"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n10-r80",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Hydroponics",
+          "url": "https://en.wikipedia.org/wiki/Hydroponics",
+          "description": "Explains how soil-less hydroponic systems eliminate soil-borne pests and diseases, reducing reliance on harsh chemical pesticides.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:16Z"
+        },
+        {
+          "resource_id": "n10-r81",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Pesticide-Free Pest Control | American Hydroponics Webinar",
+          "url": "https://www.youtube.com/watch?v=k2f7lLv4XEE",
+          "description": "Discusses preventative pest control in indoor environments using biological controls and environmental regulation.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:16Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n10-q82",
+          "question": "What major advantage do indoor hydroponic setups have regarding soil-borne pests?",
+          "options": [
+            "They eliminate soil-borne pests entirely because no soil is used",
+            "They attract beneficial earthworms that eat harmful insects",
+            "They completely prevent any airborne insects from entering the room",
+            "They remove the need to ever monitor plant leaves"
+          ],
+          "answer_index": 0,
+          "explanation": "Because hydroponics replaces soil with inert growing media and nutrient solutions, soil-dwelling pests and pathogens are naturally avoided.",
+          "resource_id": "n10-r80"
+        },
+        {
+          "question_id": "n10-q83",
+          "question": "Which of the following is a common environmental cause of fungal diseases like powdery mildew in indoor grows?",
+          "options": [
+            "Excessive relative humidity and stagnant air",
+            "Low light intensity during the dark cycle",
+            "Using high-grade LED fixtures instead of fluorescent bulbs",
+            "Maintaining a stable water temperature"
+          ],
+          "answer_index": 0,
+          "explanation": "High humidity combined with poor airflow creates a breeding ground for fungal spores and mildews.",
+          "resource_id": "n10-r81"
+        },
+        {
+          "question_id": "n10-q84",
+          "question": "Why is regular inspection of the undersides of leaves important in a soil-less garden?",
+          "options": [
+            "It is where nutrient solutions are absorbed",
+            "Pests like spider mites and aphids often congregate and lay eggs there undetected",
+            "It determines the precise electrical conductivity of the water",
+            "Leaves only perform photosynthesis on their bottom surface"
+          ],
+          "answer_index": 1,
+          "explanation": "Pests frequently hide and breed on the protected undersides of plant leaves, making early detection crucial.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n10-q85",
+          "question": "What is a key benefit of using biological controls (such as beneficial insects) in an indoor grow room?",
+          "options": [
+            "They permanently heat the nutrient solution",
+            "They help manage pest populations safely without heavy chemical pesticide residues",
+            "They automatically adjust room humidity levels",
+            "They replace the need for automated dosers"
+          ],
+          "answer_index": 1,
+          "explanation": "Beneficial predators target harmful pests organically, reducing reliance on synthetic chemical sprays.",
+          "resource_id": "n10-r81"
+        },
+        {
+          "question_id": "n10-q86",
+          "question": "Which practice helps prevent root-zone diseases in recirculating hydroponic systems?",
+          "options": [
+            "Allowing water temperature to rise above 80°F",
+            "Maintaining proper aeration and dissolved oxygen levels in the reservoir",
+            "Sealing the reservoir completely without any access ports",
+            "Stopping water circulation entirely"
+          ],
+          "answer_index": 1,
+          "explanation": "Adequate oxygenation keeps roots healthy and resilient against anaerobic pathogens like Pythium.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n11",
+      "name": "Scaling Up and Automation",
+      "description": "Integrating automated timers, auto-dosers, and expanding production capacity.",
+      "parent_ids": [
+        "n06",
+        "n09"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n11-r87",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Hydroponic dosers",
+          "url": "https://en.wikipedia.org/wiki/Hydroponic_dosers",
+          "description": "Explains how automated dosers maintain target pH and nutrient concentrations in hydroponic systems.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:16Z"
+        },
+        {
+          "resource_id": "n11-r88",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Auto-leveling hydroponic nutrient feed system",
+          "url": "https://www.youtube.com/watch?v=iSxSccEdXWw",
+          "description": "Demonstrates a simple gravity-fed, auto-leveling nutrient feed system for scaling up hydroponics.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:16Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n11-q89",
+          "question": "What is the primary function of an automated peristaltic dosing pump in a hydroponic setup?",
+          "options": [
+            "To measure air temperature and humidity",
+            "To automatically dispense precise amounts of pH or nutrient solutions",
+            "To circulate air through the grow tent canopy",
+            "To filter solid debris out of the drain lines"
+          ],
+          "answer_index": 1,
+          "explanation": "Peristaltic dosers accurately inject concentrated pH adjusters or nutrients to keep water parameters stable.",
+          "resource_id": "n11-r87"
+        },
+        {
+          "question_id": "n11-q90",
+          "question": "Why do hobbyists integrate auto-leveling float valves when expanding their hydroponic capacity?",
+          "options": [
+            "To automatically top off evaporated water and maintain consistent reservoir levels",
+            "To increase the light intensity of LED arrays",
+            "To instantly convert a recirculating system into a soil garden",
+            "To cool down the nutrient solution during summer"
+          ],
+          "answer_index": 0,
+          "explanation": "Float valves use gravity and mechanical pressure to automatically replenish water, reducing daily manual maintenance as systems grow.",
+          "resource_id": "n11-r88"
+        },
+        {
+          "question_id": "n11-q91",
+          "question": "What parameter is most critical to monitor continuously when implementing automated dosing systems?",
+          "options": [
+            "Room paint color",
+            "pH and electrical conductivity (EC/TDS)",
+            "Ceiling height",
+            "Outside weather forecast"
+          ],
+          "answer_index": 1,
+          "explanation": "Automated dosers rely on accurate real-time readings of pH and nutrient strength (EC) to make correct adjustments.",
+          "resource_id": "n11-r87"
+        },
+        {
+          "question_id": "n11-q92",
+          "question": "As a home setup scales up toward a larger operation, what is a primary benefit of automation?",
+          "options": [
+            "Eliminating the need for any human oversight",
+            "Reducing labor and human error in routine water management tasks",
+            "Making plants immune to all pests automatically",
+            "Removing the requirement for electricity"
+          ],
+          "answer_index": 1,
+          "explanation": "Automation handles repetitive tasks like watering and pH balancing, allowing growers to manage more plants efficiently.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n11-q93",
+          "question": "What device is commonly used alongside controllers to safely switch high-voltage grow lights on and off?",
+          "options": [
+            "Relay modules or digital timers",
+            "Submersible heaters",
+            "Float valves",
+            "Air stones"
+          ],
+          "answer_index": 0,
+          "explanation": "Relays and digital timers allow low-voltage controllers to safely switch high-power equipment like lights and pumps.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n12",
+      "name": "Small-Scale Commercial Operations",
+      "description": "Best practices for harvesting, packaging, and selling produce locally.",
+      "parent_ids": [
+        "n11"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n12-r110",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Glossary of agriculture",
+          "url": "https://en.wikipedia.org/wiki/Glossary_of_agriculture",
+          "description": "Explains postharvest handling steps like cleaning, cooling, sorting, and packing to ensure marketable produce quality.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:53Z"
+        },
+        {
+          "resource_id": "n12-r111",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Sustainable agriculture",
+          "url": "https://en.wikipedia.org/wiki/Sustainable_agriculture",
+          "description": "Covers sustainable agriculture practices focusing on minimizing food miles, packaging waste, and ecological footprint.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:52:53Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n12-q112",
+          "question": "What is the primary purpose of post-harvest handling for hydroponic produce?",
+          "options": [
+            "To increase the growth rate of crops in storage",
+            "To maintain crop quality, cleanliness, and marketability after harvest",
+            "To sterilize the hydroponic nutrient reservoir",
+            "To artificially ripen fruits using chemicals"
+          ],
+          "answer_index": 1,
+          "explanation": "Post-harvest handling encompasses essential steps like cleaning, cooling, and packing to preserve the freshness and quality of harvested crops.",
+          "resource_id": "n12-r110"
+        },
+        {
+          "question_id": "n12-q113",
+          "question": "Why are leafy greens and herbs popular choices for small-scale commercial hydroponic growers?",
+          "options": [
+            "They require large fields of soil to grow properly",
+            "They command premium prices and have short production cycles suitable for local markets",
+            "They cannot be sold locally and must be exported overseas",
+            "They do not require any packaging or temperature control"
+          ],
+          "answer_index": 1,
+          "explanation": "Crops like herbs and lettuce grow quickly in compact systems and yield high value, making them ideal for small-scale local sales.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n12-q114",
+          "question": "How can a small commercial grower reduce their environmental impact and appeal to local consumers?",
+          "options": [
+            "By increasing food miles and shipping produce across continents",
+            "By using excessive non-recyclable heavy plastic packaging",
+            "By minimizing food miles, reducing excessive packaging, and selling locally",
+            "By discarding all imperfect produce immediately without sorting"
+          ],
+          "answer_index": 2,
+          "explanation": "Sustainable local agriculture emphasizes minimizing food miles and reducing unnecessary packaging waste.",
+          "resource_id": "n12-r111"
+        },
+        {
+          "question_id": "n12-q115",
+          "question": "What is an important consideration when sorting and packaging freshly harvested hydroponic greens?",
+          "options": [
+            "Leaving roots completely dirty to retain moisture",
+            "Ensuring produce is clean, properly cooled, and packaged to prevent damage",
+            "Exposing packages to direct sunlight to enhance color",
+            "Using airtight industrial crates without ventilation"
+          ],
+          "answer_index": 1,
+          "explanation": "Proper cleaning, cooling, and packaging are vital to extend shelf life and maintain marketable quality.",
+          "resource_id": "n12-r110"
+        },
+        {
+          "question_id": "n12-q116",
+          "question": "What is a key benefit of supplying fresh hydroponic produce to local restaurants and community markets?",
+          "options": [
+            "Eliminating the need for any quality control checks",
+            "Building direct customer relationships and reducing transportation costs and food miles",
+            "Allowing crops to be stored indefinitely without refrigeration",
+            "Removing the need to harvest crops on time"
+          ],
+          "answer_index": 1,
+          "explanation": "Local marketing strategies help reduce food miles and foster direct connections with consumers and local businesses.",
+          "resource_id": "n12-r111"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    }
+  ]
+}

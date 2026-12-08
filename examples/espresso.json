@@ -1,0 +1,1302 @@
+{
+  "format_version": 1,
+  "graph_id": "664a14c7-8a26-4e47-a330-f099b841fc04",
+  "name": "Espresso Fundamentals",
+  "scope": "focused",
+  "updated_at": "2026-12-07T23:50:55Z",
+  "next_number": 94,
+  "brief": {
+    "learner": "A home barista who just bought their first espresso machine and grinder, starting from scratch, wanting to pull good shots and make milk drinks.",
+    "include": [],
+    "exclude": [],
+    "pasted_topics": []
+  },
+  "built_with": {
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 1,
+    "seed": 7
+  },
+  "sources": [
+    {
+      "source_id": "ocw.mit.edu",
+      "name": "MIT OpenCourseWare",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:50:52Z"
+    },
+    {
+      "source_id": "wikipedia.org",
+      "name": "Wikipedia",
+      "hidden": false,
+      "status": "ok",
+      "detail": "1 kept",
+      "updated_at": "2026-12-07T23:50:53Z"
+    },
+    {
+      "source_id": "khanacademy.org",
+      "name": "Khan Academy",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:50:52Z"
+    },
+    {
+      "source_id": "openstax.org",
+      "name": "OpenStax",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:50:52Z"
+    },
+    {
+      "source_id": "libretexts.org",
+      "name": "LibreTexts",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:50:52Z"
+    },
+    {
+      "source_id": "instructables.com",
+      "name": "Instructables",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:50:52Z"
+    },
+    {
+      "source_id": "youtube.com",
+      "name": "YouTube",
+      "hidden": false,
+      "status": "ok",
+      "detail": "20 kept",
+      "updated_at": "2026-12-07T23:50:55Z"
+    },
+    {
+      "source_id": "learn.mit.edu",
+      "name": "MIT Learn",
+      "hidden": false,
+      "status": "nothing_found",
+      "detail": "0 kept",
+      "updated_at": "2026-12-07T23:50:52Z"
+    },
+    {
+      "source_id": "arxiv.org",
+      "name": "arXiv",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-07T23:51:00Z"
+    },
+    {
+      "source_id": "huggingface.co",
+      "name": "Hugging Face Papers",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-07T23:51:00Z"
+    },
+    {
+      "source_id": "web",
+      "name": "Web search",
+      "hidden": false,
+      "status": "not_needed",
+      "detail": "",
+      "updated_at": "2026-12-07T23:50:52Z"
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "n01",
+      "name": "Understanding Your Espresso Machine and Grinder",
+      "description": "Learn the core components, functionality, and maintenance of your home espresso machine and grinder.",
+      "parent_ids": [],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n01-r13",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "The Essential Guide To Getting Started On Your Espresso Machine",
+          "url": "https://www.youtube.com/watch?v=c-27BTOAqig",
+          "description": "A comprehensive video guide breaking down home espresso machine anatomy, bar basics, and immediate post-use cleaning for beginners.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:52Z"
+        },
+        {
+          "resource_id": "n01-r14",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "The Beginner’s Guide to Coffee Machine Maintenance",
+          "url": "https://www.youtube.com/watch?v=Bl7kuC1IQ-g",
+          "description": "An essential tutorial on maintaining and cleaning your espresso machine components like groupheads and portafilters.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:52Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n01-q15",
+          "question": "What is the primary function of the portafilter handle during espresso preparation?",
+          "options": [
+            "To hold the filter basket containing coffee grounds securely locked into the grouphead",
+            "To measure the temperature of the water inside the boiler",
+            "To froth milk for cappuccinos and lattes",
+            "To grind coffee beans directly into the cup"
+          ],
+          "answer_index": 0,
+          "explanation": "The portafilter holds the filter basket filled with coffee grounds and locks into the grouphead to withstand high brewing pressure.",
+          "resource_id": "n01-r13"
+        },
+        {
+          "question_id": "n01-q16",
+          "question": "Why is it important to perform an immediate post-use cleaning of the grouphead and portafilter?",
+          "options": [
+            "To prevent coffee oils and residual grounds from baking on and causing rancid flavors in future shots",
+            "To cool down the internal boiler pressure rapidly",
+            "To season the metal burrs for finer grinding",
+            "To increase the extraction temperature of the machine"
+          ],
+          "answer_index": 0,
+          "explanation": "Flushing the grouphead and knocking out/rinsing the portafilter immediately prevents old coffee residue from building up and spoiling the taste of your next shot.",
+          "resource_id": "n01-r14"
+        },
+        {
+          "question_id": "n01-q17",
+          "question": "Which component of an entry-level home machine is responsible for heating water and creating steam?",
+          "options": [
+            "The grinder burrs",
+            "The internal boiler or thermoblock",
+            "The filter basket",
+            "The tamper"
+          ],
+          "answer_index": 1,
+          "explanation": "The boiler or thermoblock heats water to the precise temperature needed for brewing espresso and generating steam.",
+          "resource_id": "n01-r13"
+        },
+        {
+          "question_id": "n01-q18",
+          "question": "What is the correct way to handle the portafilter basket after pulling a shot of espresso?",
+          "options": [
+            "Leave it locked in the hot machine until the next day",
+            "Knock out the spent coffee puck and rinse the basket clean with water",
+            "Soak it in household bleach for an hour",
+            "Put it directly into the freezer"
+          ],
+          "answer_index": 1,
+          "explanation": "Knocking out the coffee puck and rinsing the portafilter immediately keeps it clean and ready for the next use.",
+          "resource_id": "n01-r14"
+        },
+        {
+          "question_id": "n01-q19",
+          "question": "What should you always ensure before starting an extraction on a pump espresso machine?",
+          "options": [
+            "The portafilter is securely locked into the grouphead",
+            "The steam wand is fully immersed in cold milk",
+            "The bean hopper is completely empty",
+            "The machine is unplugged from the wall"
+          ],
+          "answer_index": 0,
+          "explanation": "Ensuring the portafilter is firmly locked in prevents pressurized water from blowing it out and creating a mess.",
+          "resource_id": "n01-r13"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n02",
+      "name": "Coffee Beans and Roast Profiles for Espresso",
+      "description": "Understand how different origins, processing methods, and roast levels impact espresso extraction and flavor.",
+      "parent_ids": [],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n02-r20",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "A Beginner's Guide To Buying Great Coffee",
+          "url": "https://www.youtube.com/watch?v=O9YnLFrM7Fs",
+          "description": "A beginner's guide to buying great coffee, covering freshness, roast dates, and whole bean selection.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:52Z"
+        },
+        {
+          "resource_id": "n02-r21",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Light, Medium, and Dark Roast Coffee EXPLAINED in under 90 Seconds!",
+          "url": "https://www.youtube.com/watch?v=tPwy8zb1A_s",
+          "description": "A quick explanation of light, medium, and dark roast profiles and how they influence flavor and acidity.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:52Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n02-q22",
+          "question": "How do light roasts generally differ from dark roasts in an espresso shot?",
+          "options": [
+            "Light roasts highlight origin characteristics and higher acidity, while dark roasts offer lower acidity and bolder, roasty flavors.",
+            "Light roasts always taste bitter and burnt compared to dark roasts.",
+            "Dark roasts contain no coffee oils and taste fruitier than light roasts.",
+            "There is no difference in taste between roast levels."
+          ],
+          "answer_index": 0,
+          "explanation": "Lighter roasts preserve more of the bean's inherent fruit notes and bright acidity, whereas dark roasts impart flavors derived primarily from the roasting process itself.",
+          "resource_id": "n02-r21"
+        },
+        {
+          "question_id": "n02-q23",
+          "question": "Why is buying whole bean coffee recommended over pre-ground coffee for espresso?",
+          "options": [
+            "Whole beans stay fresh much longer, and grinding immediately before brewing preserves vital aromatic compounds.",
+            "Pre-ground coffee is always roasted darker than whole beans.",
+            "Whole beans do not require a coffee grinder.",
+            "Pre-ground coffee dissolves completely in water."
+          ],
+          "answer_index": 0,
+          "explanation": "Coffee begins to lose its delicate aromatics and flavor rapidly once ground, making whole bean freshness crucial for espresso.",
+          "resource_id": "n02-r20"
+        },
+        {
+          "question_id": "n02-q24",
+          "question": "What does a coffee's 'origin' refer to?",
+          "options": [
+            "The country, region, or specific farm where the coffee cherries were grown",
+            "The brand of the espresso machine used to brew it",
+            "The exact temperature of the water during extraction",
+            "The speed at which the burrs rotate"
+          ],
+          "answer_index": 0,
+          "explanation": "Origin refers to the geographical location and growing conditions that heavily influence the flavor profile of the coffee bean.",
+          "resource_id": "n02-r20"
+        },
+        {
+          "question_id": "n02-q25",
+          "question": "How does bean processing (such as washed vs. natural/dry processing) generally affect the cup?",
+          "options": [
+            "Washed coffees often highlight clean, crisp acidity and clarity, while natural processed coffees often display heavier fruitiness and sweetness.",
+            "Processing has zero impact on the flavor of the espresso.",
+            "Washed coffees always taste bitter and earthy.",
+            "Natural processing removes all caffeine from the bean."
+          ],
+          "answer_index": 0,
+          "explanation": "Processing methods leave distinct marks on the coffee, with washed coffees tasting cleaner and naturals tasting fruitier.",
+          "resource_id": "n02-r20"
+        },
+        {
+          "question_id": "n02-q26",
+          "question": "What information on a bag of specialty coffee is most important for judging freshness?",
+          "options": [
+            "The roast date",
+            "The color of the packaging bag",
+            "The weight of the empty portafilter",
+            "The barcode number"
+          ],
+          "answer_index": 0,
+          "explanation": "The roast date lets the home barista know how fresh the beans are since coffee peaks and stales over time.",
+          "resource_id": "n02-r20"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n03",
+      "name": "The Fundamentals of Extraction: Dose, Yield, and Time",
+      "description": "Learn the basic metrics of espresso extraction: dry dose, wet yield, and shot time.",
+      "parent_ids": [
+        "n01",
+        "n02"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n03-r27",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Espresso 101: How to Pull a GREAT Shot",
+          "url": "https://www.youtube.com/watch?v=A5eCDRBu5yI",
+          "description": "An introduction for new home baristas on the fundamentals of pulling a great shot, covering dose, yield, and time.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:52Z"
+        },
+        {
+          "resource_id": "n03-r28",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Barista Basics: How to Calibrate Coffee for Perfect Espresso",
+          "url": "https://www.youtube.com/watch?v=Nbt9h9dZnnw",
+          "description": "A practical guide to calibrating your espresso by balancing dose, yield, and extraction time.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:52Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n03-q29",
+          "question": "What does 'dose' refer to in the context of espresso extraction?",
+          "options": [
+            "The weight of dry, ground coffee placed into the portafilter basket",
+            "The total weight of the liquid espresso in your cup",
+            "The amount of milk added to a latte",
+            "The duration of the shot in seconds"
+          ],
+          "answer_index": 0,
+          "explanation": "Dose is the measurement of the dry coffee grounds used to start your shot, typically measured in grams on a scale.",
+          "resource_id": "n03-r27"
+        },
+        {
+          "question_id": "n03-q30",
+          "question": "What does 'yield' mean when pulling a shot of espresso?",
+          "options": [
+            "The final liquid weight of the espresso extracted into your cup",
+            "The speed at which the grinder motor spins",
+            "The temperature of the water inside the grouphead",
+            "The amount of coffee left in the bag"
+          ],
+          "answer_index": 0,
+          "explanation": "Yield refers to the total weight of the brewed liquid espresso beverage produced from your dry dose.",
+          "resource_id": "n03-r28"
+        },
+        {
+          "question_id": "n03-q31",
+          "question": "What is considered a typical baseline shot time range for a standard espresso extraction?",
+          "options": [
+            "20 to 30 seconds",
+            "2 to 3 minutes",
+            "5 to 10 seconds",
+            "10 to 15 minutes"
+          ],
+          "answer_index": 0,
+          "explanation": "A standard espresso shot is typically extracted within a window of 20 to 30 seconds from the moment pump activation begins.",
+          "resource_id": "n03-r27"
+        },
+        {
+          "question_id": "n03-q32",
+          "question": "If your scale shows an 18g dry dose and a 36g liquid yield, what is your brew ratio?",
+          "options": [
+            "1:2",
+            "1:1",
+            "1:3",
+            "2:1"
+          ],
+          "answer_index": 0,
+          "explanation": "An 18g dose divided into a 36g yield equals a 1:2 ratio (36 divided by 18 is 2).",
+          "resource_id": "n03-r28"
+        },
+        {
+          "question_id": "n03-q33",
+          "question": "Why is using a digital scale important for monitoring dose and yield?",
+          "options": [
+            "It provides objective, repeatable measurements rather than guessing by volume or time alone.",
+            "It automatically grinds the coffee beans for you.",
+            "It heats up the portafilter to the correct brewing temperature.",
+            "It prevents milk from burning during steaming."
+          ],
+          "answer_index": 0,
+          "explanation": "Scales give precise measurements in grams, allowing beginners to consistently replicate and adjust their espresso recipes.",
+          "resource_id": "n03-r27"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n04",
+      "name": "Grinding for Espresso: Particle Size and Adjustment",
+      "description": "Master how to adjust your grinder settings to control extraction rate and balance flavor.",
+      "parent_ids": [
+        "n01",
+        "n03"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n04-r34",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Best Grind Setting for Espresso - Dialing In",
+          "url": "https://www.youtube.com/watch?v=unHHToGjshI",
+          "description": "A beginner-friendly guide to understanding grind size as the most important variable in espresso extraction.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:52Z"
+        },
+        {
+          "resource_id": "n04-r35",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Understanding Espresso - Grind Size (Episode #4)",
+          "url": "https://www.youtube.com/watch?v=er2voEn8ZDU",
+          "description": "An in-depth breakdown of how grind size influences flow rate, extraction, and flavor balance.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:52Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n04-q36",
+          "question": "How does making your grind setting finer affect the flow rate of an espresso shot?",
+          "options": [
+            "It slows down the flow rate because tighter particles pack more densely and resist water flow.",
+            "It speeds up the flow rate instantly.",
+            "It has no impact on water flow.",
+            "It stops the water completely by freezing the puck."
+          ],
+          "answer_index": 0,
+          "explanation": "Finer coffee particles create a more restrictive coffee bed, causing water to flow through more slowly.",
+          "resource_id": "n04-r35"
+        },
+        {
+          "question_id": "n04-q37",
+          "question": "What typically happens to the taste of an espresso if your grind is way too coarse?",
+          "options": [
+            "It extracts too quickly, resulting in a sour, watery, and weak shot.",
+            "It tastes extremely bitter and burnt.",
+            "It becomes a thick, syrupy ristretto instantly.",
+            "It produces no liquid at all."
+          ],
+          "answer_index": 0,
+          "explanation": "A coarse grind lets water rush through too fast, leading to under-extraction characterized by sourness and weak body.",
+          "resource_id": "n04-r34"
+        },
+        {
+          "question_id": "n04-q38",
+          "question": "Why is a burr grinder preferred over a blade grinder for espresso?",
+          "options": [
+            "Burr grinders crush beans uniformly to a precise particle size, whereas blade grinders chop them unevenly.",
+            "Blade grinders are too expensive for home use.",
+            "Burr grinders require no cleaning or maintenance.",
+            "Blade grinders produce micro-sized particles ideal for high pressure."
+          ],
+          "answer_index": 0,
+          "explanation": "Uniform particle size from burr grinders is essential for even water extraction under espresso pressure.",
+          "resource_id": "n04-r34"
+        },
+        {
+          "question_id": "n04-q39",
+          "question": "If your shot is pulling too fast (e.g., 18g in, 36g out in 12 seconds), how should you adjust your grinder?",
+          "options": [
+            "Adjust to a finer setting to slow down the extraction.",
+            "Adjust to a coarser setting to make it flow even faster.",
+            "Add more milk to the cup.",
+            "Decrease the water temperature to zero."
+          ],
+          "answer_index": 0,
+          "explanation": "To slow down a fast shot, you must make the grind finer, creating more resistance for the water.",
+          "resource_id": "n04-r35"
+        },
+        {
+          "question_id": "n04-q40",
+          "question": "What is the primary physical mechanism by which coffee burrs grind beans?",
+          "options": [
+            "Crushing and shearing the beans between two revolving abrasive surfaces",
+            "Slicing the beans with high-speed metal propeller blades",
+            "Melting the beans with high heat",
+            "Pounding the beans with a heavy mortar"
+          ],
+          "answer_index": 0,
+          "explanation": "Burr grinders use two revolving surfaces to break down coffee beans into uniform particles through crushing and shearing.",
+          "resource_id": "n04-r34"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n05",
+      "name": "Puck Preparation: Weighing, Dosing, and Leveling",
+      "description": "Learn best practices for weighing coffee and initially distributing the grounds in the portafilter.",
+      "parent_ids": [
+        "n04"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n05-r68",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Understanding Espresso - Dose (Episode #1)",
+          "url": "https://www.youtube.com/watch?v=aTFsBqhpLes",
+          "description": "James Hoffmann covers the essentials of dosing coffee accurately for espresso.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:55Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n05-q69",
+          "question": "Why is weighing your coffee dose on a digital scale important when starting out with espresso?",
+          "options": [
+            "It ensures consistency and allows you to repeat successful recipes accurately.",
+            "It automatically adjusts the water temperature inside your machine.",
+            "It prevents the coffee beans from going stale in the hopper.",
+            "It eliminates the need to ever adjust your grinder."
+          ],
+          "answer_index": 0,
+          "explanation": "Weighing the dry coffee dose provides a consistent baseline for every shot, making it easier to troubleshoot and replicate great results.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n05-q70",
+          "question": "What is the primary purpose of leveling the coffee grounds in the portafilter basket before tamping?",
+          "options": [
+            "To pack the coffee down to maximum density",
+            "To distribute the grounds evenly and prevent uneven density across the bed",
+            "To polish the top surface of the coffee puck",
+            "To force excess coffee grounds out of the basket"
+          ],
+          "answer_index": 1,
+          "explanation": "Basic distribution and leveling ensure that the coffee bed has an even density, reducing the risk of water finding easy paths through loose spots.",
+          "resource_id": "n05-r68"
+        },
+        {
+          "question_id": "n05-q71",
+          "question": "When dosing coffee for a standard double basket, what tool is essential for accuracy?",
+          "options": [
+            "A volumetric scoop filled to the brim",
+            "A digital scale measuring in tenths of a gram",
+            "A kitchen timer",
+            "A metal milk pitcher"
+          ],
+          "answer_index": 1,
+          "explanation": "A precise digital scale measuring in tenths of a gram is the gold standard for accurately dosing coffee beans.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n05-q72",
+          "question": "What does 'dosing' refer to in espresso preparation?",
+          "options": [
+            "The amount of water used to brew the shot",
+            "The temperature of the water entering the group head",
+            "The weight of dry coffee grounds placed into the portafilter basket",
+            "The total extraction time from start to finish"
+          ],
+          "answer_index": 2,
+          "explanation": "Dosing refers specifically to measuring and placing the dry coffee grounds into the portafilter.",
+          "resource_id": "n05-r68"
+        },
+        {
+          "question_id": "n05-q73",
+          "question": "If you overfill your portafilter basket significantly beyond its intended dose, what might happen when you lock it into the machine?",
+          "options": [
+            "The coffee will taste exceptionally sweet.",
+            "The coffee puck will smash into the shower screen before or during brewing.",
+            "The grinder will automatically shut off.",
+            "The water pressure will drop to zero."
+          ],
+          "answer_index": 1,
+          "explanation": "Too much coffee creates an overly high puck that can physically contact the shower screen, disrupting water flow and damaging the puck.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n06",
+      "name": "Advanced Puck Prep: Tamping and WDT",
+      "description": "Master proper tamping technique and the Weiss Distribution Technique (WDT) to prevent channeling.",
+      "parent_ids": [
+        "n05"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n06-r74",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Make Better Coffee with a WDT (Quickly Improve Your Espresso)",
+          "url": "https://www.youtube.com/watch?v=IgegPrZjTeo",
+          "description": "An explanation of what a WDT tool is, why it is used, and how it helps eliminate clumps.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:55Z"
+        },
+        {
+          "resource_id": "n06-r75",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "How To Perfect Your Tamp, and Your Espresso",
+          "url": "https://www.youtube.com/watch?v=9l0dnXHM1cU",
+          "description": "A practical demonstration on how to achieve a level and consistent tamp.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:55Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n06-q76",
+          "question": "What is the primary function of the Weiss Distribution Technique (WDT) tool?",
+          "options": [
+            "To polish the top of the tamped coffee bed",
+            "To break up clumps and evenly distribute grounds within the portafilter basket",
+            "To measure the exact temperature of the coffee puck",
+            "To tamp the coffee grounds with uniform pressure"
+          ],
+          "answer_index": 1,
+          "explanation": "WDT uses fine needles to stir the coffee grounds, breaking up clumps and homogenizing density to prevent channeling.",
+          "resource_id": "n06-r74"
+        },
+        {
+          "question_id": "n06-q77",
+          "question": "Why is proper body mechanics important when tamping your espresso?",
+          "options": [
+            "It ensures the tamper surface enters the basket flat and parallel, creating an even coffee bed.",
+            "It increases the water temperature of the espresso machine.",
+            "It prevents the coffee beans from sticking to the burrs.",
+            "It reduces the total brewing time to under 10 seconds."
+          ],
+          "answer_index": 0,
+          "explanation": "Keeping your forearm vertical and pressing straight down ensures the tamp is level, avoiding slanted pucks that cause water to rush down one side.",
+          "resource_id": "n06-r75"
+        },
+        {
+          "question_id": "n06-q78",
+          "question": "What major extraction flaw does proper WDT and leveling aim to prevent?",
+          "options": [
+            "Channeling",
+            "Milk scalding",
+            "Low boiler pressure",
+            "Stale bean oxidation"
+          ],
+          "answer_index": 0,
+          "explanation": "WDT and even tamping eliminate density variations that cause water to find localized weak spots, known as channeling.",
+          "resource_id": "n06-r74"
+        },
+        {
+          "question_id": "n06-q79",
+          "question": "How hard do you need to press when tamping espresso grounds?",
+          "options": [
+            "With maximum possible body weight until the coffee cannot compress any further",
+            "Just firm enough to compact the coffee completely and remove air pockets, as extra force doesn't change density further",
+            "Very lightly, just resting the weight of the tamper on top",
+            "It does not matter as long as it is crooked"
+          ],
+          "answer_index": 1,
+          "explanation": "Coffee grounds reach maximum practical compaction relatively easily; consistency and levelness are far more important than brute force.",
+          "resource_id": "n06-r75"
+        },
+        {
+          "question_id": "n06-q80",
+          "question": "When using a WDT tool, what area of the portafilter basket should you focus on?",
+          "options": [
+            "Only the very top surface without touching the bottom",
+            "Stirring through the full depth of the basket from bottom to top to disperse clumps throughout",
+            "Only the outside rim",
+            "Outside the portafilter on the counter"
+          ],
+          "answer_index": 1,
+          "explanation": "Effective WDT requires reaching all the way to the bottom of the basket to untangle clumps formed during grinding throughout the entire puck.",
+          "resource_id": "n06-r74"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n07",
+      "name": "Dialing in Your Espresso Shots",
+      "description": "Learn a systematic approach to adjusting grind size and ratio to optimize taste for any coffee bean.",
+      "parent_ids": [
+        "n03",
+        "n06"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n07-r81",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Stop Chasing Shot Time — You’re Dialing In Espresso Wrong",
+          "url": "https://www.youtube.com/watch?v=4RVnnbJU-zc",
+          "description": "An overview of the espresso framework involving dose, brew ratio, and extraction time.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:55Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n07-q82",
+          "question": "If your espresso shot tastes overly sour and pulls very quickly, what adjustment should you generally make to your grind size?",
+          "options": [
+            "Make the grind coarser",
+            "Make the grind finer",
+            "Keep the grind the same and add cold water",
+            "Increase the dose to 30 grams"
+          ],
+          "answer_index": 1,
+          "explanation": "A fast, sour shot indicates under-extraction; making the grind finer slows down the water flow, increasing extraction and balancing acidity.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n07-q83",
+          "question": "What does a standard 1:2 brew ratio mean if your dry coffee dose is 18 grams?",
+          "options": [
+            "36 grams of liquid espresso yield",
+            "18 grams of liquid espresso yield",
+            "72 grams of liquid espresso yield",
+            "A 9-bar pressure profile"
+          ],
+          "answer_index": 0,
+          "explanation": "A 1:2 brew ratio multiplies the dry dose (18g) by two, resulting in 36 grams of brewed espresso in the cup.",
+          "resource_id": "n07-r81"
+        },
+        {
+          "question_id": "n07-q84",
+          "question": "If your espresso shot tastes unpleasantly bitter and heavy, what does that usually suggest about the extraction?",
+          "options": [
+            "Under-extraction",
+            "Over-extraction",
+            "Perfect extraction",
+            "Zero extraction"
+          ],
+          "answer_index": 1,
+          "explanation": "Bitterness typically indicates that too much soluble material has been extracted from the coffee bed (over-extraction).",
+          "resource_id": null
+        },
+        {
+          "question_id": "n07-q85",
+          "question": "When dialing in a new bag of coffee, what is the recommended starting baseline recipe used by many baristas?",
+          "options": [
+            "10g in, 50g out in 10 seconds",
+            "18g in, 36g out in 25-30 seconds",
+            "25g in, 10g out in 60 seconds",
+            "Any random grind size without measuring"
+          ],
+          "answer_index": 1,
+          "explanation": "An 18g dose yielding 36g out in roughly 25 to 30 seconds is the universally recognized starting point for dialing in espresso.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n07-q86",
+          "question": "Why is changing only one variable at a time (like grind size) recommended when dialing in espresso?",
+          "options": [
+            "To save coffee beans and clearly understand what caused a change in taste",
+            "Because espresso machines break if you change two things",
+            "It is required by coffee competitions",
+            "It makes the machine heat up faster"
+          ],
+          "answer_index": 0,
+          "explanation": "Changing one variable at a time ensures you can isolate cause and effect, making it much easier to dial in your recipe.",
+          "resource_id": "n07-r81"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n08",
+      "name": "Troubleshooting Common Extraction Flaws",
+      "description": "Identify and fix issues like channeling, sourness, bitterness, and fast or slow flow rates.",
+      "parent_ids": [
+        "n07"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n08-r87",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "How to Fix Espresso Extractions: Timing, Taste & More",
+          "url": "https://www.youtube.com/watch?v=30F1nIF1-v8",
+          "description": "A comprehensive guide on diagnosing and fixing extraction timing, taste, and channeling issues.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:55Z"
+        },
+        {
+          "resource_id": "n08-r88",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Espresso Extraction Clinic Fixing Sour, Bitter & Channeling Shots",
+          "url": "https://www.youtube.com/watch?v=rCPRq8M_HR8",
+          "description": "An interactive clinic breaking down how to fix sour shots, bitter shots, and channeling.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:55Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n08-q89",
+          "question": "What visual cue during an extraction often indicates severe channeling?",
+          "options": [
+            "A steady, warm, dark-brown stream flowing like warm honey",
+            "Spurting, thin, pale jets of water spraying haphazardly from a bottomless portafilter",
+            "Complete blockage with no liquid coming out at all",
+            "A thick layer of golden crema covering the top of the cup"
+          ],
+          "answer_index": 1,
+          "explanation": "Spurting or thin, pale streams shooting out of specific spots indicate that water has punched holes (channels) through the puck.",
+          "resource_id": "n08-r87"
+        },
+        {
+          "question_id": "n08-q90",
+          "question": "If your espresso shot flows way too fast (e.g., 36g out in 12 seconds) and tastes weak and sour, how should you respond?",
+          "options": [
+            "Grind finer to increase resistance",
+            "Grind coarser to speed it up further",
+            "Use less coffee in the basket",
+            "Brew with colder water"
+          ],
+          "answer_index": 0,
+          "explanation": "A fast flow means water is passing too quickly through the coffee; a finer grind adds resistance and slows down the shot.",
+          "resource_id": "n08-r88"
+        },
+        {
+          "question_id": "n08-q91",
+          "question": "What is the primary taste profile of an under-extracted espresso shot caused by a fast flow rate?",
+          "options": [
+            "Intensely bitter and dry",
+            "Sour, sharp, and lacking sweetness",
+            "Rich and balanced",
+            "Salty and savory"
+          ],
+          "answer_index": 1,
+          "explanation": "Under-extraction fails to extract enough sugars and balanced compounds, leaving the shot sharp, sour, and unpleasantly acidic.",
+          "resource_id": "n08-r87"
+        },
+        {
+          "question_id": "n08-q92",
+          "question": "If your shot is choking the machine (dripping extremely slowly or not flowing at all), what is the most likely cause?",
+          "options": [
+            "The grind is far too fine, creating too much resistance",
+            "The coffee beans are too fresh",
+            "You used a 1:2 ratio instead of a 1:3 ratio",
+            "The milk pitcher is too cold"
+          ],
+          "answer_index": 0,
+          "explanation": "An overly fine grind packs the particles so tightly that water cannot push through, choking the espresso machine.",
+          "resource_id": "n08-r88"
+        },
+        {
+          "question_id": "n08-q93",
+          "question": "Which troubleshooting step directly addresses physical channeling caused by poor puck preparation?",
+          "options": [
+            "Adjusting the machine boiler pressure to 15 bars",
+            "Improving distribution with WDT and ensuring a level tamp",
+            "Boiling the milk before steaming",
+            "Using a larger coffee cup"
+          ],
+          "answer_index": 1,
+          "explanation": "Channeling stems from puck imperfections, which are best resolved by refining puck prep techniques like WDT and level tamping.",
+          "resource_id": "n08-r87"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n09",
+      "name": "Milk Chemistry and Steaming Fundamentals",
+      "description": "Understand the physics and chemistry of frothing milk and how to achieve silky microfoam.",
+      "parent_ids": [
+        "n01"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n09-r41",
+          "type": "article",
+          "source_id": "wikipedia.org",
+          "name": "Microfoam",
+          "url": "https://en.wikipedia.org/wiki/Microfoam",
+          "description": "Explains the basic physical and chemical requirements for milk foaming, including surfactants, water, gas, and heat energy from a steam wand.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:53Z"
+        },
+        {
+          "resource_id": "n09-r42",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Everything You Need To Know To Steam Great Milk",
+          "url": "https://www.youtube.com/watch?v=oaKRBBpA4fw",
+          "description": "A comprehensive video guide breaking down the core concepts and science of steaming milk for home baristas.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:53Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n09-q43",
+          "question": "What are the primary natural components in milk that act as surfactants to stabilize microfoam?",
+          "options": [
+            "Lactose and water",
+            "Proteins and fats",
+            "Vitamins and minerals",
+            "Calcium and casein"
+          ],
+          "answer_index": 1,
+          "explanation": "Proteins and fats in milk act as natural surfactants that coat air bubbles and stabilize the foam structure.",
+          "resource_id": "n09-r41"
+        },
+        {
+          "question_id": "n09-q44",
+          "question": "What two main elements does the steam wand introduce into the milk during the aeration phase?",
+          "options": [
+            "Heat and gas (steam)",
+            "Cold air and pressure",
+            "Nitrogen and water",
+            "Oxygen and lipids"
+          ],
+          "answer_index": 0,
+          "explanation": "The steam wand provides heat energy and gas in the form of steam to texture the milk.",
+          "resource_id": "n09-r41"
+        },
+        {
+          "question_id": "n09-q45",
+          "question": "What is the primary sensory benefit of properly texturing milk (incorporating microfoam) regarding taste?",
+          "options": [
+            "It makes the milk extremely bitter",
+            "It increases the perception of natural sweetness through lactose",
+            "It completely removes all fat content",
+            "It turns the milk into a dry meringue"
+          ],
+          "answer_index": 1,
+          "explanation": "Proper milk texturing breaks down lactose and incorporates tiny air bubbles, increasing the perception of natural sweetness.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n09-q46",
+          "question": "Which phase of milk steaming involves introducing paper-thin tearing sounds to build foam volume?",
+          "options": [
+            "Stretching (aeration)",
+            "Chilling",
+            "Polishing",
+            "Settling"
+          ],
+          "answer_index": 0,
+          "explanation": "The stretching phase introduces air into the milk, characterized by a paper-tearing hiss, to build foam volume.",
+          "resource_id": "n09-r42"
+        },
+        {
+          "question_id": "n09-q47",
+          "question": "At approximately what temperature should you finish steaming milk to avoid scalding it?",
+          "options": [
+            "30-40 °C (86-104 °F)",
+            "60-65 °C (140-149 °F)",
+            "85-90 °C (185-194 °F)",
+            "100 °C (212 °F)"
+          ],
+          "answer_index": 1,
+          "explanation": "Milk should be heated to around 60-65 °C (140-149 °F); beyond this, milk proteins degrade and scald.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n10",
+      "name": "Advanced Milk Steaming Techniques",
+      "description": "Master pitcher control, vortex creation, and temperature management for different types of milk.",
+      "parent_ids": [
+        "n09"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n10-r48",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "The Key to Silky Smooth Steamed Milk",
+          "url": "https://www.youtube.com/watch?v=B9FwiOE4O78",
+          "description": "Demonstrates how to master the vortex and jug positioning for silky smooth steamed milk.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:53Z"
+        },
+        {
+          "resource_id": "n10-r49",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "The Biggest Milk Steaming Mistakes You're Making",
+          "url": "https://www.youtube.com/watch?v=4eZU6kRIm54",
+          "description": "Covers common milk steaming mistakes made by home baristas, including pitcher control and milk types.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:53Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n10-q50",
+          "question": "What is the primary purpose of creating a 'vortex' inside the milk jug during steaming?",
+          "options": [
+            "To cool down the milk rapidly",
+            "To evenly blend injected air with liquid milk into microfoam",
+            "To whip the milk into stiff peaks like whipped cream",
+            "To prevent the steam wand from getting dirty"
+          ],
+          "answer_index": 1,
+          "explanation": "The vortex spins the milk continuously, folding the air bubbles into the liquid to create uniform microfoam.",
+          "resource_id": "n10-r48"
+        },
+        {
+          "question_id": "n10-q51",
+          "question": "How can you generally adjust pitcher position to stop aggressive aeration and start incorporating/spinning the milk?",
+          "options": [
+            "Lower the pitcher further down from the wand",
+            "Submerge the steam tip slightly deeper beneath the surface",
+            "Tilt the pitcher completely upside down",
+            "Turn off the steam valve entirely"
+          ],
+          "answer_index": 1,
+          "explanation": "Submerging the tip slightly deeper stops drawing in new air and transitions the milk into the incorporation/spinning phase.",
+          "resource_id": "n10-r48"
+        },
+        {
+          "question_id": "n10-q52",
+          "question": "Why can alternative plant milks sometimes be trickier to steam than dairy milk?",
+          "options": [
+            "They freeze instantly under steam pressure",
+            "They contain different protein and fat profiles that affect bubble stability",
+            "They require freezing cold temperatures before steaming",
+            "They contain high amounts of dairy lactose"
+          ],
+          "answer_index": 1,
+          "explanation": "Alternative milks have varying protein and fat structures compared to dairy, which alters how stable their microfoam is.",
+          "resource_id": "n10-r49"
+        },
+        {
+          "question_id": "n10-q53",
+          "question": "What tactile indicator do baristas use to judge when the milk has reached the correct target temperature?",
+          "options": [
+            "When the jug becomes too hot to touch comfortably after about 3 seconds",
+            "When the outside of the jug feels completely freezing cold",
+            "When the milk starts boiling over the rim",
+            "When the steam wand stops vibrating"
+          ],
+          "answer_index": 0,
+          "explanation": "The hand on the jug serves as a thermometer; when it becomes too hot to comfortably hold for more than a few seconds, it's around 60-65 °C.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n10-q54",
+          "question": "What is a common mistake home baristas make regarding the initial amount of milk in the pitcher?",
+          "options": [
+            "Filling the pitcher to the absolute brim",
+            "Using too little milk so it overheats instantly",
+            "Using too much or too little milk relative to the pitcher size",
+            "Never washing the pitcher"
+          ],
+          "answer_index": 2,
+          "explanation": "Using inappropriate milk volumes relative to the pitcher size makes controlling the vortex and aeration extremely difficult.",
+          "resource_id": "n10-r49"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n11",
+      "name": "Pouring Classic Milk Drinks and Basic Latte Art",
+      "description": "Learn how to assemble cappuccinos, lattes, and flat whites, and pour basic latte art designs like hearts and tulips.",
+      "parent_ids": [
+        "n10",
+        "n07"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n11-r55",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "Latte Art For Beginners: How To Pour Heart (Latte Art Tutorial) 🖤",
+          "url": "https://www.youtube.com/watch?v=SiefJJv-Qho",
+          "description": "Step-by-step beginner tutorial on mastering hand movements, tilting, and pouring a basic heart latte art design.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:53Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n11-q56",
+          "question": "What are the traditional proportions of a classic cappuccino?",
+          "options": [
+            "1/4 espresso, 3/4 milk",
+            "Equal parts: 1/3 espresso, 1/3 steamed milk, 1/3 microfoam",
+            "All espresso with a drop of cold milk",
+            "Two full cups of milk to one drop of espresso"
+          ],
+          "answer_index": 1,
+          "explanation": "A traditional cappuccino consists of equal parts espresso, steamed milk, and rich microfoam.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n11-q57",
+          "question": "How does a flat white generally differ from a traditional cappuccino?",
+          "options": [
+            "It has a much thicker, dry foam layer on top",
+            "It features a double espresso and a thin layer of microfoam with less total milk",
+            "It contains ice cream instead of milk",
+            "It is served in a large bowl without espresso"
+          ],
+          "answer_index": 1,
+          "explanation": "A flat white typically uses a double shot and microfoam with a very thin foam layer (hence 'flat'), offering a stronger coffee flavor than a latte.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n11-q58",
+          "question": "When beginning to pour a basic heart latte art design, where should you initially aim the stream into the espresso cup?",
+          "options": [
+            "Right at the very edge of the cup rim",
+            "In the center of the crema from a slightly higher height to mix",
+            "Directly onto the handle of the cup",
+            "On the table next to the cup"
+          ],
+          "answer_index": 1,
+          "explanation": "Pouring into the center from a slight height initially integrates the milk into the crema without creating a white surface mark prematurely.",
+          "resource_id": "n11-r55"
+        },
+        {
+          "question_id": "n11-q59",
+          "question": "How do you form the body of a heart pattern once the cup is sufficiently filled during pouring?",
+          "options": [
+            "Pull the pitcher back up high and wiggle rapidly",
+            "Lower the spout close to the surface and push forward through the center",
+            "Stop pouring entirely and stir with a spoon",
+            "Shake the cup violently side to side"
+          ],
+          "answer_index": 1,
+          "explanation": "Bringing the spout close to the surface and pushing forward through the center draws the white microfoam out into a heart shape.",
+          "resource_id": "n11-r55"
+        },
+        {
+          "question_id": "n11-q60",
+          "question": "What defines a caffe latte compared to a cappuccino?",
+          "options": [
+            "It has more steamed milk and a thinner layer of microfoam, resulting in a milder coffee taste",
+            "It contains no espresso",
+            "It is always served freezing cold",
+            "It uses condensed milk exclusively"
+          ],
+          "answer_index": 0,
+          "explanation": "A latte contains more milk and less foam than a cappuccino, making the coffee flavor milder.",
+          "resource_id": null
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    },
+    {
+      "node_id": "n12",
+      "name": "Cleaning, Maintenance, and Descaling",
+      "description": "Maintain equipment longevity and shot consistency through backflushing, cleaning routines, and descaling.",
+      "parent_ids": [
+        "n01"
+      ],
+      "known": false,
+      "resources": [
+        {
+          "resource_id": "n12-r61",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "How and Why to Backflush Your Espresso Machine",
+          "url": "https://www.youtube.com/watch?v=5LEd0XoFVRg",
+          "description": "Explains the how and why of backflushing an espresso machine to maintain cleanliness and shot consistency.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:53Z"
+        },
+        {
+          "resource_id": "n12-r62",
+          "type": "video",
+          "source_id": "youtube.com",
+          "name": "How To Descale Espresso Machine Heat Exchange Boilers",
+          "url": "https://www.youtube.com/watch?v=yEGfyJkWSqU",
+          "description": "Guides home baristas through the process of descaling espresso machine boilers to remove mineral buildup.",
+          "hidden": false,
+          "done": false,
+          "updated_at": "2026-12-07T23:50:53Z"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "n12-q63",
+          "question": "What is the primary purpose of backflushing an espresso machine with a blind basket and detergent?",
+          "options": [
+            "To freeze the internal water tank",
+            "To clean accumulated coffee oils and residues out of the group head and three-way valve",
+            "To grind coffee beans automatically",
+            "To cool down the steam wand"
+          ],
+          "answer_index": 1,
+          "explanation": "Backflushing forces water and detergent back through the group head and solenoid valve to flush out bitter coffee oils.",
+          "resource_id": "n12-r61"
+        },
+        {
+          "question_id": "n12-q64",
+          "question": "What component is inserted into the portafilter when performing a chemical backflush?",
+          "options": [
+            "A double shot basket with coffee grounds",
+            "A blind (solid) filter basket with no holes",
+            "A paper coffee filter",
+            "A metal stirring spoon"
+          ],
+          "answer_index": 1,
+          "explanation": "A blind basket seals the portafilter so water is forced backward through the internal valves rather than flowing out the bottom.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n12-q65",
+          "question": "Why is periodic descaling necessary for a home espresso machine?",
+          "options": [
+            "To polish the outside stainless steel housing",
+            "To remove hard water mineral (scale) buildup inside the internal boilers and pipes",
+            "To add flavor oils to the coffee beans",
+            "To sharpen the burrs of the coffee grinder"
+          ],
+          "answer_index": 1,
+          "explanation": "Descaling dissolves mineral scale caused by heated tap water, preventing blockages and maintaining proper temperature stability.",
+          "resource_id": "n12-r62"
+        },
+        {
+          "question_id": "n12-q66",
+          "question": "How often should routine backflushing with a cleaning tablet typically be performed for a home machine with regular use?",
+          "options": [
+            "Once every ten years",
+            "Every few weeks or after a set number of shots",
+            "Every single time you pull a 5-second shot",
+            "Only when the machine completely breaks down"
+          ],
+          "answer_index": 1,
+          "explanation": "Routine backflushing is recommended every couple of weeks or after a few hundred shots to keep internal pathways clean.",
+          "resource_id": null
+        },
+        {
+          "question_id": "n12-q67",
+          "question": "What type of substance is commonly used in a descaling solution to break down calcium and mineral deposits?",
+          "options": [
+            "An acidic solution (such as citric acid or specialized descaler)",
+            "A heavy grease lubricant",
+            "Pure dish soap",
+            "Whole milk"
+          ],
+          "answer_index": 0,
+          "explanation": "Descalers are acidic solutions designed to safely dissolve alkaline mineral buildup like calcium carbonate.",
+          "resource_id": "n12-r62"
+        }
+      ],
+      "best_score": null,
+      "notes": ""
+    }
+  ]
+}
