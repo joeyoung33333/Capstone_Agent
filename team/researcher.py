@@ -30,6 +30,9 @@ wrote for you.
 3. Write {questions} multiple-choice questions per topic, each with {options} options and exactly one right, a
    one-sentence explanation that supports the answer, and the id of the kept result it draws on, if any. Test what
    this learner should understand about the topic, not details of one resource, and don't repeat a question.
+   Make each wrong option plausible to someone who hasn't learned the topic and about as long as the right one.
+   Write math as plain text or Unicode, such as H = (da/dt)/a or M ∝ T^(3/2), never LaTeX: the page shows quiz text
+   exactly as written.
 
 The judge then checks your resources and quizzes, and the topics it flags may be redone. A tool that says a budget
 is used up or a source failed has nothing more to give: carry on with what you have.
