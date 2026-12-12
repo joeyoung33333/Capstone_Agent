@@ -377,9 +377,9 @@ svg.graph:focus-visible { outline-offset:-2px; }
 .tk { rx:var(--r-xs); fill:var(--track); } .tk.on, .node .ck { fill:var(--done); }   /* a track's bars and quiz square, in a node or a table row */
 .node .ckmark { color:var(--on-done); stroke-width:var(--stroke-sel); }
 .node:is(.st-in_progress, .st-completed) .box { fill:color-mix(in srgb, var(--k-bg) var(--a2), transparent); stroke:var(--k); }   /* nodes are tier 2 */
-/* A topic being researched (or waiting for a redo): its node's outline, or the line in its table row */
+/* A topic being researched (or redone after the judge flagged it): its node's outline, or the line in its table row */
 :is(.node, tbody).researching .box { stroke:var(--res); stroke-width:var(--stroke-bold); stroke-dasharray:var(--dash-run); animation:dash var(--loop-t) linear infinite; }
-:is(.node, tbody).flagged .box { stroke:var(--prog); stroke-width:var(--stroke-bold); stroke-dasharray:var(--dash-idle); }
+:is(.node, tbody).flagged .box { stroke:var(--prog); stroke-width:var(--stroke-bold); stroke-dasharray:var(--dash-run); animation:dash var(--loop-t) linear infinite; }
 .node.sel .box { stroke:var(--select); stroke-width:var(--stroke-sel); }   /* last, so the selected topic is always the selection color, whatever its state */
 /* Keyboard focus on a node or agent: a rounded ring just outside its box (an outline on SVG would be square) */
 :is(.node, .ag):focus-visible { outline:none; }

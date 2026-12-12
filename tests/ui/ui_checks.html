@@ -533,7 +533,7 @@ function catchDownload(w) {
     log(line && w.getComputedStyle(line).animationName === "dash" && w.getComputedStyle(line).stroke === w.getComputedStyle(d.querySelector(".pill.researching")).color, "Table: a topic being researched shows moving dashes in the research color");
     w.eval("buildTo(39.5); refresh(); renderActivity()"); await wait(30);
     log(agc("Lead") === "r" && ed("loop") === "edge-r" && ed("mapper-lead") === "edge-d" && d.querySelector('tbody.flagged tr[data-i="7"]'), "redo (39.5 s): the lead rewrites the focus, the loop moves, the mapper line is solid, the topic is flagged");
-    log(d.querySelector('tbody.flagged line.box') && w.getComputedStyle(d.querySelector('tbody.flagged line.box')).animationName === "none", "a redo: the lead runs again; the flagged topic's line is still dashes");
+    log(d.querySelector('tbody.flagged line.box') && w.getComputedStyle(d.querySelector('tbody.flagged line.box')).animationName === "dash", "a redo: the lead runs again; the flagged topic's line is moving dashes");
     log(inView(), "the timeline follows the build to the redo");
     A.scrollTop = 0; w.eval("buildTo(43); refresh(); renderActivity()"); await wait(30);
     log(A.scrollTop === 0 && agc("Lead") === "w", "after you scroll the Activity panel yourself it stops following; the lead waits on the redo's research_topics");

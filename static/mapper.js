@@ -369,7 +369,7 @@ const score = (i) => (plan.nodes[i].best_score === null ? "" : Math.round(plan.n
 function topicTip(i) {
   const st = shownState(i);
   if (STATUSES.includes(st)) return `${LABEL[st]}. ${leftText(i)}`;
-  return st === "researching" ? "Being researched now" : "Flagged by the judge, waiting for a redo";
+  return st === "researching" ? "Being researched now" : "Flagged by the judge, being redone";
 }
 // A name cut with an ellipsis to fit a width, measured in the node's own font (.node .name); the full name stays in the label and tooltip.
 const measure = document.createElement("canvas").getContext("2d");
@@ -395,7 +395,7 @@ function nodeSvg(i, tok) {
   return s + "</g>";
 }
 // The table's Progress cell: the node's track and score. Before a topic has a track, a line marks where it will be,
-// drawn like the node's outline: moving dashes while it is researched, still dashes while it waits for a redo.
+// drawn like the node's outline: moving dashes while it is researched or redone.
 function trackCell(i, st, tok) {   // the cell is tall enough for the turned square, with the bars centered
   const h = 2 * Math.ceil(tok.diamond), t = track(i, 0, (h - tok.step) / 2, tok), ready = STATUSES.includes(st);
   return `<span class="trackcell"><svg class="track" width="${Math.ceil(t.end)}" height="${h}" aria-hidden="true">${ready ? t.svg : `<line class="box" x1="0" y1="${h / 2}" x2="${t.end}" y2="${h / 2}"/>`}</svg>` +
